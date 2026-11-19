@@ -30,6 +30,12 @@ defmodule Quiddity.TypespecTest do
     assert fields["opens"] == %{"kind" => %{"duration" => %{}}}
   end
 
+  test "a range of integers is an integer" do
+    {:ok, identity} = Quiddity.identity(Quiddity.Test.Rated)
+    fields = Identity.to_json(identity)["definitions"]["Rated"]["object"]["fields"]
+    assert fields["stars"] == %{"kind" => "integer"}
+  end
+
   test "the exported identity gives the struct's digest to its JSON form" do
     typed = %Typed{
       price: 12.989,

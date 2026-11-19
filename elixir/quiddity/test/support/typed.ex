@@ -36,3 +36,10 @@ defmodule Quiddity.Test.Shift do
   defstruct [:starts, :opens]
   @type t :: %__MODULE__{starts: NaiveDateTime.t(), opens: Time.t()}
 end
+
+defmodule Quiddity.Test.Rated do
+  @moduledoc false
+  @derive Quiddity.Encoder
+  defstruct [:stars]
+  @type t :: %__MODULE__{stars: 1..5}
+end

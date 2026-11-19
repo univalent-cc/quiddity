@@ -73,6 +73,10 @@ defmodule Quiddity.Typespec do
   # A struct literal of another struct: its exported identity.
   defp kind({:%, _, [module, _fields]}, _locals, _depth) when is_atom(module), do: nested(module)
 
+  # Ranges of integers: 1..10. Before the local and built-in types below,
+  # whose `{name, _, args}` pattern would otherwise take `:..` as a name.
+  defp kind({:.., _, [a, b]}, _locals, _depth) when is_integer(a) and is_integer(b), do: :integer
+
   # Remote types: Module.t(...)
   defp kind({{:., _, [module, name]}, _, args}, locals, depth),
     do: remote(module, name, args, locals, depth)
@@ -87,9 +91,6 @@ defmodule Quiddity.Typespec do
 
   defp kind({name, _, nil}, locals, depth) when is_atom(name),
     do: builtin(name, [], locals, depth)
-
-  # Ranges of integers: 1..10
-  defp kind({:.., _, [a, b]}, _locals, _depth) when is_integer(a) and is_integer(b), do: :integer
 
   defp kind(_type, _locals, _depth), do: :any
 
