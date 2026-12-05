@@ -6,7 +6,7 @@
 
 import { Digest } from "./digest.js";
 import { QuiddityError } from "./errors.js";
-import { Duration, Instant, type Value, ValueMap, ValueSet, encode, normalize } from "./model.js";
+import { Duration, Instant, type Value, ValueMap, ValueSet, normalize } from "./model.js";
 
 /**
  * The key of a class's static identity: a class with
@@ -173,11 +173,17 @@ function objectFromJs(x: object, path: string, active: Set<object>): Value {
       const key = fromJs(k, path, active);
       entries.push([key, fromJs(v, keyPath(path, k), active)]);
     }
-    checkKeys(entries, path);
+    // Keys that are distinct here but the same data-model value, as 1 and 1n
+    // are, are kept as entries with equal keys (spec 2.1).
     return new ValueMap(entries);
   }
   if (x instanceof Date) return new Instant(dateNs(x, path));
-  if (x instanceof ValueSet || x instanceof ValueMap || x instanceof Instant || x instanceof Duration) return x;
+  if (x instanceof ValueMap) {
+    // Its keys and values may be JavaScript values still, as parseJson gives
+    // an object with a repeated member name.
+    return new ValueMap(x.entries.map(([k, v]) => [fromJs(k, path, active), fromJs(v, keyPath(path, k), active)]));
+  }
+  if (x instanceof ValueSet || x instanceof Instant || x instanceof Duration) return x;
   if (x instanceof Digest) return x.toString();
   if (typeName(x) === "URL") return (x as { href: string }).href;
   const temporal = temporalKind(x);
@@ -213,13 +219,3 @@ function temporalFromJs(x: object, kind: string, path: string): Value {
   }
 }
 
-/** Throws if two keys of a map are the same data-model value, as `1` and `1n` are. */
-export function checkKeys(entries: readonly (readonly [Value, Value])[], path: string): void {
-  if (entries.length < 2) return;
-  const seen = new Set<string>();
-  for (const [k] of entries) {
-    const e = encode(k).join(",");
-    if (seen.has(e)) throw new QuiddityError(`the key ${String(k)} is given twice`, path);
-    seen.add(e);
-  }
-}

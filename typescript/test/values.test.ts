@@ -87,9 +87,16 @@ describe("values", () => {
     assert.equal(digestText(year), digestText(new q.Duration(31_556_952_000_000_000n)));
   });
 
-  test("Map keys keep their types; equal keys are an error", () => {
+  test("Map keys keep their types; keys that become equal keep both entries", () => {
     assert.notEqual(digestText(new Map([[1, "a"]])), digestText({ 1: "a" }));
-    assert.throws(() => q.digest(new Map<unknown, string>([[1, "a"], [1n, "b"]])), /given twice/);
+    // The vector "map duplicate key" (spec 2.1).
+    const both = "sha256:2996e6e26a86d84e41f79d0af9810f427a15df52d5373f30a93e4d380a1eebf6";
+    const k = new TextEncoder().encode("k");
+    assert.equal(digestText(new Map<unknown, number>([["k", 2], [k, 1]])), both);
+    assert.equal(digestText(new Map<unknown, number>([[k, 1], ["k", 2]])), both);
+    // A number and a bigint, and two arrays with the same items, which a Map holds as two keys.
+    assert.equal(digestText(new Map<unknown, string>([[1, "a"], [1n, "b"]])), digestText(new q.ValueMap([[1, "b"], [1, "a"]])));
+    assert.equal(digestText(new Map<unknown, string>([[[1], "a"], [[1], "b"]])), digestText(new q.ValueMap([[[1], "a"], [[1], "b"]])));
   });
 
   test("class instances need a static identity", () => {
@@ -112,10 +119,13 @@ describe("values", () => {
     assert.equal(digestText(new URL("https://example.com/a")), digestText("https://example.com/a"));
   });
 
-  test("parseJson keeps integers exact and rejects repeated names", () => {
+  test("parseJson keeps integers exact, and every member of a repeated name", () => {
     assert.deepEqual(q.parseJson('{"n": 18446744073709551615, "m": 5, "x": 1.5}'), { n: 18446744073709551615n, m: 5, x: 1.5 });
     assert.equal(q.parseJson("18446744073709551616"), 18446744073709551616);
-    assert.throws(() => q.parseJson('{"a": 1, "a": 2}'), /the member name "a" is repeated/);
+    // A repeated member name keeps both members, as a ValueMap (spec 2.1).
+    const twice = q.parseJson('{"a": 1, "a": {"b": 2}}');
+    assert.ok(twice instanceof q.ValueMap);
+    assert.equal(digestText(twice), digestText(new q.ValueMap([["a", new q.ValueMap([["b", 2]])], ["a", 1]])));
     assert.throws(() => q.parseJson("[1,]"), SyntaxError);
     assert.throws(() => q.parseJson("NaN"), SyntaxError);
     const proto = q.parseJson('{"__proto__": 1}') as Record<string, unknown>;

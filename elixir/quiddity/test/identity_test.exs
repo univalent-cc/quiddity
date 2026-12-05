@@ -290,4 +290,37 @@ defmodule Quiddity.IdentityTest do
     assert to_string(Quiddity.digest!(book)) ==
              "sha256:0c0c0a3d2307dfd21e5ae5acbec47e4e9228d0e54fbafd0061f2060c153dde8a"
   end
+
+  test "a member given twice keeps both values, except where one value is needed" do
+    # :a and "a" are both the member "a".
+    twice = %{:a => 1, "a" => 2, "b" => 3}
+    both = Quiddity.digest!(twice)
+    assert Quiddity.digest!(twice, Identity.new!(:any)) == both
+    assert Quiddity.digest!(twice, Identity.new!({:object, a: :integer, b: :integer})) == both
+
+    # A member the identity does not read is left out, repeated or not.
+    b_only = Identity.new!({:object, b: :integer})
+    assert Quiddity.digest!(twice, b_only) == Quiddity.digest!(%{"b" => 3}, b_only)
+
+    as_list = Identity.new!({:object, [a: :integer, b: :integer], as_list: true})
+
+    assert {:error, %Quiddity.Error{path: "$.a", message: message}} =
+             Quiddity.digest(twice, as_list)
+
+    assert message =~ "more than once"
+
+    tagged = Identity.new!({:tagged, [x: nil, y: nil], style: :adjacent, tag: "a", content: "b"})
+
+    assert {:error, %Quiddity.Error{message: message}} =
+             Quiddity.digest(%{:a => "x", "a" => "y"}, tagged)
+
+    assert message =~ "more than once"
+
+    content = Identity.new!({:tagged, [x: :integer], style: :adjacent, tag: "t", content: "c"})
+
+    assert {:error, %Quiddity.Error{message: message}} =
+             Quiddity.digest(%{"t" => "x", :c => 1, "c" => 2}, content)
+
+    assert message =~ "more than once"
+  end
 end

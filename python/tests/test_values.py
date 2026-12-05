@@ -53,8 +53,23 @@ def test_collections() -> None:
     assert same({"a": 1, "b": 2}, OrderedDict([("b", 2), ("a", 1)]))
     # Keys keep their kinds.
     assert not same({1: "a"}, {"1": "a"})
-    with pytest.raises(q.QuiddityError, match="given twice"):
-        q.digest({"a": 1, b"a": 2})
+    # Keys that become the same value keep both entries (spec 2.1): the
+    # vector "map duplicate key".
+    both = "sha256:2996e6e26a86d84e41f79d0af9810f427a15df52d5373f30a93e4d380a1eebf6"
+    assert str(q.digest({"k": 2, b"k": 1})) == both
+    assert str(q.digest({b"k": 1, "k": 2})) == both
+    assert same({"k": 2, b"k": 1}, Map([("k", 2), ("k", 1)]))
+
+    # Other keys that become the same value: an enum member and its value, a
+    # date and its ISO text, and two NaNs, which a dict holds as two keys.
+    class K(enum.Enum):
+        A = "k"
+
+    assert str(q.digest({K.A: 2, "k": 1})) == both
+    assert same(
+        {date(2026, 10, 15): 1, "2026-10-15": 2}, Map([("2026-10-15", 1), ("2026-10-15", 2)])
+    )
+    assert same({math.nan: 1, float("nan"): 2}, Map([(math.nan, 2), (math.nan, 1)]))
 
 
 def test_times() -> None:
@@ -138,7 +153,8 @@ def test_parse_json() -> None:
     assert q.parse_json("[1.0, 1e0, -0]") == [1, 1, 0]
     assert q.parse_json("18446744073709551616") == 2**64
     assert type(q.parse_json("18446744073709551617")) is int  # 2^64, after rounding
-    with pytest.raises(q.QuiddityError, match="repeated"):
-        q.parse_json('{"a": 1, "a": 2}')
+    # A repeated member name keeps both members (spec 2.1).
+    assert q.parse_json('{"a": 1}') == {"a": 1}
+    assert same(q.parse_json('{"a": 1, "a": 2}'), Map([("a", 2), ("a", 1)]))
     with pytest.raises(q.QuiddityError):
         q.parse_json("NaN")

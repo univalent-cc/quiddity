@@ -623,6 +623,40 @@ Consequences:
   this is code-point order. `Encoder::fields()` checks the order in debug
   builds.
 
+Changed 2026-12-05: keys that collide keep both entries, in every
+implementation. Two keys that are distinct in a language can be the same
+data-model value: `"a"` and `b"a"` in Python, `:a` and `"a"` or `1` and
+`1.0` in Elixir, `1` and `1n` in TypeScript, a Rust key type whose `Eq`
+tells apart values its `Quiddity` impl encodes the same. An identity's
+conversions do it too: under a `map` with `integer` keys, `"1"` and `"1.0"`
+are both 1. The map then holds both entries, which spec 2.1's multiset
+already allows; the sort above makes the result deterministic whatever
+order the source gives them in, and nothing is dropped. Python, TypeScript
+and Elixir reported an error instead (Python's PP7), but Rust's
+`Quiddity::encode` cannot return one, and keeping one entry would give two
+different maps the same digest. The collision comes from how quiddity reads
+the keys, not from the source, so quiddity has no grounds to refuse it.
+
+Where an identity needs a single value for a member name, a name given
+more than once is an error: a field of an object with `order`, which has
+one position in the list; a tagged union's `tag` and `content`; and the
+members of an instant, duration or path written as an object. Without
+`order`, an object field reads each value and the map keeps an entry for
+each. A repeated name that the identity does not read is left out, as any
+unlisted member is. The derive's `flatten` is unchanged: a struct whose
+flattened member has the name of another field panics (Rust) or is an error
+(Python, Elixir) on every digest, so it cannot pass a test.
+
+JSON text with a repeated member name is read the same way: quiddity's own
+readers (Python's `parse_json`, TypeScript's `parseJson` and `digestJson`,
+Elixir's `Quiddity.JSON.decode_value`, and JSON streamed into
+`quiddity::serde` in Rust) keep every member, so `{"k":1,"k":2}` has the
+digest of a map with both entries, in any order; the `json` vectors check
+it. A parser outside quiddity decides for itself, before quiddity sees the
+value: `JSON.parse`, `json.loads` and `serde_json::Value` keep the last,
+Elixir's `JSON` the first. An identity's JSON form is still read strictly,
+since a repeated member there names one field or definition twice.
+
 ## D14. Encoding framing and numbers
 
 **Everything at the end.** Each value's encoding ends with its own
@@ -1026,8 +1060,8 @@ before. Where a `Value` cannot hold a value, the tree keeps it, following
 the spec rather than `Value`: integers beyond 64 bits (spec 2.2) and
 non-finite floats. An `f32` is widened exactly, as serde_json does by
 default; with `arbitrary_precision`, a `Value` holds an `f32`'s shortest
-text instead. A repeated key is an error (spec 2.7 is defined for objects
-without duplicate names), where `serde_json::to_value` keeps the last.
+text instead. A repeated key keeps both values, as `quiddity::serde` does
+(changed 2026-12-05, D13), where `serde_json::to_value` keeps the last.
 The tree is a copy, even of a `Value`: an identity needs lookahead (union
 alternatives, internal tags), and stable Rust cannot specialize on a
 `Value` input. `identity` requires `serde`.

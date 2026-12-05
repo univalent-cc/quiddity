@@ -25,7 +25,49 @@ pub(crate) enum Src {
     Str(String),
     Array(Vec<Src>),
     /// An object's members. Member order does not matter (spec 2.7).
-    Object(BTreeMap<String, Src>),
+    Object(Members),
+}
+
+/// An object's members, by name. A name written more than once keeps every
+/// value written under it.
+#[derive(Debug, Default)]
+pub(crate) struct Members(BTreeMap<String, Vec<Src>>);
+
+impl Members {
+    /// An object with the one member `name: value`.
+    fn one(name: String, value: Src) -> Members {
+        Members(BTreeMap::from([(name, alloc::vec![value])]))
+    }
+
+    fn push(&mut self, name: String, value: Src) {
+        self.0.entry(name).or_default().push(value);
+    }
+
+    /// The number of members, a repeated name counting each time.
+    pub(crate) fn len(&self) -> usize {
+        self.0.values().map(Vec::len).sum()
+    }
+
+    /// The members' names, each once.
+    pub(crate) fn names(&self) -> impl Iterator<Item = &String> {
+        self.0.keys()
+    }
+
+    pub(crate) fn contains(&self, name: &str) -> bool {
+        self.0.contains_key(name)
+    }
+
+    /// Every value of the member `name`; empty if there is none.
+    pub(crate) fn all(&self, name: &str) -> &[Src] {
+        self.0.get(name).map_or(&[], Vec::as_slice)
+    }
+
+    /// Every member, a repeated name once for each of its values.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&String, &Src)> {
+        self.0
+            .iter()
+            .flat_map(|(k, vs)| vs.iter().map(move |v| (k, v)))
+    }
 }
 
 impl Src {
@@ -47,7 +89,7 @@ impl Src {
         }
     }
 
-    pub(crate) fn as_object(&self) -> Option<&BTreeMap<String, Src>> {
+    pub(crate) fn as_object(&self) -> Option<&Members> {
         match self {
             Src::Object(o) => Some(o),
             _ => None,
@@ -233,10 +275,10 @@ impl ser::Serializer for Serializer {
         variant: &'static str,
         value: &T,
     ) -> Result<Src, Error> {
-        Ok(Src::Object(BTreeMap::from([(
+        Ok(Src::Object(Members::one(
             variant.to_owned(),
             value.serialize(self)?,
-        )])))
+        )))
     }
 
     fn serialize_seq(self, len: Option<usize>) -> Result<Seq, Error> {
@@ -304,7 +346,7 @@ impl Seq {
     fn finish(self) -> Src {
         let array = Src::Array(self.items);
         match self.variant {
-            Some(v) => Src::Object(BTreeMap::from([(v.to_owned(), array)])),
+            Some(v) => Src::Object(Members::one(v.to_owned(), array)),
             None => array,
         }
     }
@@ -365,7 +407,7 @@ impl ser::SerializeTupleVariant for Seq {
 /// An object being written; a struct variant's, inside `{variant: {…}}`.
 pub(crate) struct Map {
     variant: Option<&'static str>,
-    members: BTreeMap<String, Src>,
+    members: Members,
     key: Option<String>,
     /// serde_json's `arbitrary_precision` number, once its text is written.
     number: Option<Src>,
@@ -375,19 +417,16 @@ impl Map {
     fn new(variant: Option<&'static str>) -> Map {
         Map {
             variant,
-            members: BTreeMap::new(),
+            members: Members::default(),
             key: None,
             number: None,
         }
     }
 
+    /// Adds a member. A name written twice keeps both values, as a map
+    /// whose keys become equal keeps both entries (spec 2.1).
     fn insert(&mut self, key: String, value: Src) -> Result<(), Error> {
-        if self.members.contains_key(&key) {
-            return Err(<Error as ser::Error>::custom(alloc::format!(
-                "the member {key:?} is written twice"
-            )));
-        }
-        self.members.insert(key, value);
+        self.members.push(key, value);
         Ok(())
     }
 
@@ -397,7 +436,7 @@ impl Map {
         }
         let object = Src::Object(self.members);
         match self.variant {
-            Some(v) => Src::Object(BTreeMap::from([(v.to_owned(), object)])),
+            Some(v) => Src::Object(Members::one(v.to_owned(), object)),
             None => object,
         }
     }

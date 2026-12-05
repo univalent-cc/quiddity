@@ -94,11 +94,11 @@ function durationNs(x: unknown): bigint {
   return temporalDurationNs(x as Parameters<typeof temporalDurationNs>[0]);
 }
 
-/** An object source's members. */
+/** An object source's members. Only a `ValueMap` can give a name more than once. */
 interface Members {
-  /** The value of the member named `name`, or undefined if there is none. */
-  get(name: string): unknown;
-  /** The names of its members. */
+  /** Every value of the member named `name`; empty if there is none. */
+  all(name: string): unknown[];
+  /** The names of its members, a repeated name each time. */
   names(): string[];
   /** Its entries, keys of any type. */
   entries(): [unknown, unknown][];
@@ -107,14 +107,14 @@ interface Members {
 function members(x: unknown): Members {
   if (x instanceof Map) {
     return {
-      get: (name) => x.get(name),
+      all: (name) => (x.has(name) ? [x.get(name)] : []),
       names: () => [...x.keys()].filter((k): k is string => typeof k === "string"),
       entries: () => [...x.entries()],
     };
   }
   if (x instanceof ValueMap) {
     return {
-      get: (name) => x.entries.find(([k]) => k === name)?.[1],
+      all: (name) => x.entries.filter(([k]) => k === name).map(([, v]) => v),
       names: () => x.entries.map(([k]) => k).filter((k): k is string => typeof k === "string"),
       entries: () => x.entries.map(([k, v]) => [k, v]),
     };
@@ -124,10 +124,17 @@ function members(x: unknown): Members {
   // those whose value is undefined.
   const own = () => Object.entries(o).filter(([, v]) => v !== undefined);
   return {
-    get: (name) => (Object.prototype.propertyIsEnumerable.call(o, name) ? o[name] : undefined),
+    all: (name) => (Object.prototype.propertyIsEnumerable.call(o, name) ? [o[name]] : []),
     names: () => own().map(([k]) => k),
     entries: own,
   };
+}
+
+/** The one value of the member `name`, or undefined; a member given more than once is an error. */
+function only(ms: Members, name: string, path: string): unknown {
+  const [x, ...more] = ms.all(name);
+  if (more.length > 0) throw new QuiddityError(`the member ${JSON.stringify(name)} is given more than once`, path);
+  return x;
 }
 
 function integerOf(x: unknown): bigint | undefined {
@@ -315,8 +322,8 @@ export class Applier {
     if (have.length !== 2 || !names.every((n) => have.includes(n))) {
       throw new QuiddityError(`expected exactly the members ${names.join(" and ")}`, path);
     }
-    const secs = integerOf(ms.get(names[0]!));
-    const nanos = integerOf(ms.get(names[1]!));
+    const secs = integerOf(only(ms, names[0]!, path));
+    const nanos = integerOf(only(ms, names[1]!, path));
     if (secs === undefined || nanos === undefined) throw new QuiddityError(`${names.join(" and ")} must be integers`, path);
     if (secs < 0n || nanos < 0n || nanos >= 1_000_000_000n) throw new QuiddityError(`${names.join(" and ")} out of range`, path);
     return secs * 1_000_000_000n + nanos;
@@ -327,12 +334,20 @@ export class Applier {
     const values = new Map<string, Value>();
     const entries: [Value, Value][] = [];
     for (const [fname, f] of Object.entries(o.fields)) {
-      const member = fname === skip ? undefined : s.get(fname);
-      const v = quantize(this.read(f.kind, member, keyPath(path, fname)), f);
-      const omit = f.omit ?? [];
-      if ((omit.includes("none") && v === null) || (omit.includes("empty") && isEmpty(v))) continue;
-      values.set(fname, v);
-      entries.push([f.rename ?? fname, v]);
+      const fpath = keyPath(path, fname);
+      // A missing member is read as null. A member given more than once has an
+      // entry for each value in a map, but a list has one position for it.
+      const given = fname === skip ? [] : s.all(fname);
+      if (o.order !== undefined && given.length > 1) {
+        throw new QuiddityError(`the member ${JSON.stringify(fname)} is given more than once, and a list has one position for it`, fpath);
+      }
+      for (const member of given.length === 0 ? [undefined] : given) {
+        const v = quantize(this.read(f.kind, member, fpath), f);
+        const omit = f.omit ?? [];
+        if ((omit.includes("none") && v === null) || (omit.includes("empty") && isEmpty(v))) continue;
+        values.set(fname, v);
+        entries.push([f.rename ?? fname, v]);
+      }
     }
     if (o.order !== undefined) return o.order.map((n) => values.get(n)!);
     return new ValueMap(entries);
@@ -370,7 +385,7 @@ export class Applier {
     }
     const tag = t.tag!;
     const ms = members(s);
-    const vname = ms.get(tag);
+    const vname = only(ms, tag, path);
     if (vname === undefined) throw new QuiddityError(`expected an object with the member ${JSON.stringify(tag)}`, path);
     const kind = variant(vname).kind;
     const tagEntry = [tag, label(vname as string)] as const;
@@ -381,7 +396,7 @@ export class Applier {
       return new ValueMap([...result.entries, tagEntry]);
     }
     const content = t.content!;
-    const x = ms.get(content);
+    const x = only(ms, content, path);
     if (x === undefined) throw new QuiddityError(`expected the member ${JSON.stringify(content)}`, path);
     return new ValueMap([tagEntry, [content, this.read(kind, x, keyPath(path, content))]]);
   }

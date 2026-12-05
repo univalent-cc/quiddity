@@ -695,6 +695,17 @@ fields and variants the same way (for example, with the same
 `rename_all`). Export fails for what an identity cannot express,
 such as a `with` function or `encode_as = display`.
 
+### Lists and unions
+
+`Kind::object_as_list` digests an object as a list of its field values, in
+the order given; `encode_as = list` does the same for a derived struct, in
+declaration order. `Kind::union` reads a value with whichever alternative
+accepts its type, and `Kind::internally_tagged`, `Kind::externally_tagged`
+and `Kind::adjacently_tagged` read the variant the data names. A derived
+enum chooses its layout with the `tag` and `content` attributes. See
+[Maps vs. lists](https://github.com/univalent-cc/quiddity#maps-vs-lists) and
+[Unions and tagged data](https://github.com/univalent-cc/quiddity#unions-and-tagged-data).
+
 ## More examples
 
 See the [`examples`](https://github.com/univalent-cc/quiddity/tree/main/rust/examples) directory.

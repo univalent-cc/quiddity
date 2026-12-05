@@ -140,7 +140,94 @@ let b = id.digest(&json!({"tags": ["y", "x"], "at": "2024-01-01T01:00:00+01:00",
 assert_eq!(a, b);
 ```
 
-### Quantization
+#### Maps vs. lists
+
+The same record is often an object in one system and an array or tuple in
+another, for example `{"title": "Dune", "pages": 412}` vs. `["Dune", 412]`.
+In order to give both the same digest, we allow an identity to support explicit
+order lists. Values are then digested as a list in the specified order, and
+field names are not digested at all.
+
+```rust
+let book = Identity::new(Kind::object_as_list([
+    ("title", Kind::String),
+    ("pages", Kind::Integer),
+])?)?;
+let pair = Identity::new(Kind::tuple([Kind::String, Kind::Integer])?)?;
+
+// The object is digested as the list ["Dune", 412], whatever order its fields are in.
+assert_eq!(
+    book.digest(&json!({"pages": 412, "title": "Dune"}))?,
+    pair.digest(&json!(["Dune", 412]))?,
+);
+```
+
+A field can now be renamed without changing the digest, but the digest is now
+sensitive to the list order. In an identity's JSON form, the field order is declared
+as the object's `order` member, `"order": ["title", "pages"]`, and names every
+field once.
+
+#### Key collisions and multi-set behavior
+
+Sometimes a map will end up with key digest collisions.  This can happen for a number
+of reasons, usually when native key objects are distinct but are digested to the
+same value.  Such as the keys `"a"/b"a"` in Python, or `:a/"a"` in Elixir, or when
+a Rust `Eq` trait impl behaves differently from the `Quiddity` impl leading to a
+collision of digests. This can also happen because of key digest rules, for example
+an identity that treats map keys as integers leads to key collisions in this
+json: `{"1": "x", "1.0": "y"}`. Incoming json data may just contain duplicate keys,
+and some native objects are fundamentally multi-sets.
+
+Because the problem is unavoidable, **Quiddity will digest both key-value pairs,
+sorted by the value's encoded bytes.**
+
+Also, identities with special behavior on keys, such as explicit order lists, tagged
+unions, etc. will throw an error when duplicate keys are encountered.
+
+Duplicate keys come with pitfalls well beyond Quiddity's behavior.  Many formats
+will throw errors or remove duplicates in unanticipated ways, so, when possible,
+avoiding key collisions is generally the best practice.
+
+#### Unions and tagged data
+
+A *union* lets a value be one of several kinds, such as a page count that
+is usually a number but sometimes the text `"unknown"`. The value's type
+determines how it is interpreted.
+
+```rust
+let counter = Identity::new(Kind::union([Kind::Integer, Kind::String])?)?;
+let integer = Identity::new(Kind::Integer)?;
+
+// 42 is read as an integer, and has the same digest as in a plain integer field.
+assert_eq!(counter.digest(&json!(42))?, integer.digest(&json!(42))?);
+
+// "unknown" is read as a string.
+assert!(counter.digest(&json!("unknown")).is_ok());
+
+// The string "42" is also read as a string because the union has a string variant
+assert_ne!(counter.digest(&json!("42"))?, counter.digest(&json!(42))?);
+```
+
+A *tagged union* allows the data to specify its variant.  The declared variant
+dictates which encoding logic is selected.
+
+```rust
+let counter = Identity::new(Kind::internally_tagged("type", [
+    ("Int", Some(Kind::object([("id", Kind::Integer)])?)),
+    ("Str", Some(Kind::object([("id", Kind::String)])?)),
+])?)?;
+
+assert_eq!(
+    counter.digest(&json!({"type": "Int", "id": 42}))?,
+    counter.digest(&json!({"type": "Int", "id": "42"}))?,
+);
+```
+
+The example uses an *internal* tag. An identity can instead use an
+*external* tag, e.g. `{"Int": {"id": 42}}`, or an *adjacent* tag,
+e.g. `{"type": "Int", "content": {"id": 42}}`.
+
+#### Quantization
 
 Measurements, prices and timestamps often differ in ways that don't
 matter: a float's last digits, a timestamp's milliseconds. A field can be
@@ -163,7 +250,7 @@ either side of a band's edge have different digests, however close they
 are. A float is taken as the decimal it is written as, so `2.67` stays
 `2.67`.
 
-### Times and durations
+#### Times and durations
 
 Quiddity natively represents instants and durations with nanosecond precision.
 
@@ -188,7 +275,7 @@ all the flavors of stringified time values, so it is recommended to digest time
 in data types native to each language, such as `Date` in JavaScript, `datetime`
 in Python, `DateTime` in Elixir, `SystemTime` in Rust, etc.
 
-### Domains
+#### Domains
 
 Sometimes we want to encode type or provenance information into a digest.
 By default, a digest only depends on the contents of a type, so two
@@ -231,6 +318,11 @@ implementation's compatible releases do not change the digest of any value.
 
 ## Language Support
 
+The Quiddity implementations offer both dynamic and static APIs depending on the host
+language.  For example Rust has both a derive macro to digest static structures and
+a runtime API to digest free-form value structures.  The static API will be a lot
+more efficient.
+
 Every implementation is tested against the shared vectors in
 [`test-vectors/`](test-vectors/).
 
@@ -242,8 +334,8 @@ The packages in [`elixir/`](elixir/) include:
   options declared on the struct.
 - Identities built in code, read from and written to JSON, and exported
   from structs.
-- [`ash_quiddity`](elixir/ash_quiddity): an Ash extension that makes a
-  resource's definition its identity.
+- [`ash_quiddity`](elixir/ash_quiddity): an Ash extension that derives an identity
+  from a resource's definition.
 
 ### Python
 

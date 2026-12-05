@@ -307,10 +307,11 @@ revisited. Each says what was chosen, the alternatives, and why.
   classes' own digests, which include the tag as a field; external and
   adjacent styles can be written in an identity's JSON form.
 - **PP7. Map keys that are the same data-model value** (`"a"` and `b"a"`,
-  an enum member and its value) are an error, as Elixir's atom and string
-  keys are, rather than a map with a repeated key.
+  an enum member and its value) keep both entries, a map with a repeated
+  key (changed 2026-12-05; DESIGN.md D13). They were an error.
 - **PP8. `parse_json(text)` is public**: JSON text with numbers as spec 2.7
-  reads them, and repeated member names an error. `json.loads` differs for
+  reads them, and an object with a repeated member name a `Map` that keeps
+  every member (changed 2026-12-05; DESIGN.md D13). `json.loads` differs for
   integers beyond 64 bits, which it keeps exact, so digests of its output
   can differ from other languages'. `encoding(value)` is public too (PY4).
 - **PP9. `@digestible` keeps the names where its class was defined**, as

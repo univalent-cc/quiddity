@@ -219,3 +219,43 @@ def test_tagged_unions() -> None:
     assert shape.digest({"type": "dot"}) == q.digest({"type": "dot"})
     with pytest.raises(q.InvalidIdentity, match="Literal"):
         q.Identity(Annotated[Circle | Row, q.Tagged("type")])
+
+
+class Key(enum.Enum):
+    A = "a"
+
+
+def test_a_member_given_twice() -> None:
+    # An enum member and its value are both the member "a".
+    twice = {Key.A: 1, "a": 2, "b": 3}
+    both = q.digest(twice)
+    assert both == q.digest({"a": 2, Key.A: 1, "b": 3})
+    any_ = q.Identity.from_json('{"root": "any"}')
+    assert any_.digest(twice) == both
+    # An object field reads each value, and the map keeps an entry for each.
+    obj = q.Identity.from_json(
+        '{"root": {"object": {"fields": {"a": {"kind": "integer"}, "b": {"kind": "integer"}}}}}'
+    )
+    assert obj.digest(twice) == both
+    # A member the identity does not read is left out, repeated or not.
+    b_only = q.Identity.from_json('{"root": {"object": {"fields": {"b": {"kind": "integer"}}}}}')
+    assert b_only.digest(twice) == b_only.digest({"b": 3})
+    # Where a single value is needed, it is an error.
+    as_list = q.Identity.from_json(
+        '{"root": {"object": {"fields": {"a": {"kind": "integer"}, "b": {"kind": "integer"}},'
+        ' "order": ["a", "b"]}}}'
+    )
+    with pytest.raises(q.QuiddityError, match="more than once"):
+        as_list.digest(twice)
+    tagged = q.Identity.from_json(
+        '{"root": {"tagged": {"style": "adjacent", "tag": "a", "content": "b",'
+        ' "variants": {"1": {}, "2": {}}}}}'
+    )
+    with pytest.raises(q.QuiddityError, match="more than once"):
+        tagged.digest({Key.A: "1", "a": "2"})
+    content = q.Identity.from_json(
+        '{"root": {"tagged": {"style": "adjacent", "tag": "t", "content": "a",'
+        ' "variants": {"x": {"kind": "integer"}}}}}'
+    )
+    with pytest.raises(q.QuiddityError, match="more than once"):
+        content.digest({"t": "x", Key.A: 1, "a": 2})

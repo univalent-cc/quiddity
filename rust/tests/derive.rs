@@ -820,3 +820,27 @@ fn quantize_and_decimals() {
         quantized(-100, -0.01, 0.7, 1_000, None).quiddity()
     );
 }
+
+/// Keys that are distinct in Rust but encode the same keep both entries
+/// (spec 2.1), whatever map holds them: the vector "map duplicate key".
+#[test]
+fn keys_that_encode_the_same_keep_both_entries() {
+    #[derive(Quiddity, Hash, PartialEq, Eq, PartialOrd, Ord)]
+    #[quiddity(transparent)]
+    struct Key {
+        name: &'static str,
+        #[quiddity(skip)]
+        note: u8,
+    }
+    let both = "sha256:2996e6e26a86d84e41f79d0af9810f427a15df52d5373f30a93e4d380a1eebf6";
+    let entries = || {
+        [
+            (Key { name: "k", note: 0 }, 2),
+            (Key { name: "k", note: 1 }, 1),
+        ]
+    };
+    let hash: std::collections::HashMap<Key, i32> = entries().into_iter().collect();
+    let tree: BTreeMap<Key, i32> = entries().into_iter().collect();
+    assert_eq!(hash.quiddity().to_string(), both);
+    assert_eq!(tree.quiddity().to_string(), both);
+}

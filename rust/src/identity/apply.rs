@@ -7,7 +7,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::load::{Claims, Types, claims, object_alternatives, required, resolve};
-use super::source::Src;
+use super::source::{Members, Src};
 use super::text;
 use super::value::{Decimal, Val, scaled_float};
 use super::{ApplyError, BytesText, Identity, Kind, Omit, Style, TagEncoding, TaggedKind, Unit};
@@ -130,8 +130,8 @@ impl Cx<'_> {
                     for a in alts {
                         if let Kind::Object(obj) = resolve(a, self.defs) {
                             let required = required(obj, self.defs).expect("a valid identity");
-                            if o.keys().all(|key| obj.fields.contains_key(key))
-                                && required.iter().all(|r| o.contains_key(*r))
+                            if o.names().all(|key| obj.fields.contains_key(key))
+                                && required.iter().all(|r| o.contains(r))
                             {
                                 return self.read(a, v, path);
                             }
@@ -234,7 +234,7 @@ impl Cx<'_> {
             }
             (Kind::Map(m), Src::Object(o)) => {
                 let mut entries = Vec::with_capacity(o.len());
-                for (key, x) in o {
+                for (key, x) in o.iter() {
                     let p = format!("{path}.{key}");
                     let key = self.read(&m.key, &Src::Str(key.clone()), &p)?;
                     entries.push((key, self.read(&m.value, x, &p)?));
@@ -263,30 +263,48 @@ impl Cx<'_> {
     fn object(
         &self,
         obj: &super::ObjectKind,
-        o: &BTreeMap<String, Src>,
+        o: &Members,
         skip: Option<&str>,
         path: &str,
     ) -> Result<Val> {
         let mut values = BTreeMap::new();
         let mut entries = Vec::new();
         for (name, f) in &obj.fields {
-            let member = if Some(name.as_str()) == skip {
-                None
+            let p = format!("{path}.{name}");
+            let members = if Some(name.as_str()) == skip {
+                &[]
             } else {
-                o.get(name)
+                o.all(name)
             };
-            let v = self.read(&f.kind, member.unwrap_or(&NULL), &format!("{path}.{name}"))?;
-            let v = quantize(v, f);
-            if (f.omit.contains(&Omit::None) && v.is_null())
-                || (f.omit.contains(&Omit::Empty) && v.is_empty())
-            {
-                continue;
+            // A missing member is read as null. A member given more than
+            // once has an entry for each value in a map, but a list has one
+            // position for it.
+            let members = if members.is_empty() {
+                core::slice::from_ref(&NULL)
+            } else {
+                members
+            };
+            if obj.order.is_some() && members.len() > 1 {
+                return Err(err(
+                    &p,
+                    format!(
+                        "the member {name:?} is given more than once, and a list has one position for it"
+                    ),
+                ));
             }
-            match &obj.order {
-                Some(_) => {
-                    values.insert(name.as_str(), v);
+            for member in members {
+                let v = quantize(self.read(&f.kind, member, &p)?, f);
+                if (f.omit.contains(&Omit::None) && v.is_null())
+                    || (f.omit.contains(&Omit::Empty) && v.is_empty())
+                {
+                    continue;
                 }
-                None => entries.push((Val::str(f.rename.as_deref().unwrap_or(name)), v)),
+                match &obj.order {
+                    Some(_) => {
+                        values.insert(name.as_str(), v);
+                    }
+                    None => entries.push((Val::str(f.rename.as_deref().unwrap_or(name)), v)),
+                }
             }
         }
         match &obj.order {
@@ -350,8 +368,7 @@ impl Cx<'_> {
                 let Some(o) = v.as_object() else {
                     return Err(err(path, "expected an object"));
                 };
-                let tag_value = o
-                    .get(tag)
+                let tag_value = only(o, tag, path)?
                     .ok_or_else(|| err(path, format!("missing the tag member {tag:?}")))?;
                 let (name, var) = variant(tag_value)?;
                 let tag_entry = (Val::str(tag), label(name));
@@ -369,8 +386,7 @@ impl Cx<'_> {
                     return Ok(Val::Map(entries));
                 }
                 let content = t.content.as_deref().unwrap_or("");
-                let x = o
-                    .get(content)
+                let x = only(o, content, path)?
                     .ok_or_else(|| err(path, format!("missing the content member {content:?}")))?;
                 let value = self.read(k, x, &format!("{path}.{content}"))?;
                 Ok(Val::Map(alloc::vec![tag_entry, (Val::str(content), value)]))
@@ -414,7 +430,20 @@ fn number_text(s: &str, path: &str) -> Result<Val> {
     Ok(Val::Float(x))
 }
 
-fn path_object(o: &BTreeMap<String, Src>, path: &str) -> Result<Val> {
+/// The one value of the member `name`, if there is one: a member given more
+/// than once is an error where a single value is needed.
+fn only<'a>(o: &'a Members, name: &str, path: &str) -> Result<Option<&'a Src>> {
+    match o.all(name) {
+        [] => Ok(None),
+        [x] => Ok(Some(x)),
+        _ => Err(err(
+            path,
+            format!("the member {name:?} is given more than once"),
+        )),
+    }
+}
+
+fn path_object(o: &Members, path: &str) -> Result<Val> {
     let shape = "a path object has exactly one member, Unix or Windows";
     if o.len() != 1 {
         return Err(err(path, shape));
@@ -491,16 +520,17 @@ fn time(v: &Src, unit: Option<Unit>, instant: bool, path: &str) -> Result<i128> 
             } else {
                 ("secs", "nanos")
             };
-            if o.len() != 2 || !o.contains_key(secs) || !o.contains_key(nanos) {
+            // Counting a repeated name each time, so that one is an error.
+            if o.len() != 2 || !o.contains(secs) || !o.contains(nanos) {
                 return Err(err(
                     path,
                     format!("expected exactly the members {secs} and {nanos}"),
                 ));
             }
-            let s = o[secs]
+            let s = o.all(secs)[0]
                 .as_u64()
                 .ok_or_else(|| err(path, format!("{secs} is an integer, at least 0")))?;
-            let n = o[nanos]
+            let n = o.all(nanos)[0]
                 .as_u64()
                 .filter(|n| *n < 1_000_000_000)
                 .ok_or_else(|| err(path, format!("{nanos} is an integer from 0 to 999999999")))?;

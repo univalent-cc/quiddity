@@ -188,4 +188,23 @@ describe("identities", () => {
     const b = Price.digest({ amount: 12.98, at: "2024-01-01T00:00:00Z" });
     assert.ok(a.equals(b));
   });
+
+  test("a member given twice keeps both values, except where one value is needed", () => {
+    // Only a ValueMap can give a name twice.
+    const twice = new q.ValueMap([["a", 1], ["a", 2], ["b", 3]]);
+    const both = q.digest(twice);
+    const any = q.Identity.fromJson('{"root": "any"}');
+    assert.ok(any.digest(twice).equals(both));
+    const fields = '"fields": {"a": {"kind": "integer"}, "b": {"kind": "integer"}}';
+    const obj = q.Identity.fromJson(`{"root": {"object": {${fields}}}}`);
+    assert.ok(obj.digest(twice).equals(both));
+    const bOnly = q.Identity.fromJson('{"root": {"object": {"fields": {"b": {"kind": "integer"}}}}}');
+    assert.ok(bOnly.digest(twice).equals(bOnly.digest({ b: 3 })));
+    const asList = q.Identity.fromJson(`{"root": {"object": {${fields}, "order": ["a", "b"]}}}`);
+    assert.throws(() => asList.digest(twice), /more than once/);
+    const tagged = q.tagged({ x: null, y: null }, { style: "adjacent", tag: "a", content: "b" });
+    assert.throws(() => tagged.digest(new q.ValueMap([["a", "x"], ["a", "y"]])), /more than once/);
+    const content = q.tagged({ x: q.integer() }, { style: "adjacent", tag: "t", content: "c" });
+    assert.throws(() => content.digest(new q.ValueMap([["t", "x"], ["c", 1], ["c", 2]])), /more than once/);
+  });
 });

@@ -42,9 +42,22 @@ def source_type(s: Any) -> str:
     raise TypeError(f"not a source value: {s!r}")
 
 
-def members(s: Map) -> dict[str, Any]:
-    """A source object's members, by name: its entries with text keys."""
-    return {k: v for k, v in s.entries if type(k) is str}
+def members(s: Map) -> dict[str, list[Any]]:
+    """A source object's members, by name: its entries with text keys. A
+    name given more than once keeps each of its values."""
+    ms: dict[str, list[Any]] = {}
+    for k, v in s.entries:
+        if type(k) is str:
+            ms.setdefault(k, []).append(v)
+    return ms
+
+
+def _only(ms: dict[str, list[Any]], name: str, path: str) -> Any:
+    """The one value of the member ``name``, which must be given once."""
+    (v, *more) = ms[name]
+    if more:
+        raise QuiddityError(f"the member {name!r} is given more than once", path)
+    return v
 
 
 class Applier:
@@ -170,22 +183,33 @@ class Applier:
             return self._object(k["object"], members(s), path)
         return self._tagged(k["tagged"], s, path)
 
-    def _object(self, o: dict[str, Any], ms: dict[str, Any], path: str) -> Any:
+    def _object(self, o: dict[str, Any], ms: dict[str, list[Any]], path: str) -> Any:
         values = []
         for fname, f in o["fields"].items():
             fp = f"{path}.{fname}"
-            v = self.read(f["kind"], ms.get(fname), fp)
-            try:
-                if "quantize" in f:
-                    v = quantize(v, f["quantize"])
-                elif "decimals" in f:
-                    v = decimals(v, f["decimals"])
-            except QuiddityError as e:
-                raise QuiddityError(e.message, fp) from None
-            omit = f.get("omit", ())
-            if ("none" in omit and v is None) or ("empty" in omit and is_empty(v)):
-                continue
-            values.append((fname, f.get("rename", fname), v))
+            # A missing member is read as null. A member given more than once
+            # has an entry for each value in a map, but a list has one
+            # position for it.
+            given = ms.get(fname) or [None]
+            if "order" in o and len(given) > 1:
+                raise QuiddityError(
+                    f"the member {fname!r} is given more than once, and a list has one "
+                    "position for it",
+                    fp,
+                )
+            for x in given:
+                v = self.read(f["kind"], x, fp)
+                try:
+                    if "quantize" in f:
+                        v = quantize(v, f["quantize"])
+                    elif "decimals" in f:
+                        v = decimals(v, f["decimals"])
+                except QuiddityError as e:
+                    raise QuiddityError(e.message, fp) from None
+                omit = f.get("omit", ())
+                if ("none" in omit and v is None) or ("empty" in omit and is_empty(v)):
+                    continue
+                values.append((fname, f.get("rename", fname), v))
         if "order" in o:
             by_name = {n: v for n, _, v in values}
             return [by_name[n] for n in o["order"]]
@@ -224,7 +248,7 @@ class Applier:
         ms = members(s) if type(s) is Map else {}
         if tag not in ms:
             raise QuiddityError(f"expected an object with the member {tag!r}", path)
-        vname = ms[tag]
+        vname = _only(ms, tag, path)
         var = variant(vname)
         tag_entry = (tag, label(vname))
         if "kind" not in var:
@@ -237,9 +261,8 @@ class Applier:
         content = t["content"]
         if content not in ms:
             raise QuiddityError(f"expected the member {content!r}", path)
-        return Map(
-            [tag_entry, (content, self.read(var["kind"], ms[content], f"{path}.{content}"))]
-        )
+        x = _only(ms, content, path)
+        return Map([tag_entry, (content, self.read(var["kind"], x, f"{path}.{content}"))])
 
 
 def _is_object(k: Kind) -> bool:
@@ -254,7 +277,7 @@ def _path(s: Map) -> bytes:
     ms = members(s)
     if len(s.entries) != 1 or len(ms) != 1 or next(iter(ms)) not in ("Unix", "Windows"):
         raise QuiddityError("a path object has exactly one member, Unix or Windows")
-    ((platform, units),) = ms.items()
+    ((platform, (units,)),) = ms.items()
     limit = 255 if platform == "Unix" else 65535
     if type(units) is not list or not all(type(u) is int and 0 <= u <= limit for u in units):
         raise QuiddityError(f"{platform} is an array of integers from 0 to {limit}")
@@ -290,7 +313,7 @@ def _time(s: Any, t: str, unit: str | None, kind: str) -> int:
     ms = members(s)
     if set(ms) != set(names) or len(s.entries) != 2:
         raise QuiddityError(f"expected exactly the members {names[0]!r} and {names[1]!r}")
-    secs, nanos = ms[names[0]], ms[names[1]]
+    ((secs,), (nanos,)) = ms[names[0]], ms[names[1]]
     if type(secs) is not int or type(nanos) is not int:
         raise QuiddityError(f"{names[0]} and {names[1]} are integers")
     if secs < 0 or not 0 <= nanos < 10**9:

@@ -70,11 +70,19 @@ defmodule QuiddityTest do
     test "what JSON cannot write is an error" do
       assert {:error, %Quiddity.Error{message: "a tuple" <> _}} = Quiddity.digest({1, 2})
       assert {:error, %Quiddity.Error{path: "$[0]"}} = Quiddity.digest(a: 1)
-      assert {:error, %Quiddity.Error{message: message}} = Quiddity.digest(%{:a => 1, "a" => 2})
-      assert message =~ "given twice"
       assert {:error, %Quiddity.Error{message: message}} = Quiddity.digest(URI.parse("x"))
       assert message =~ "does not implement Quiddity.Encoder"
       assert_raise Quiddity.Error, fn -> Quiddity.digest!(%{a: [{1, 2}]}) end
+    end
+
+    test "keys that become equal keep both entries" do
+      # The vector "map duplicate key" (spec 2.1).
+      both = "sha256:2996e6e26a86d84e41f79d0af9810f427a15df52d5373f30a93e4d380a1eebf6"
+      assert to_string(Quiddity.digest!(%{"k" => 2, :k => 1})) == both
+      assert to_string(Quiddity.digest!(%{"k" => 1, :k => 2})) == both
+
+      assert Quiddity.digest!(%{1 => "x", 1.0 => "y"}) ==
+               Quiddity.digest!(%{1.0 => "x", 1 => "y"})
     end
 
     test "errors say where" do

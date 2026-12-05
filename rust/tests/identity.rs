@@ -376,8 +376,7 @@ fn beyond_json() {
     assert_ne!(number.digest(&0.1f32).unwrap(), 0.1f64.quiddity());
 }
 
-/// A value that cannot be serialized, or that writes a key twice, is an
-/// error at the value itself.
+/// A value that cannot be serialized is an error at the value itself.
 #[test]
 fn serialize_errors() {
     struct Failing;
@@ -386,22 +385,10 @@ fn serialize_errors() {
             Err(serde::ser::Error::custom("no"))
         }
     }
-    struct Twice;
-    impl serde::Serialize for Twice {
-        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-            use serde::ser::SerializeMap;
-            let mut m = s.serialize_map(None)?;
-            m.serialize_entry("a", &1)?;
-            m.serialize_entry("a", &2)?;
-            m.end()
-        }
-    }
     let any = Identity::new(Kind::Any).unwrap();
     let err = any.digest(&Failing).unwrap_err();
     assert_eq!(err.path, "$");
     assert!(err.message.contains("no"), "{err}");
-    let err = any.digest(&Twice).unwrap_err();
-    assert!(err.message.contains("twice"), "{err}");
     // A key that is not a string, a boolean or an integer.
     let pairs = std::collections::BTreeMap::from([((1, 2), 3)]);
     assert!(any.digest(&pairs).is_err());
@@ -417,4 +404,100 @@ fn serialize_errors() {
     }
     let err = any.digest(&FloatKey).unwrap_err();
     assert!(err.message.contains("map key"), "{err}");
+}
+
+/// Writes the member `"a"` twice, with each of `values`, then `"b": 3`.
+struct Twice(i64, i64);
+
+impl serde::Serialize for Twice {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut m = s.serialize_map(None)?;
+        m.serialize_entry("a", &self.0)?;
+        m.serialize_entry("a", &self.1)?;
+        m.serialize_entry("b", &3)?;
+        m.end()
+    }
+}
+
+/// A member written twice keeps both values, as a map whose keys become
+/// equal keeps both entries (spec 2.1): the same digest as through
+/// `quiddity::serde`, whatever order the values are written in.
+#[test]
+fn a_member_written_twice_keeps_both_values() {
+    let any = Identity::new(Kind::Any).unwrap();
+    let both = any.digest(&Twice(1, 2)).unwrap();
+    assert_eq!(both, quiddity::serde::digest(&Twice(1, 2)).unwrap());
+    assert_eq!(both, any.digest(&Twice(2, 1)).unwrap());
+    assert_ne!(both, any.digest(&json!({"a": 2, "b": 3})).unwrap());
+
+    // An object field reads each value, and the map keeps an entry for each.
+    let object =
+        Identity::new(Kind::object([("a", Kind::Integer), ("b", Kind::Integer)]).unwrap()).unwrap();
+    assert_eq!(object.digest(&Twice(1, 2)).unwrap(), both);
+
+    // So does a map.
+    let map = Identity::new(Kind::map(Kind::String, Kind::Integer).unwrap()).unwrap();
+    assert_eq!(map.digest(&Twice(1, 2)).unwrap(), both);
+
+    // A member the identity does not read is left out, repeated or not.
+    let b_only = Identity::new(Kind::object([("b", Kind::Integer)]).unwrap()).unwrap();
+    assert_eq!(
+        b_only.digest(&Twice(1, 2)).unwrap(),
+        b_only.digest(&json!({"b": 3})).unwrap()
+    );
+}
+
+/// Where a single value is needed, a member given more than once is an
+/// error: a position in a list, a tag, a content member.
+#[test]
+fn a_member_written_twice_where_one_value_is_needed() {
+    let list =
+        Identity::new(Kind::object_as_list([("a", Kind::Integer), ("b", Kind::Integer)]).unwrap())
+            .unwrap();
+    let err = list.digest(&Twice(1, 2)).unwrap_err();
+    assert_eq!(err.path, "$.a");
+    assert!(err.message.contains("more than once"), "{err}");
+
+    struct TagTwice;
+    impl serde::Serialize for TagTwice {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            use serde::ser::SerializeMap;
+            let mut m = s.serialize_map(None)?;
+            m.serialize_entry("type", "Int")?;
+            m.serialize_entry("type", "Str")?;
+            m.serialize_entry("id", &42)?;
+            m.end()
+        }
+    }
+    let internal = Identity::new(
+        Kind::internally_tagged(
+            "type",
+            [
+                ("Int", Some(Kind::object([("id", Kind::Integer)]).unwrap())),
+                ("Str", Some(Kind::object([("id", Kind::String)]).unwrap())),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let err = internal.digest(&TagTwice).unwrap_err();
+    assert!(err.message.contains("more than once"), "{err}");
+
+    struct ContentTwice;
+    impl serde::Serialize for ContentTwice {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            use serde::ser::SerializeMap;
+            let mut m = s.serialize_map(None)?;
+            m.serialize_entry("t", "x")?;
+            m.serialize_entry("c", &1)?;
+            m.serialize_entry("c", &2)?;
+            m.end()
+        }
+    }
+    let adjacent =
+        Identity::new(Kind::adjacently_tagged("t", "c", [("x", Some(Kind::Integer))]).unwrap())
+            .unwrap();
+    let err = adjacent.digest(&ContentTwice).unwrap_err();
+    assert!(err.message.contains("more than once"), "{err}");
 }

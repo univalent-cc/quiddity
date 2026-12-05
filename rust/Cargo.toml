@@ -44,6 +44,8 @@ indexmap = "2"
 serde = { version = "1", features = ["derive"] }
 # Exact float parsing, so that the vectors' JSON texts parse as spec 2.7 requires.
 serde_json = { version = "1", features = ["float_roundtrip"] }
+# Streams the test vectors' JSON texts into `quiddity::serde`, with no intermediate value.
+serde-transcode = "1"
 trybuild = "1"
 url = "2"
 uuid = "1"

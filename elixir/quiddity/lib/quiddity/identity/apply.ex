@@ -99,10 +99,10 @@ defmodule Quiddity.Identity.Apply do
 
   defp read_kind("path", _k, s, "object", _defs, path) do
     case object_members(s) do
-      %{"Unix" => units} = m when map_size(m) == 1 ->
+      %{"Unix" => [units]} = m when map_size(m) == 1 ->
         path_units(units, 255, path) |> :binary.list_to_bin()
 
-      %{"Windows" => units} = m when map_size(m) == 1 ->
+      %{"Windows" => [units]} = m when map_size(m) == 1 ->
         path_units(units, 65_535, path) |> Text.wtf8()
 
       _ ->
@@ -169,12 +169,20 @@ defmodule Quiddity.Identity.Apply do
   defp ok!({:ok, v}, _path), do: v
   defp ok!({:error, message}, path), do: fail!(path, message)
 
-  # The members of a source object, by name.
+  # The members of a source object, by name, each with the list of its
+  # values: a name given more than once, as `:a` and `"a"` are, keeps each.
   defp object_members({:map, entries}) do
-    Map.new(entries, fn
-      {k, v} when is_binary(k) -> {k, v}
-      {k, v} -> {k, v}
-    end)
+    Enum.group_by(entries, &elem(&1, 0), &elem(&1, 1))
+  end
+
+  # The one value of the member `name`, or nil if there is none; a member
+  # given more than once is an error where a single value is needed.
+  defp only!(members, name, path) do
+    case Map.get(members, name, []) do
+      [] -> nil
+      [x] -> x
+      _ -> fail!(path, "the member #{inspect(name)} is given more than once")
+    end
   end
 
   # --- Instants and durations (spec 5.5) ---------------------------------------
@@ -212,8 +220,8 @@ defmodule Quiddity.Identity.Apply do
       do: fail!(path, "expected exactly the members #{inspect(Enum.reverse(names))}")
 
     [nanos_name, secs_name] = names
-    secs = members[secs_name]
-    nanos = members[nanos_name]
+    secs = only!(members, secs_name, path)
+    nanos = only!(members, nanos_name, path)
 
     unless is_integer(secs) and is_integer(nanos),
       do: fail!(path, "#{secs_name} and #{nanos_name} must be integers")
@@ -267,12 +275,27 @@ defmodule Quiddity.Identity.Apply do
       o["fields"]
       |> Enum.sort()
       |> Enum.flat_map(fn {fname, f} ->
-        member = if fname == skip, do: nil, else: members[fname]
-        v = read(f["kind"], member, defs, "#{path}.#{fname}") |> quantize(f)
+        fpath = "#{path}.#{fname}"
+        # A missing member is read as nil. A member given more than once has
+        # an entry for each value in a map, but a list has one position for it.
+        given = if fname == skip, do: [], else: Map.get(members, fname, [])
 
-        if omitted?(v, Map.get(f, "omit", [])),
-          do: [],
-          else: [{fname, Map.get(f, "rename", fname), v}]
+        if Map.has_key?(o, "order") and length(given) > 1,
+          do:
+            fail!(
+              fpath,
+              "the member #{inspect(fname)} is given more than once, and a list has one position for it"
+            )
+
+        given = if given == [], do: [nil], else: given
+
+        Enum.flat_map(given, fn member ->
+          v = read(f["kind"], member, defs, fpath) |> quantize(f)
+
+          if omitted?(v, Map.get(f, "omit", [])),
+            do: [],
+            else: [{fname, Map.get(f, "rename", fname), v}]
+        end)
       end)
 
     case o do
@@ -340,7 +363,7 @@ defmodule Quiddity.Identity.Apply do
       unless match?({:map, _}, s) and Map.has_key?(members, tag),
         do: fail!(path, "expected an object with the member #{inspect(tag)}")
 
-      vname = members[tag]
+      vname = only!(members, tag, path)
       var = variant.(vname)
       tag_entry = {tag, label.(vname)}
 
@@ -362,8 +385,8 @@ defmodule Quiddity.Identity.Apply do
           unless Map.has_key?(members, content),
             do: fail!(path, "expected the member #{inspect(content)}")
 
-          {:map,
-           [tag_entry, {content, read(var["kind"], members[content], defs, "#{path}.#{content}")}]}
+          x = only!(members, content, path)
+          {:map, [tag_entry, {content, read(var["kind"], x, defs, "#{path}.#{content}")}]}
       end
     end
   end

@@ -194,6 +194,34 @@ languages to apply to its JSON form. An identity is immutable; its
 `with_field`, `without_field`, `named` and `with_domain` methods return
 changed copies, and `q.digest(identity)` is its own digest.
 
+### Lists and unions
+
+An object's `order`, in an identity's JSON form, digests it as a list of its
+field values; a `NamedTuple` is always digested as a list, in field order.
+A union type such as `int | str` reads a value with whichever alternative
+accepts its type. `Annotated[A | B, q.Tagged("type")]` is a tagged union of
+declared classes, each naming its variant in a `Literal` field; external and
+adjacent tags can be written in the JSON form.
+
+```python
+>>> from typing import Literal
+>>> @dataclass
+... class IntId:
+...     type: Literal["Int"]
+...     id: int
+>>> @dataclass
+... class StrId:
+...     type: Literal["Str"]
+...     id: str
+>>> counter = q.Identity(Annotated[IntId | StrId, q.Tagged("type")])
+>>> counter.digest({"type": "Int", "id": "42"}) == counter.digest({"type": "Int", "id": 42})
+True
+
+```
+
+See [Maps vs. lists](https://github.com/univalent-cc/quiddity#maps-vs-lists) and
+[Unions and tagged data](https://github.com/univalent-cc/quiddity#unions-and-tagged-data).
+
 ## pydantic
 
 A pydantic model is digested as its configuration says: under its

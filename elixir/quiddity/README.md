@@ -172,6 +172,28 @@ and nesting them. `Quiddity.Identity.to_json/1` writes its JSON form, and
 `Quiddity.identity/2` exports the identity of a derived struct, for other
 languages to apply to its JSON form.
 
+### Lists and unions
+
+`{:object, fields, as_list: true}` digests an object as a list of its field
+values, in the order the fields are given. `{:union, [kind, ...]}` reads a
+value with whichever alternative accepts its type, and
+`{:tagged, variants, opts}` reads the variant the data names:
+
+```elixir
+counter =
+  Quiddity.Identity.new!(
+    {:tagged, [Int: {:object, id: :integer}, Str: {:object, id: :string}],
+     style: :internal, tag: "type"}
+  )
+
+Quiddity.digest!(%{"type" => "Int", "id" => "42"}, counter) ==
+  Quiddity.digest!(%{"type" => "Int", "id" => 42}, counter)
+#=> true
+```
+
+See [Maps vs. lists](https://github.com/univalent-cc/quiddity#maps-vs-lists) and
+[Unions and tagged data](https://github.com/univalent-cc/quiddity#unions-and-tagged-data).
+
 ## Examples
 
 The [`examples`](https://github.com/univalent-cc/quiddity/tree/main/elixir/quiddity/examples)

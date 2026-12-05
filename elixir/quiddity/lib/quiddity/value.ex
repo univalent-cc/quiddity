@@ -70,9 +70,9 @@ defmodule Quiddity.Value do
     * a `Quiddity.Digest` is the string of its text form (spec 6.2);
     * a struct is read through its `Quiddity.Encoder` implementation.
 
-  Tuples (and so keyword lists), a map with both `:a` and `"a"` as keys,
-  and structs that do not implement `Quiddity.Encoder` are errors, raised
-  as `Quiddity.Error`.
+  A map with both `:a` and `"a"` as keys keeps both entries, under the key
+  `"a"` (spec 2.1). Tuples (and so keyword lists) and structs that do not
+  implement `Quiddity.Encoder` are errors, raised as `Quiddity.Error`.
 
   ## Examples
 
@@ -170,6 +170,8 @@ defmodule Quiddity.Value do
     end
   end
 
+  # Keys that are distinct here but the same data-model value, as `:a` and
+  # `"a"` or `1` and `1.0` are, are kept as entries with equal keys (spec 2.1).
   def from(%{} = map, path) do
     entries =
       Enum.map(map, fn {k, v} ->
@@ -177,7 +179,6 @@ defmodule Quiddity.Value do
         {key, from(v, path <> "." <> to_string(key_text(key)))}
       end)
 
-    check_keys(entries, path)
     {:map, entries}
   end
 
@@ -209,24 +210,6 @@ defmodule Quiddity.Value do
 
   defp key_text(k) when is_binary(k), do: k
   defp key_text(k), do: inspect(k)
-
-  defp check_keys(entries, path) do
-    entries
-    |> Enum.map(&elem(&1, 0))
-    |> Enum.frequencies()
-    |> Enum.find(fn {_k, n} -> n > 1 end)
-    |> case do
-      nil ->
-        :ok
-
-      {k, _} ->
-        raise Quiddity.Error.at(
-                path,
-                "the key #{inspect(k)} is given twice (as an atom and as a string); " <>
-                  "its JSON form would repeat it"
-              )
-    end
-  end
 
   @doc """
   A float as the data model holds it (spec 2.2): a finite float with an

@@ -227,13 +227,18 @@ fn domains() {
     }
 }
 
-/// JSON texts, mapped by spec 2.7.
+/// JSON texts, mapped by spec 2.7, through a `serde_json::Value`. A `Value`
+/// keeps the last of repeated member names, serde_json's choice, so texts
+/// with one are left to `json_streamed`.
 #[cfg(feature = "serde_json")]
 #[test]
 fn json() {
     let Some(vectors) = vectors() else { return };
     for case in vectors["json"].as_array().unwrap() {
         let text = str_of(case, "text");
+        if repeats(text) {
+            continue;
+        }
         let value: Json = serde_json::from_str(text).expect("valid JSON");
         assert_eq!(
             value.quiddity().to_string(),
@@ -241,6 +246,81 @@ fn json() {
             "{text}"
         );
     }
+}
+
+/// JSON texts streamed through serde into `quiddity::serde`, with no
+/// intermediate value: a repeated member name keeps every member (spec 2.1).
+#[cfg(feature = "serde")]
+#[test]
+fn json_streamed() {
+    struct Text<'a>(&'a str);
+    impl serde::Serialize for Text<'_> {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            let mut de = serde_json::Deserializer::from_str(self.0);
+            serde_transcode::transcode(&mut de, s)
+        }
+    }
+    let Some(vectors) = vectors() else { return };
+    for case in vectors["json"].as_array().unwrap() {
+        let text = str_of(case, "text");
+        let digest = crate::serde::digest(&Text(text)).expect("valid JSON");
+        assert_eq!(digest.to_string(), str_of(case, "digest"), "{text}");
+    }
+}
+
+/// Whether JSON text has an object with a repeated member name.
+#[cfg(feature = "serde_json")]
+fn repeats(text: &str) -> bool {
+    use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
+
+    struct Repeats(bool);
+    impl<'de> Deserialize<'de> for Repeats {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Repeats, D::Error> {
+            d.deserialize_any(Repeats(false))
+        }
+    }
+    impl<'de> Visitor<'de> for Repeats {
+        type Value = Repeats;
+        fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+            f.write_str("JSON")
+        }
+        fn visit_bool<E>(self, _: bool) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_str<E>(self, _: &str) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_unit<E>(self) -> Result<Repeats, E> {
+            Ok(self)
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Repeats, A::Error> {
+            let mut any = false;
+            while let Some(Repeats(r)) = a.next_element()? {
+                any |= r;
+            }
+            Ok(Repeats(any))
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Repeats, A::Error> {
+            let mut names = alloc::collections::BTreeSet::new();
+            let mut any = false;
+            while let Some(name) = a.next_key::<alloc::string::String>()? {
+                any |= !names.insert(name);
+                let Repeats(r) = a.next_value()?;
+                any |= r;
+            }
+            Ok(Repeats(any))
+        }
+    }
+    serde_json::from_str::<Repeats>(text).expect("valid JSON").0
 }
 
 #[test]

@@ -73,8 +73,8 @@ defmodule Quiddity.VectorsTest do
 
     test "JSON texts" do
       for c <- vectors()["json"] do
-        {:ok, term} = Quiddity.JSON.decode(c["text"])
-        check_digests(Quiddity.digest!(term), c)
+        {:ok, value} = Quiddity.JSON.decode_value(c["text"])
+        check_digests(Quiddity.hash(value), c)
       end
     end
 

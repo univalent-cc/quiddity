@@ -4,11 +4,12 @@
  *
  * `JSON.parse` reads every number as a binary64 value, so integers beyond
  * 2^53 lose their value, and it keeps the last of repeated member names.
- * Spec 2.7 keeps integers exact up to 64 bits and is defined for I-JSON,
- * which has no repeated names.
+ * Spec 2.7 keeps integers exact up to 64 bits, and a repeated member name
+ * keeps every member, as a map with equal keys (spec 2.1).
  */
 
 import { QuiddityError } from "./errors.js";
+import { type Value, ValueMap } from "./model.js";
 
 /** A JSON number as its text, for readers that need more than its value. */
 export class RawNumber {
@@ -27,8 +28,11 @@ export class RawNumber {
 /** A JSON value with each number as its text. */
 export type RawJson = null | boolean | string | RawNumber | RawJson[] | { [member: string]: RawJson };
 
-/** A JSON value as `parseJson` gives it. */
-export type Json = null | boolean | number | bigint | string | Json[] | { [member: string]: Json };
+/**
+ * A JSON value as `parseJson` gives it. An object with a repeated member name
+ * is a `ValueMap`, which a plain object cannot be.
+ */
+export type Json = null | boolean | number | bigint | string | Json[] | { [member: string]: Json } | ValueMap;
 
 const MIN_I64 = -(2n ** 63n);
 const MAX_U64 = 2n ** 64n - 1n;
@@ -48,8 +52,8 @@ export function jsonNumber(text: string): number | bigint {
  * Reads JSON text as spec 2.7 maps it onto the data model: an integer whose
  * text has no fraction or exponent, from -2^63 to 2^64 - 1, is exact (a
  * `bigint` when it is beyond 2^53, a `number` otherwise); any other number
- * is the nearest binary64 value. A repeated member name is a
- * {@link QuiddityError}; text that is not JSON a `SyntaxError`.
+ * is the nearest binary64 value. An object with a repeated member name keeps
+ * every member, and is a `ValueMap`; text that is not JSON is a `SyntaxError`.
  *
  * ```ts
  * import * as q from "quiddity";
@@ -59,17 +63,21 @@ export function jsonNumber(text: string): number | bigint {
  * ```
  */
 export function parseJson(text: string): Json {
-  return parse(text, jsonNumber) as Json;
+  return parse(text, jsonNumber, true) as Json;
 }
 
-/** Reads JSON text, keeping each number's text. */
+/**
+ * Reads JSON text, keeping each number's text, as an identity's JSON form is
+ * read: a repeated member name is a {@link QuiddityError}.
+ */
 export function parseRawJson(text: string): RawJson {
-  return parse(text, (t) => new RawNumber(t)) as RawJson;
+  return parse(text, (t) => new RawNumber(t), false) as RawJson;
 }
 
-type Parsed = null | boolean | string | number | bigint | RawNumber | Parsed[] | { [member: string]: Parsed };
+type Parsed = null | boolean | string | number | bigint | RawNumber | Parsed[] | { [member: string]: Parsed } | ValueMap;
 
-function parse(text: string, number: (text: string) => Parsed): Parsed {
+/** `repeated`: whether an object with a repeated member name is read, as a `ValueMap`, or is an error. */
+function parse(text: string, number: (text: string) => Parsed, repeated: boolean): Parsed {
   let i = 0;
 
   const fail = (what: string): never => {
@@ -143,7 +151,9 @@ function parse(text: string, number: (text: string) => Parsed): Parsed {
     if (c === "{") {
       i++;
       const out: { [member: string]: Parsed } = {};
+      const entries: [string, Parsed][] = [];
       const seen = new Set<string>();
+      let repeats = false;
       space();
       if (text[i] === "}") {
         i++;
@@ -154,13 +164,15 @@ function parse(text: string, number: (text: string) => Parsed): Parsed {
         if (text[i] !== '"') fail("expected a member name");
         const name = string();
         if (seen.has(name)) {
-          throw new QuiddityError(`the member name ${JSON.stringify(name)} is repeated`, path);
+          if (!repeated) throw new QuiddityError(`the member name ${JSON.stringify(name)} is repeated`, path);
+          repeats = true;
         }
         seen.add(name);
         space();
         if (text[i] !== ":") fail("expected ':'");
         i++;
         const v = value(`${path}.${name}`);
+        entries.push([name, v]);
         // A member named __proto__ is an ordinary member, as JSON.parse makes it.
         Object.defineProperty(out, name, { value: v, enumerable: true, writable: true, configurable: true });
         space();
@@ -170,7 +182,7 @@ function parse(text: string, number: (text: string) => Parsed): Parsed {
         }
         if (text[i] === "}") {
           i++;
-          return out;
+          return repeats ? new ValueMap(entries as unknown as [Value, Value][]) : out;
         }
         fail("expected ',' or '}'");
       }

@@ -92,8 +92,8 @@ domain. `q.encoding(value)` gives the bytes a digest hashes.
 `JSON.parse` reads every number as a binary64 value, so integers beyond 2^53
 lose their value. `q.parseJson` reads JSON text as the spec does: an integer
 without a fraction or exponent, up to 64 bits, is exact (a `bigint` beyond
-2^53), and a repeated member name is an error. `q.digestJson(text)` digests
-JSON text that way.
+2^53), and an object with a repeated member name keeps every member, as a
+`ValueMap`. `q.digestJson(text)` digests JSON text that way.
 
 ```ts
 import * as q from "quiddity";
@@ -147,6 +147,26 @@ import * as q from "quiddity";
 
 const Section = q.object({ heading: q.string(), sections: q.list(q.ref("Section")) }).named("Section");
 ```
+
+### Lists and unions
+
+`q.object({…}, { order: [...] })` digests an object as a list of its field
+values, in that order. `q.union(k, …)` reads a value with whichever
+alternative accepts its type, and `q.tagged({…}, { style, tag, content })`
+reads the variant the data names:
+
+```ts
+import * as q from "quiddity";
+
+const Counter = q.tagged(
+  { Int: q.object({ id: q.integer() }), Str: q.object({ id: q.string() }) },
+  { style: "internal", tag: "type" },
+);
+Counter.digest({ type: "Int", id: "42" }).equals(Counter.digest({ type: "Int", id: 42 })); // true
+```
+
+See [Maps vs. lists](https://github.com/univalent-cc/quiddity#maps-vs-lists) and
+[Unions and tagged data](https://github.com/univalent-cc/quiddity#unions-and-tagged-data).
 
 ### Types from kinds
 

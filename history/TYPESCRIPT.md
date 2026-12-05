@@ -77,7 +77,7 @@ port.
 | array | list | |
 | `Set`, `ValueSet` | set | `ValueSet` can hold equal members. |
 | plain object | map with string keys | Own enumerable members, as `JSON.stringify` reads them. |
-| `Map`, `ValueMap` | map, keys keep their types | Keys that are the same data-model value (`1`, `1n`) are an error (as Python's PP7). |
+| `Map`, `ValueMap` | map, keys keep their types | Keys that are the same data-model value (`1`, `1n`) keep both entries (as Python's PP7; DESIGN.md D13). |
 | `Date`, `Instant`, `Temporal.Instant`, `Temporal.ZonedDateTime` | instant | An invalid `Date` is an error. `Instant` holds nanoseconds, which a `Date` cannot. |
 | `Duration`, `Temporal.Duration` | duration | Weeks are 7 days, days 86 400 seconds, months 2 629 746 seconds (the mean Gregorian month), years 12 months. |
 | `Temporal.PlainDateTime` | instant | The instant it would be in UTC (spec 2.6), as Python's naive `datetime` (Q4 there). |
@@ -100,7 +100,8 @@ most runtimes do not yet have.
   `d.mini()`, `d.micro()`, `d.inDomain(label)`, `d.equals(other)`.
 - `QuiddityError` with `path` and `detail`; `InvalidIdentity` extends it.
 - `q.parseJson(text)`: spec 2.7's numbers (a `bigint` beyond 2^53, up to
-  64 bits), a repeated member name an error.
+  64 bits); an object with a repeated member name is a `ValueMap` that keeps
+  every member (changed 2026-12-05; DESIGN.md D13).
 - `ValueSet`, `ValueMap`, `Instant`, `Duration`: data-model values that
   JavaScript has no type for.
 

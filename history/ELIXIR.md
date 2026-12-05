@@ -144,7 +144,7 @@ bytes), as in the Rust crate (Q9). Checked 2026-10-15 against Elixir
 | other atom | string of its name | As both encoders write it (`:ok` is `"ok"`). |
 | list | list | Charlists are lists of integers. |
 | tuple, keyword list | error | Both encoders refuse tuples, so keyword lists too. A derive or an identity can say what a tuple field means. |
-| map | map | Atom keys become strings, so `%{a: 1}` equals `%{"a" => 1}`. A map with both `:a` and `"a"` is an error: both encoders write the key twice, which spec 2.7 gives no meaning. |
+| map | map | Atom keys become strings, so `%{a: 1}` equals `%{"a" => 1}`. A map with both `:a` and `"a"` keeps both entries, a map with a repeated key (changed 2026-12-05; DESIGN.md D13). |
 | `MapSet` | set | Richer than JSON (`JSON` refuses it; Jason writes a list), as `HashSet` is in Rust. |
 | `DateTime` | instant, integer nanoseconds | Spec 2.6, as `SystemTime` in Rust. Its JSON text reads to the same instant under an identity's `instant` kind. |
 | `NaiveDateTime` | instant, integer nanoseconds | The instant it would be in UTC (spec 2.6). |
@@ -371,7 +371,7 @@ any value.
   definition under its name, and `:recursive` refers to the identity
   being built, as in Rust.
 - **JSON:** `Identity.from_json/1` takes JSON text or a decoded map,
-  rejecting repeated keys (the built-in decoder keeps the last of repeated
+  rejecting repeated keys (the built-in decoder keeps the first of repeated
   keys) and integers written as floats (P6); `Identity.to_json/1` gives
   the canonical JSON form as a map, and `JSON.Encoder` writes it.
 - **Its own digest:** `Quiddity.digest(identity)`, under the identity of

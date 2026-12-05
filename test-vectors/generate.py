@@ -226,6 +226,11 @@ JSON = [
     ('"\ud83d\ude00"', '"😀"'),
     # Nested objects.
     ('{"to":"bob","amount":100}', '{"amount":1e2,"to":"bob"}'),
+    # A repeated member name keeps every member, in any order (spec 2.1),
+    # names compared after escapes are decoded.
+    ('{"k":2,"k":1}', '{"k":1,"k":2}', '{"\\u006b":1,"k":2}'),
+    ('[{"k":1,"k":1}]',),
+    ('{"a":{"b":1},"a":[2,{"c":3}]}', '{"a":[2,{"c":3}],"a":{"b":1}}'),
 ]
 
 def doc(root, **extra):
@@ -320,6 +325,8 @@ IDENTITIES = [
     ("map with integer keys", doc({"map": {"key": "integer", "value": "string"}}), [
         ({"1": "a", "02": "b"}, ERR),
         ({"1": "a", "2": "b"}, {"2": "b", "1": "a"}, {"+1": "a", " 2": "b"}),
+        # Keys that become equal keep both entries (spec 2.1).
+        ({"1": "a", "1.0": "b"}, {"1.0": "a", "1": "b"}),
     ]),
     ("object", doc({"object": {"fields": {
         "id": {"kind": "integer"},

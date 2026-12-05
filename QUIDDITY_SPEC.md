@@ -97,10 +97,12 @@ Integer and float together are the **number** kinds.
 
 A **set** is a multiset: it MAY contain values that are equal (2.4). A
 **map** MAY contain several entries with equal keys. Sources whose own
-semantics forbid such duplicates (a Rust `HashSet`, a JSON object parsed
-with unique keys) never produce them; the multiset definition only makes
-the encoding total and deterministic when a mapping onto the data model
-makes distinct source values equal.
+semantics forbid such duplicates (a Rust `HashSet`, a JSON object without
+repeated member names) never produce them. When a mapping onto the data
+model makes distinct source values equal, as when two keys of a source map
+are the same value, every entry is kept: equal keys encountered at run time
+in a map are not an error, and no entry is dropped. The multiset definition
+makes the encoding total and deterministic in that case.
 
 All NaN values are the same value in this data model. `+∞` and `−∞` are
 distinct floats.
@@ -222,8 +224,9 @@ while `9007199254740993.0` is the binary64 value 2^53, the integer
 9007199254740992. The bounds are those of 64-bit integers, which most JSON
 parsers represent exactly.
 
-This mapping is defined for objects without duplicate names, as I-JSON
-[RFC 7493] requires.
+An object with a repeated member name, names compared after escapes are
+decoded, is a map with an entry for each member (2.1), so `{"k":1,"k":2}`
+and `{"k":2,"k":1}` are the same map.
 
 ## 3. Encoding
 
@@ -426,7 +429,8 @@ A source value has one of these **source types**:
 - the JSON types (RFC 8259): **null**, **boolean**, **number**,
   **string**, **array** and **object**. A JSON number's value is the one
   2.7 gives it. An object's members are its keys, which are strings, and
-  their values.
+  their values. An object can have more than one member with the same name
+  (2.1, 2.7); each counts as a member.
 - for sources other than JSON, which can hold more: **bytes**, **set**,
   **instant** and **duration**, and objects whose keys are of any source
   type.
@@ -626,13 +630,16 @@ A field has these members:
 
 To apply an object kind to a source object:
 
-1. For each field, the source value is the member with the field's name,
-   or null if there is none. It is read with the field's kind, and then
-   quantized, if the field says so.
-2. The field is omitted if its value meets one of its `omit` conditions.
+1. For each field, the source values are the members with the field's
+   name, or null if there is none. Each is read with the field's kind, and
+   then quantized, if the field says so. With `order`, a field with more
+   than one such member is an error, since the list has one position for
+   it.
+2. A value is omitted if it meets one of its field's `omit` conditions.
 3. Without `order`, the result is the map from each field's key (its
-   `rename`, or else its name) to its value, for the fields not omitted.
-   With `order`, it is the list of the fields' values in that order.
+   `rename`, or else its name) to its value, an entry for each value not
+   omitted. With `order`, it is the list of the fields' values in that
+   order.
 
 A missing member is read as null, so a field whose kind does not accept
 null (such as `"string"`) makes a missing member an error; `{"union":
@@ -759,7 +766,9 @@ string, or with `"int"` its discriminant, as an integer.
 variant's kind MUST be an object kind, or a `ref` to one, that has no
 `order` and no field named `tag`; it is applied to the source object
 without its `tag` member. Other members of the source object are ignored
-with `internal` and `adjacent`, as unlisted members are.
+with `internal` and `adjacent`, as unlisted members are. A source object
+with more than one `tag` member, or with `adjacent` more than one `content`
+member, is an error.
 
 A tagged union claims natively: with `external`, strings if it has a unit
 variant and objects if it has another; with `internal` and `adjacent`,
@@ -1279,7 +1288,7 @@ rounds them to binary64.
 | NaN, ±∞ | An error | Values; every NaN is the same value (2.2) |
 | Lone surrogates | An error | Encoded as WTF-8 (2.3) |
 | Binary data, sets, non-string keys | Not representable | A string of bytes (2.3), a set, keys of any kind |
-| Duplicate keys | An error | Allowed; maps and sets are multisets (2.1) |
+| Duplicate keys | An error | Kept: a map with an entry for each (2.1, 2.7); maps and sets are multisets |
 | Order of keys | By UTF-16 code units | By encoding (2.5); the orders differ between characters U+E000 to U+FFFF and characters above U+FFFF |
 | Framing | JSON text, with escaping | A length or count and a tag after each value, without escaping (3.1) |
 | Floats | ECMAScript's shortest round-trip decimal text | The 8 bytes of binary64 (3.4) |

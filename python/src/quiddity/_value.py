@@ -56,7 +56,15 @@ def from_python(x: Any, path: str = "$") -> Any:
 
 def _other(x: Any, path: str) -> Any:
     t = type(x)
-    if t is Map or t is Set or t is Instant or t is Duration:
+    if t is Map:
+        # Its keys and values may be Python values still, as parse_json gives
+        # an object with a repeated member name.
+        entries = []
+        for k, v in x.entries:
+            key = from_python(k, path)
+            entries.append((key, from_python(v, _key_path(path, key))))
+        return Map(entries)
+    if t is Set or t is Instant or t is Duration:
         return x
     plan_value = _declared.read(x, "primary", path)
     if plan_value is not _declared.NOT_DECLARED:
@@ -107,20 +115,18 @@ def _key_path(path: str, key: Any) -> str:
 
 
 def _map(m: Mapping[Any, Any], path: str) -> Map:
+    # Keys that are distinct here but the same data-model value, as "a" and
+    # b"a" are, are kept as entries with equal keys (spec 2.1).
     entries = []
-    key_types = set()
     for k, v in m.items():
         key = from_python(k, path)
-        key_types.add(type(key))
         entries.append((key, from_python(v, _key_path(path, key))))
-    if len(key_types) > 1:
-        check_keys(entries, path)
     return Map(entries)
 
 
 def check_keys(entries: list[tuple[Any, Any]], path: str) -> None:
-    """Raises if two keys are the same data-model value, as ``"a"`` and
-    ``b"a"`` are, or an enum member and its value."""
+    """Raises if two keys are the same data-model value, as a flattened
+    field's member and another field with the same name are."""
     seen: dict[bytes, Any] = {}
     for k, _ in entries:
         e = encode(k)
