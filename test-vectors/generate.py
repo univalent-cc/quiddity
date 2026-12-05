@@ -17,6 +17,14 @@ distinct from an integer:
     {"list": [v, ...]}
     {"set": [v, ...]}                     in no particular order
     {"map": [[k, v], ...]}                in no particular order
+
+A case may carry "tags": a list naming the behaviours it tests, so that a
+harness can tell which cases an interface it tests cannot represent. Tags:
+
+    multiset    a map with equal keys (spec 2.1): JSON text with a repeated
+                member name, or keys that become equal; a container that
+                holds one value per key, such as serde_json::Value, cannot
+                hold it
 """
 
 import json
@@ -29,6 +37,23 @@ import qident
 from qref import Map, Set, digest, enc, from_json, in_domain, text
 
 OUT = pathlib.Path(__file__).resolve().parent / "quiddity-v1.json"
+
+
+class Tagged:
+    """An entry of VALUES, a group of JSON, or a group of an identity's
+    sources, whose cases carry `tags` in the vectors file."""
+
+    def __init__(self, entry, *tags):
+        self.entry, self.tags = entry, list(tags)
+
+
+def untag(entry):
+    """The entry and its tags."""
+    return (entry.entry, entry.tags) if isinstance(entry, Tagged) else (entry, [])
+
+
+def tags_field(tags):
+    return {"tags": tags} if tags else {}
 SPEC = pathlib.Path(__file__).resolve().parent.parent / "QUIDDITY_SPEC.md"
 
 
@@ -187,7 +212,7 @@ VALUES = [
         (list_(), null()), (boolean(True), null()),
     )),
     ("map keys a and a-NUL (a-NUL first)", map_((string("a"), int_(1)), (string("a\u0000"), int_(2)))),
-    ("map duplicate key", map_((string("k"), int_(2)), (string("k"), int_(1)))),
+    Tagged(("map duplicate key", map_((string("k"), int_(2)), (string("k"), int_(1)))), "multiset"),
     ("map nested", obj(
         to=string("bob"), amount=int_(100),
         tags=set_(string("x"), string("y")),
@@ -228,9 +253,9 @@ JSON = [
     ('{"to":"bob","amount":100}', '{"amount":1e2,"to":"bob"}'),
     # A repeated member name keeps every member, in any order (spec 2.1),
     # names compared after escapes are decoded.
-    ('{"k":2,"k":1}', '{"k":1,"k":2}', '{"\\u006b":1,"k":2}'),
-    ('[{"k":1,"k":1}]',),
-    ('{"a":{"b":1},"a":[2,{"c":3}]}', '{"a":[2,{"c":3}],"a":{"b":1}}'),
+    Tagged(('{"k":2,"k":1}', '{"k":1,"k":2}', '{"\\u006b":1,"k":2}'), "multiset"),
+    Tagged(('[{"k":1,"k":1}]',), "multiset"),
+    Tagged(('{"a":{"b":1},"a":[2,{"c":3}]}', '{"a":[2,{"c":3}],"a":{"b":1}}'), "multiset"),
 ]
 
 def doc(root, **extra):
@@ -326,7 +351,7 @@ IDENTITIES = [
         ({"1": "a", "02": "b"}, ERR),
         ({"1": "a", "2": "b"}, {"2": "b", "1": "a"}, {"+1": "a", " 2": "b"}),
         # Keys that become equal keep both entries (spec 2.1).
-        ({"1": "a", "1.0": "b"}, {"1.0": "a", "1": "b"}),
+        Tagged(({"1": "a", "1.0": "b"}, {"1.0": "a", "1": "b"}), "multiset"),
     ]),
     ("object", doc({"object": {"fields": {
         "id": {"kind": "integer"},
@@ -539,8 +564,12 @@ def digests(d):
 
 def build():
     values = []
-    for name, (py, js) in VALUES:
-        values.append({"name": name, "value": js, "encoding": enc(py).hex(), **digests(digest(py))})
+    for entry in VALUES:
+        (name, (py, js)), tags = untag(entry)
+        values.append({
+            "name": name, "value": js, "encoding": enc(py).hex(), **digests(digest(py)),
+            **tags_field(tags),
+        })
     domains = []
     for name, (py, js), label in DOMAINS:
         s = digest(py)
@@ -558,7 +587,8 @@ def build():
             # As an implementation reads it: JSON text, mapped by spec 2.7.
             return qident.parse_json(json.dumps(source))
 
-        for g, group in enumerate(groups):
+        for g, tagged in enumerate(groups):
+            group, tags = untag(tagged)
             for source in group:
                 if source is ERR:
                     continue
@@ -566,7 +596,7 @@ def build():
                     try:
                         qident.apply(identity, read(source))
                     except qident.ApplyError:
-                        cases.append({"source": source, "error": True})
+                        cases.append({"source": source, "error": True, **tags_field(tags)})
                         continue
                     raise AssertionError(f"{name}: {source!r} must fail")
                 value = qident.apply(identity, read(source))
@@ -574,7 +604,9 @@ def build():
                 assert seen.setdefault(d, g) == g, f"{name}: {source!r} collides with group {seen[d]}"
                 first = qident.digest(identity, read(group[0]))
                 assert d == first, f"{name}: {source!r} differs from {group[0]!r}"
-                cases.append({"source": source, "encoding": enc(value).hex(), **digests(d)})
+                cases.append({
+                    "source": source, "encoding": enc(value).hex(), **digests(d), **tags_field(tags),
+                })
         identities.append({
             "name": name, "identity": form,
             "identity_digest": text(qident.identity_digest(form, META)),
@@ -596,12 +628,13 @@ def build():
     meta_digest = text(qident.identity_digest(META, META))
     json_cases = []
     seen = {}
-    for group, members in enumerate(JSON):
+    for group, tagged in enumerate(JSON):
+        members, tags = untag(tagged)
         for t in members:
             d = digest(from_json(t))
             assert seen.setdefault(d, group) == group, f"{t} collides with group {seen[d]}"
             assert d == digest(from_json(members[0])), f"{t} differs from {members[0]}"
-            json_cases.append({"text": t, "group": group, **digests(d)})
+            json_cases.append({"text": t, "group": group, **digests(d), **tags_field(tags)})
     return {
         "spec": "QUIDDITY_SPEC.md, version 1 (draft)",
         "generator": "test-vectors/generate.py",

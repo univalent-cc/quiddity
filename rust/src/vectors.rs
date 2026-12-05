@@ -227,18 +227,23 @@ fn domains() {
     }
 }
 
-/// JSON texts, mapped by spec 2.7, through a `serde_json::Value`. A `Value`
-/// keeps the last of repeated member names, serde_json's choice, so texts
-/// with one are left to `json_streamed`.
+/// JSON texts, mapped by spec 2.7, read into a `serde_json::Value` and
+/// digested through its `Quiddity` impl.
+///
+/// Cases tagged `multiset` are skipped: a `Value` holds one value per member
+/// name, so it cannot represent an object with a repeated member name (spec
+/// 2.1), and it has already dropped a member before quiddity sees it. Those
+/// cases are checked by `json_streamed`, which reads the text with no
+/// intermediate value.
 #[cfg(feature = "serde_json")]
 #[test]
 fn json() {
     let Some(vectors) = vectors() else { return };
     for case in vectors["json"].as_array().unwrap() {
-        let text = str_of(case, "text");
-        if repeats(text) {
+        if tagged(case, "multiset") {
             continue;
         }
+        let text = str_of(case, "text");
         let value: Json = serde_json::from_str(text).expect("valid JSON");
         assert_eq!(
             value.quiddity().to_string(),
@@ -246,6 +251,14 @@ fn json() {
             "{text}"
         );
     }
+}
+
+/// Whether a vector case carries `tag` (see `test-vectors/generate.py`).
+#[cfg(feature = "serde_json")]
+fn tagged(case: &Json, tag: &str) -> bool {
+    case["tags"]
+        .as_array()
+        .is_some_and(|tags| tags.iter().any(|t| t == tag))
 }
 
 /// JSON texts streamed through serde into `quiddity::serde`, with no
@@ -266,61 +279,6 @@ fn json_streamed() {
         let digest = crate::serde::digest(&Text(text)).expect("valid JSON");
         assert_eq!(digest.to_string(), str_of(case, "digest"), "{text}");
     }
-}
-
-/// Whether JSON text has an object with a repeated member name.
-#[cfg(feature = "serde_json")]
-fn repeats(text: &str) -> bool {
-    use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
-
-    struct Repeats(bool);
-    impl<'de> Deserialize<'de> for Repeats {
-        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Repeats, D::Error> {
-            d.deserialize_any(Repeats(false))
-        }
-    }
-    impl<'de> Visitor<'de> for Repeats {
-        type Value = Repeats;
-        fn expecting(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
-            f.write_str("JSON")
-        }
-        fn visit_bool<E>(self, _: bool) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_i64<E>(self, _: i64) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_u64<E>(self, _: u64) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_f64<E>(self, _: f64) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_str<E>(self, _: &str) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_unit<E>(self) -> Result<Repeats, E> {
-            Ok(self)
-        }
-        fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Repeats, A::Error> {
-            let mut any = false;
-            while let Some(Repeats(r)) = a.next_element()? {
-                any |= r;
-            }
-            Ok(Repeats(any))
-        }
-        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Repeats, A::Error> {
-            let mut names = alloc::collections::BTreeSet::new();
-            let mut any = false;
-            while let Some(name) = a.next_key::<alloc::string::String>()? {
-                any |= !names.insert(name);
-                let Repeats(r) = a.next_value()?;
-                any |= r;
-            }
-            Ok(Repeats(any))
-        }
-    }
-    serde_json::from_str::<Repeats>(text).expect("valid JSON").0
 }
 
 #[test]
