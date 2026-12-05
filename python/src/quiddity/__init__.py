@@ -34,7 +34,6 @@ from ._markers import (
     Tagged,
     Unit,
 )
-from ._model import encode as _encode
 
 __all__ = [
     "AsSet",
@@ -90,8 +89,8 @@ def digest(value: Any, identity: str | Identity = "primary") -> Digest:
     """
     if isinstance(identity, Identity):
         return identity.digest(value)
-    model, domain = _read(value, identity)
-    d = Digest.of_encoding(_encode(model))
+    encoded, domain = _encode(value, identity)
+    d = Digest.of_encoding(encoded)
     return d.in_domain(domain) if domain is not None else d
 
 
@@ -106,7 +105,11 @@ def digest_json(text: str | bytes | bytearray, identity: str | Identity = "prima
     >>> digest_json('{"b": 1, "a": [1.0, "x"]}') == digest({"a": [1, "x"], "b": 1})
     True
     """
-    return digest(_json.parse(text), identity)
+    if isinstance(identity, Identity):
+        return identity.digest(_json.parse(text))
+    if identity != _declared.PRIMARY:
+        return digest(_json.parse(text), identity)  # an error: JSON is not a declared class
+    return Digest.of_encoding(_json.encode(text))
 
 
 def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
@@ -117,19 +120,24 @@ def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
     '03000000000000000130'
     """
     if isinstance(identity, Identity):
-        return _encode(identity._read(value))
-    return _encode(_read(value, identity)[0])
+        return identity._encode(value)
+    return _encode(value, identity)[0]
 
 
-def _read(value: Any, identity: str) -> tuple[Any, str | None]:
+def _encode(value: Any, identity: str) -> tuple[bytes, str | None]:
+    """The encoding of ``value`` under a declared class's identity, written
+    as it is read, and the identity's domain."""
     if not isinstance(identity, str):
         raise TypeError(f"an identity is a name or an Identity, not {identity!r}")
-    v = _declared.read(value, identity, "$")
-    if v is not _declared.NOT_DECLARED:
-        return v, _declared.domain(value)
+    out = bytearray()
+    d = _declared.declared(value, identity, "$")
+    if d is not _declared.NOT_DECLARED:
+        _value.write_declared(d, out, "$")
+        return bytes(out), _declared.domain(value)
     if identity != _declared.PRIMARY:
         raise QuiddityError(
             f"a {type(value).__qualname__} is not a declared class, so it has no identity "
             f"{identity!r}"
         )
-    return _value.from_python(value), None
+    _value.write(value, out, "$")
+    return bytes(out), None

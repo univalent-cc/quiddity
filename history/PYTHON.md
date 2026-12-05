@@ -102,6 +102,17 @@ as in Rust and Elixir:
 | a declared class (PY5) | through its declaration | |
 | anything else | error, naming the type and where | |
 
+Changed 2026-12-05: a value is written as it is walked, into the bytes the
+digest hashes (`_value.write`), as Rust's `Encoder` writes it. No data-model
+value is built first: only the encoded entries of each map and members of
+each set are held, until they are sorted (spec 2.5, DESIGN.md D13). A
+declared class gives its entries field by field, holding each field's own
+value; a field with `omit` holds its encoding, which tells whether it is
+null or empty. JSON text without an identity is written from `json.loads`'s
+`object_pairs_hook`: each object is written as soon as it is parsed, and
+only arrays, strings and each object's member pairs, which the parser
+makes, are built.
+
 ## PY4. Core API
 
 Python idioms: exceptions rather than result tuples, keyword arguments,
@@ -183,6 +194,14 @@ digest any value, and the identity's own digest.
   `without_field`, `with_field_in`, `without_field_in`, returning new
   identities (an `Identity` is immutable and hashable, as `Digest` is).
 - `q.digest(identity)` is the identity's own digest (spec 5.10).
+- An identity is applied to the caller's own Python values, which it looks
+  at through `_value.view` (a value's source type, items or members), and
+  the result is written as it is read, with no data-model value built
+  (changed 2026-12-05). JSON text read with an identity
+  (`digest_json(text, identity)`) is `json.loads`'s values: its hooks run
+  bottom-up, before the parser has reached the field that decides which
+  kind reads an object, so those values must exist before the identity is
+  applied.
 
 ## PY7. Types as kinds
 

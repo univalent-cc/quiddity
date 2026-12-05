@@ -24,7 +24,6 @@ from ._markers import (
     markers,
 )
 from ._meta import IDENTITY_OF_IDENTITIES
-from ._model import encode
 
 _FIELD_MARKERS: Final = (Rename, OmitNone, OmitEmpty, Quantize, Decimals, AsSet)
 
@@ -159,17 +158,23 @@ class Identity:
         """The digest of ``value`` under this identity (spec 5.1). Declared
         classes in ``value`` are read as their primary identities digest
         them; a value is read as its JSON form would be."""
-        d = Digest.of_encoding(encode(self._read(value)))
+        d = Digest.of_encoding(self._encode(value))
         return d.in_domain(self._domain) if self._domain is not None else d
 
-    def _read(self, value: Any) -> Any:
-        """The data-model value of ``value`` under this identity, which
-        :meth:`digest` encodes. Internal: its types are not public."""
+    def _encode(self, value: Any) -> bytes:
+        """The encoding of ``value`` under this identity."""
+        out = bytearray()
+        self._write(value, out, "$")
+        return bytes(out)
+
+    def _write(self, value: Any, out: bytearray, path: str) -> None:
+        """Appends the encoding of ``value`` under this identity, written as
+        the identity reads it, with no data-model value built first."""
         applier = self._applier
         if applier is None:
             applier = Applier(self._defs)
             object.__setattr__(self, "_applier", applier)
-        return applier.read(self._root, _value.from_python(value), "$")
+        applier.write(self._root, value, out, path)
 
     # --- Changing -------------------------------------------------------------------
 
@@ -261,8 +266,7 @@ class Identity:
     def __quiddity__(self, identity: str) -> Any:
         if identity != _declared.PRIMARY:
             raise QuiddityError(f"an Identity has no identity {identity!r}")
-        meta = _meta()
-        return meta._read(self.to_json())
+        return _value.Applied(_meta(), self.to_json())
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Identity) and other._key == self._key

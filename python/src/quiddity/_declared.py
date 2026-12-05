@@ -28,7 +28,7 @@ from ._markers import (
     Skip,
     markers,
 )
-from ._model import Map, Set, is_empty
+from ._model import Set
 from ._quantize import decimals, quantize
 
 PRIMARY: Final = "primary"
@@ -450,13 +450,25 @@ def apply_rule(name: str, rule: str | None) -> str:
 # --- Digesting ------------------------------------------------------------------
 
 
-def read(x: Any, identity: str, path: str) -> Any:
-    """The data-model value of ``x`` under ``identity`` if it is a declared
-    class or implements ``__quiddity__``; else ``NOT_DECLARED``."""
+class Replaced:
+    """The value digested in place of a declared value: what its
+    ``__quiddity__`` returns, or what its pydantic ``model_serializer``
+    writes."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: Any) -> None:
+        self.value = value
+
+
+def declared(x: Any, identity: str, path: str) -> Any:
+    """How ``x`` is digested under ``identity``: ``NOT_DECLARED`` if it is
+    not a declared class and does not implement ``__quiddity__``; a
+    ``Replaced`` value; or the list of its entries (``_value.Entry``)."""
     cls = type(x)
     hand = getattr(cls, "__quiddity__", None)
     if hand is not None:
-        return _value.from_python(x.__quiddity__(identity), path)
+        return Replaced(x.__quiddity__(identity))
     pydantic = sys.modules.get("pydantic")
     if pydantic is not None and isinstance(x, pydantic.BaseModel):
         from . import _pydantic
@@ -464,10 +476,24 @@ def read(x: Any, identity: str, path: str) -> Any:
         if _pydantic.has_model_serializer(cls):
             if identity != PRIMARY:
                 raise QuiddityError(f"{cls.__qualname__} has no identity {identity!r}", path)
-            return _value.from_python(_pydantic.serialized(x), path)
+            return Replaced(_pydantic.serialized(x))
     if sources(cls) is None or typing.is_typeddict(cls):
         return NOT_DECLARED
-    return encode(x, plan(cls, identity), path)
+    return entries(x, plan(cls, identity), path)
+
+
+def _is_declared(x: Any) -> bool:
+    """Whether ``declared`` reads ``x`` as more than ``NOT_DECLARED``."""
+    cls = type(x)
+    if getattr(cls, "__quiddity__", None) is not None:
+        return True
+    pydantic = sys.modules.get("pydantic")
+    if pydantic is not None and isinstance(x, pydantic.BaseModel):
+        from . import _pydantic
+
+        if _pydantic.has_model_serializer(cls):
+            return True
+    return sources(cls) is not None and not typing.is_typeddict(cls)
 
 
 def domain(x: Any) -> str | None:
@@ -482,55 +508,73 @@ def domain(x: Any) -> str | None:
     return config(cls).domain
 
 
-def encode(x: Any, p: Plan, path: str) -> Map:
-    entries: list[tuple[Any, Any]] = []
+def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
+    """The entries of a declared value, field by field. A value is held as it
+    is, not read into the data model; a field with ``omit`` holds its
+    encoding too, which tells whether it is null or empty."""
+    out: list[_value.Entry] = []
     flattened = False
     for f in p.fields:
         fpath = f"{path}.{f.key}"
         raw = getattr(x, f.attr)
         if f.serializer is not None:
             raw = f.serializer(x, raw)
+        v: Any = raw
         if f.nested is not None and raw is not None:
-            v = read(raw, f.nested, fpath)
-            if v is NOT_DECLARED:
+            if not _is_declared(raw):
                 raise QuiddityError(
                     f"Nested({f.nested!r}) applies to a declared class, not a "
                     f"{type(raw).__qualname__}",
                     fpath,
                 )
-        else:
-            v = _value.from_python(raw, fpath)
+            v = _value.Under(raw, f.nested)
         if f.as_set:
-            if type(v) is list:
-                v = Set(v)
-            elif v is not None:
+            t, items = _value.view(v, fpath)
+            if t == "array":
+                v = Set(list(items))
+            elif t != "null":
                 raise QuiddityError(
                     f"AsSet applies to a list or tuple, not {type(raw).__name__}", fpath
                 )
+            else:
+                v = None
         try:
             if f.quantize is not None:
-                v = quantize(v, f.quantize)
+                v = quantize(_value.scalar(v, fpath), f.quantize)
             elif f.decimals is not None:
-                v = decimals(v, f.decimals)
+                v = decimals(_value.scalar(v, fpath), f.decimals)
         except QuiddityError as e:
             raise QuiddityError(e.message, fpath) from None
         if f.flatten:
-            if v is None:
+            inner = _flattened(v, fpath)
+            if inner is not None:
+                out.extend(inner)
+                flattened = True
+            continue
+        if f.omit_none or f.omit_empty:
+            enc = _value.encode(v, fpath)
+            if enc == _value.NULL or (f.omit_empty and _value.is_empty_encoding(enc)):
                 continue
-            if type(v) is not Map:
-                raise QuiddityError("a flattened field is a mapping or a declared class", fpath)
-            entries.extend(v.entries)
-            flattened = True
-            continue
-        if ((f.omit_none or f.omit_empty) and v is None) or (f.omit_empty and is_empty(v)):
-            continue
-        entries.append((f.key, v))
+            out.append(_value.Entry(f.key, v, fpath, enc))
+        else:
+            out.append(_value.Entry(f.key, v, fpath))
     if flattened:
         try:
-            _value.check_keys(entries, path)
+            _value.check_keys(out, path)
         except QuiddityError as e:
             raise QuiddityError(
                 f"{e.message}: a flattened field has a member with the same name as another field",
                 path,
             ) from None
-    return Map(entries)
+    return out
+
+
+def _flattened(v: Any, path: str) -> list[_value.Entry] | None:
+    """The entries a flattened field writes into its class's map: none if
+    its value is null."""
+    t, members = _value.view(v, path)
+    if t == "null":
+        return None
+    if t != "object":
+        raise QuiddityError("a flattened field is a mapping or a declared class", path)
+    return list(members.entries)
