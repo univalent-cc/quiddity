@@ -21,10 +21,14 @@ distinct from an integer:
 A case may carry "tags": a list naming the behaviours it tests, so that a
 harness can tell which cases an interface it tests cannot represent. Tags:
 
-    multiset    a map with equal keys (spec 2.1): JSON text with a repeated
-                member name, or keys that become equal; a container that
-                holds one value per key, such as serde_json::Value, cannot
-                hold it
+    multiset            a map with equal keys (spec 2.1): JSON text with a
+                        repeated member name, or keys that become equal; a
+                        container that holds one value per key, such as
+                        serde_json::Value, cannot hold it
+    beyond-64-bit-int   a JSON integer outside -2^63 to 2^64 - 1, which spec
+                        2.7 reads as the nearest binary64 value; a parser that
+                        keeps it exact, as Python's json.loads does, gives a
+                        different value
 """
 
 import json
@@ -240,7 +244,7 @@ JSON = [
     ("18446744073709551615",),
     ("-9223372036854775808",),
     # Beyond 64 bits, the nearest binary64.
-    ("18446744073709551616", "18446744073709551617", "1.8446744073709552e19"),
+    Tagged(("18446744073709551616", "18446744073709551617", "1.8446744073709552e19"), "beyond-64-bit-int"),
     # Member order does not matter; item order does (JCS agrees).
     ('{"a":1,"b":[true,null]}', '{ "b" : [ true , null ] , "a" : 1 }'),
     ('[1,2]',),

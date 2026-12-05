@@ -648,7 +648,7 @@ flattened member has the name of another field panics (Rust) or is an error
 (Python, Elixir) on every digest, so it cannot pass a test.
 
 JSON text with a repeated member name is read the same way: quiddity's own
-readers (Python's `parse_json`, TypeScript's `parseJson` and `digestJson`,
+readers (Python's `digest_json`, TypeScript's `parseJson` and `digestJson`,
 Elixir's `Quiddity.JSON.decode_value`, and JSON streamed into
 `quiddity::serde` in Rust) keep every member, so `{"k":1,"k":2}` has the
 digest of a map with both entries, in any order; the `json` vectors check

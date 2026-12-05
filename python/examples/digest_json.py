@@ -23,7 +23,7 @@ def main(args: list[str]) -> int:
     inputs = [(p, pathlib.Path(p).read_text()) for p in args[1:]] or [("-", sys.stdin.read())]
     for name, text in inputs:
         try:
-            print(f"{identity.digest(q.parse_json(text))}  {name}")
+            print(f"{q.digest_json(text, identity)}  {name}")
         except q.QuiddityError as e:
             print(f"{name}: {e}", file=sys.stderr)
     return 0

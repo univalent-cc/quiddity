@@ -1280,21 +1280,30 @@
       "group": 7,
       "digest": "sha256:ea68dd7237027dea9aa364321e866776f344a219dbc0d3eae2f1b03e0553d9a8",
       "digest128": "sha256-128:ea68dd7237027dea9aa364321e866776",
-      "digest64": "sha256-64:ea68dd7237027dea"
+      "digest64": "sha256-64:ea68dd7237027dea",
+      "tags": [
+        "beyond-64-bit-int"
+      ]
     },
     {
       "text": "18446744073709551617",
       "group": 7,
       "digest": "sha256:ea68dd7237027dea9aa364321e866776f344a219dbc0d3eae2f1b03e0553d9a8",
       "digest128": "sha256-128:ea68dd7237027dea9aa364321e866776",
-      "digest64": "sha256-64:ea68dd7237027dea"
+      "digest64": "sha256-64:ea68dd7237027dea",
+      "tags": [
+        "beyond-64-bit-int"
+      ]
     },
     {
       "text": "1.8446744073709552e19",
       "group": 7,
       "digest": "sha256:ea68dd7237027dea9aa364321e866776f344a219dbc0d3eae2f1b03e0553d9a8",
       "digest128": "sha256-128:ea68dd7237027dea9aa364321e866776",
-      "digest64": "sha256-64:ea68dd7237027dea"
+      "digest64": "sha256-64:ea68dd7237027dea",
+      "tags": [
+        "beyond-64-bit-int"
+      ]
     },
     {
       "text": "{\"a\":1,\"b\":[true,null]}",

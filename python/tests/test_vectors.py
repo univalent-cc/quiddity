@@ -69,7 +69,27 @@ def test_domains(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", VECTORS["json"], ids=lambda c: c["text"][:40])
 def test_json(case: dict[str, Any]) -> None:
-    check_digests(q.digest(q.parse_json(case["text"])), case)
+    check_digests(q.digest_json(case["text"]), case)
+
+
+# Tags of the cases that Python values from json.loads cannot represent as
+# spec 2.7 reads the text (see test-vectors/generate.py), and why.
+PYTHON_VALUES_CANNOT = {
+    "multiset": "a dict keeps one value per key, so json.loads keeps the last "
+    "of repeated member names",
+    "beyond-64-bit-int": "json.loads keeps an integer beyond 64 bits exact, "
+    "where spec 2.7 reads the nearest binary64 value",
+}
+
+
+@pytest.mark.parametrize("case", VECTORS["json"], ids=lambda c: c["text"][:40])
+def test_json_through_python_values(case: dict[str, Any]) -> None:
+    """JSON text read by json.loads, with no part of quiddity, and the Python
+    values digested."""
+    for tag in case.get("tags", []):
+        if tag in PYTHON_VALUES_CANNOT:
+            pytest.skip(f"{tag}: {PYTHON_VALUES_CANNOT[tag]}; test_json covers it")
+    check_digests(q.digest(json.loads(case["text"])), case)
 
 
 @pytest.mark.parametrize("case", VECTORS["identities"], ids=lambda c: c["name"])
@@ -79,13 +99,19 @@ def test_identities(case: dict[str, Any]) -> None:
     assert q.Identity.from_json(identity.to_json()) == identity
     assert q.Identity.from_json(json.dumps(identity.to_json())) == identity
     for c in case["cases"]:
-        source = q.parse_json(json.dumps(c["source"]))
+        # Through Python objects, as json.loads read them from the vectors
+        # file, and directly from JSON text.
+        source = c["source"]
+        text = json.dumps(source)
         if c.get("error"):
             with pytest.raises(q.QuiddityError):
                 identity.digest(source)
+            with pytest.raises(q.QuiddityError):
+                q.digest_json(text, identity)
             continue
         assert q.encoding(source, identity).hex() == c["encoding"], c["source"]
         check_digests(identity.digest(source), c)
+        check_digests(q.digest_json(text, identity), c)
 
 
 @pytest.mark.parametrize("case", VECTORS["invalid_identities"], ids=lambda c: c["name"])

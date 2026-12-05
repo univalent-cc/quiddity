@@ -1,4 +1,4 @@
-"""JSON text read as spec 2.7 reads it."""
+"""JSON text read as spec 2.7 reads it, for ``digest_json``."""
 
 from __future__ import annotations
 
@@ -11,19 +11,18 @@ from ._model import Map, normalize
 _MIN, _MAX = -(2**63), 2**64 - 1
 
 
-def parse_json(text: str | bytes | bytearray) -> Any:
-    """JSON text as Python values, with numbers as spec 2.7 reads them, so
-    that a JSON document has the same digest in every language: an integer
-    from -2^63 to 2^64 - 1 is that integer, any other number is the nearest
-    binary64 value, and ``1.0`` and ``1e0`` are the integer 1. ``json.loads``
-    differs only for integers beyond 64 bits, which it keeps exact.
+def parse(text: str | bytes | bytearray) -> Any:
+    """JSON text as the values :func:`quiddity.digest_json` digests:
+    ``json.loads``, with numbers as spec 2.7 reads them, so that a JSON
+    document has the same digest in every language. An integer from -2^63
+    to 2^64 - 1 is that integer, any other number is the nearest binary64
+    value, and ``1.0`` and ``1e0`` are the integer 1.
 
-    An object with a repeated member name keeps every member, as a map with
-    equal keys (spec 2.1); it is read as a ``Map`` rather than a ``dict``,
-    which cannot hold it. ``NaN`` and ``Infinity``, which are not JSON,
-    raise ``QuiddityError``.
+    An object with a repeated member name keeps every member, as a ``Map``
+    (spec 2.1), which a ``dict`` cannot hold. ``NaN`` and ``Infinity``,
+    which are not JSON, raise ``QuiddityError``.
 
-    >>> parse_json('{"n": 1.0, "big": 18446744073709551617}')
+    >>> parse('{"n": 1.0, "big": 18446744073709551617}')
     {'n': 1, 'big': 18446744073709551616}
     """
 

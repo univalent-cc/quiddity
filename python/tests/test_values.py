@@ -149,12 +149,12 @@ def test_digest() -> None:
     assert pickle.loads(pickle.dumps(d)) == d
 
 
-def test_parse_json() -> None:
-    assert q.parse_json("[1.0, 1e0, -0]") == [1, 1, 0]
-    assert q.parse_json("18446744073709551616") == 2**64
-    assert type(q.parse_json("18446744073709551617")) is int  # 2^64, after rounding
+def test_digest_json() -> None:
+    assert q.digest_json("[1.0, 1e0, -0]") == q.digest([1, 1, 0])
+    assert q.digest_json("18446744073709551616") == q.digest(2**64)
+    assert q.digest_json("18446744073709551617") == q.digest(2**64)  # after rounding
     # A repeated member name keeps both members (spec 2.1).
-    assert q.parse_json('{"a": 1}') == {"a": 1}
-    assert same(q.parse_json('{"a": 1, "a": 2}'), Map([("a", 2), ("a", 1)]))
+    assert q.digest_json('{"a": 1}') == q.digest({"a": 1})
+    assert q.digest_json('{"a": 1, "a": 2}') == q.digest(Map([("a", 2), ("a", 1)]))
     with pytest.raises(q.QuiddityError):
-        q.parse_json("NaN")
+        q.digest_json("NaN")

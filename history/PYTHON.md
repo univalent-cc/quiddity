@@ -309,11 +309,15 @@ revisited. Each says what was chosen, the alternatives, and why.
 - **PP7. Map keys that are the same data-model value** (`"a"` and `b"a"`,
   an enum member and its value) keep both entries, a map with a repeated
   key (changed 2026-12-05; DESIGN.md D13). They were an error.
-- **PP8. `parse_json(text)` is public**: JSON text with numbers as spec 2.7
-  reads them, and an object with a repeated member name a `Map` that keeps
-  every member (changed 2026-12-05; DESIGN.md D13). `json.loads` differs for
-  integers beyond 64 bits, which it keeps exact, so digests of its output
-  can differ from other languages'. `encoding(value)` is public too (PY4).
+- **PP8. `digest_json(text, identity)` digests JSON text** as spec 2.7
+  reads it: `json.loads`, with numbers read by `parse_int` and
+  `parse_float`, and objects by `object_pairs_hook`, which keeps every
+  member of a repeated name (DESIGN.md D13). The values it reads are not
+  public. `json.loads` alone differs for integers beyond 64 bits, which it
+  keeps exact, and keeps the last of repeated names, so digests of its
+  output can differ from other languages'. `encoding(value)` is public too
+  (PY4). (Changed 2026-12-05: `parse_json(text)`, which returned the values,
+  was public; quiddity digests, and does not hand out parsed values.)
 - **PP9. `@digestible` keeps the names where its class was defined**, as
   pydantic keeps a model's parent namespace, so that a class defined in a
   function resolves its type hints under `from __future__ import
@@ -335,8 +339,9 @@ revisited. Each says what was chosen, the alternatives, and why.
   source types say.
 - **PP13. `Identity` is immutable, hashable and picklable**, compared by
   its canonical JSON form. Besides `quiddity.digest(value, identity)`, it
-  has `identity.digest(value)` and `identity.read(value)` (the data-model
-  value), as Rust's `Identity::digest`.
+  has `identity.digest(value)`, as Rust's `Identity::digest`. (Changed
+  2026-12-05: `identity.read(value)`, which returned the data-model value
+  in quiddity's private types, is now internal, as Rust's is.)
 - **PP14. Error paths in identities name each kind**:
   `$.definitions.Task.object.fields.title`, where Elixir writes
   `$.definitions.Task.fields.title`. To align when the spec says how a

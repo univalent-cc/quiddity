@@ -159,11 +159,12 @@ class Identity:
         """The digest of ``value`` under this identity (spec 5.1). Declared
         classes in ``value`` are read as their primary identities digest
         them; a value is read as its JSON form would be."""
-        d = Digest.of_encoding(encode(self.read(value)))
+        d = Digest.of_encoding(encode(self._read(value)))
         return d.in_domain(self._domain) if self._domain is not None else d
 
-    def read(self, value: Any) -> Any:
-        """The data-model value of ``value`` under this identity."""
+    def _read(self, value: Any) -> Any:
+        """The data-model value of ``value`` under this identity, which
+        :meth:`digest` encodes. Internal: its types are not public."""
         applier = self._applier
         if applier is None:
             applier = Applier(self._defs)
@@ -261,7 +262,7 @@ class Identity:
         if identity != _declared.PRIMARY:
             raise QuiddityError(f"an Identity has no identity {identity!r}")
         meta = _meta()
-        return meta.read(self.to_json())
+        return meta._read(self.to_json())
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Identity) and other._key == self._key

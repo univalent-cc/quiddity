@@ -57,8 +57,8 @@ def from_python(x: Any, path: str = "$") -> Any:
 def _other(x: Any, path: str) -> Any:
     t = type(x)
     if t is Map:
-        # Its keys and values may be Python values still, as parse_json gives
-        # an object with a repeated member name.
+        # Its keys and values may be Python values still, as digest_json
+        # reads an object with a repeated member name.
         entries = []
         for k, v in x.entries:
             key = from_python(k, path)

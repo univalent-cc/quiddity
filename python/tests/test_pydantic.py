@@ -89,7 +89,7 @@ def test_the_json_form_digests_alike() -> None:
     assert fields["mainShape"]["kind"]["tagged"]["tag"] == "type"
     for d in [drawing(), drawing(note="n", shapes=[])]:
         text = d.model_dump_json(by_alias=True)
-        assert identity.digest(q.parse_json(text)) == q.digest(d)
+        assert q.digest_json(text, identity) == q.digest(d)
 
 
 def test_root_models_and_model_serializers() -> None:

@@ -15,12 +15,11 @@ https://github.com/univalent-cc/quiddity.
 
 from typing import Any
 
-from . import _declared, _value
+from . import _declared, _json, _value
 from ._declared import digestible
 from ._digest import Digest
 from ._errors import InvalidIdentity, QuiddityError
 from ._identity import Identity, identity_of
-from ._json import parse_json
 from ._markers import (
     AsSet,
     Decimals,
@@ -55,10 +54,10 @@ __all__ = [
     "Tagged",
     "Unit",
     "digest",
+    "digest_json",
     "digestible",
     "encoding",
     "identity_of",
-    "parse_json",
 ]
 
 __version__ = "0.1.0a1"
@@ -96,6 +95,20 @@ def digest(value: Any, identity: str | Identity = "primary") -> Digest:
     return d.in_domain(domain) if domain is not None else d
 
 
+def digest_json(text: str | bytes | bytearray, identity: str | Identity = "primary") -> Digest:
+    """The digest of JSON text, under an identity as :func:`digest` takes it.
+
+    The text is read as spec 2.7 maps JSON onto the data model: an integer
+    from -2^63 to 2^64 - 1 is exact, any other number is the nearest binary64
+    value, and an object with a repeated member name keeps every member
+    (spec 2.1). Text that is not JSON raises :class:`QuiddityError`.
+
+    >>> digest_json('{"b": 1, "a": [1.0, "x"]}') == digest({"a": [1, "x"], "b": 1})
+    True
+    """
+    return digest(_json.parse(text), identity)
+
+
 def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
     """The encoding of ``value`` (spec section 3), the bytes its digest
     hashes, under an identity as :func:`digest` takes it.
@@ -104,7 +117,7 @@ def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
     '03000000000000000130'
     """
     if isinstance(identity, Identity):
-        return _encode(identity.read(value))
+        return _encode(identity._read(value))
     return _encode(_read(value, identity)[0])
 
 
