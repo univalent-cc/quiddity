@@ -87,6 +87,30 @@ writes that text), and is read back with `q.Digest.parse`.
 `digest.mini()` a 128-bit one. `digest.inDomain(label)` places a digest in a
 domain. `q.encoding(value)` gives the bytes a digest hashes.
 
+To see why a value has its digest, `q.explain` shows the digest and what it
+hashed:
+
+```ts
+import * as q from "quiddity";
+
+console.log(q.explain({ title: "Moby Dick", pages: 635.0, genres: new Set(["sea", "classic"]) }));
+// digest: sha256:dc9a934dd83efba84dac2f1229f7c87a0a559fa3e0d3f6b248a6e14e139d8edf
+// map, 3 entries
+//   "genres": set, 2 members
+//     string "classic"
+//     string "sea"
+//   "pages": integer 635
+//   "title": string "Moby Dick"
+```
+
+It is read back from the bytes the digest hashes, so it shows exactly what
+counted: fields left out are absent, keys have their final names, numbers
+are normalized and quantized, and the order of map entries and set members
+is the canonical one. Two values have the same digest when their
+explanations are the same, and the text is the same as the Python
+package's. `q.explain` takes an identity as `q.digest` does, and shows its
+domain.
+
 ## Identities
 
 An identity says which parts of a value are digested, and how each is read.

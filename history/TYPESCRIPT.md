@@ -103,6 +103,10 @@ instances (`writeInstance`).
 ## TS4. Core API
 
 - `q.digest(value, identity?)`, `q.encoding(value, identity?)`.
+- `q.explain(value, identity?) -> string` (added 2026-12-05): the digest,
+  its domain, and the value it hashed as indented text, read back from the
+  encoding, as Python's `explain`, with the same text for the same encoding
+  (floats written as Python's `repr` writes them, strings read as WTF-8).
 - `Digest`: immutable; `String(d)` and `d.toJSON()` are the text form,
   `Digest.parse(text)` (a `SyntaxError` if not one), `d.bytes`, `d.bits`,
   `d.mini()`, `d.micro()`, `d.inDomain(label)`, `d.equals(other)`.

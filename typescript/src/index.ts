@@ -21,6 +21,7 @@
  */
 
 import { Digest } from "./digest.js";
+import { show } from "./explain.js";
 import { asIdentity } from "./identity.js";
 import { Writer } from "./model.js";
 import { staticIdentity, writeJs } from "./value.js";
@@ -105,4 +106,49 @@ export function encoding(value: unknown, identity?: IdentityLike): Uint8Array {
   const w = new Writer();
   writeJs(value, w);
   return w.done();
+}
+
+/**
+ * Why `value` has the digest it has, under `identity` as {@link digest}
+ * takes it: the digest, its domain if it has one, and the value that was
+ * hashed, as text.
+ *
+ * The value shown is read back from the bytes the digest hashes, so it is
+ * exactly what counted: fields left out are absent, renamed keys have their
+ * new names, numbers are normalized and quantized values rounded, and the
+ * entries of maps and members of sets are in their canonical order (spec
+ * 2.5). Two values have the same digest when their explanations are the
+ * same, and the text is the same in every language that has `explain`.
+ *
+ * ```ts
+ * import * as q from "quiddity";
+ *
+ * console.log(q.explain({ title: "Dune", pages: 412.0, tags: new Set(["sf", "classic"]) }));
+ * // digest: sha256:144d7c5b17264d683a4101c9be8ea553f1ae65fbb5c3b629e6c8dd95ca71d89e
+ * // map, 3 entries
+ * //   "pages": integer 412
+ * //   "tags": set, 2 members
+ * //     string "classic"
+ * //     string "sf"
+ * //   "title": string "Dune"
+ * ```
+ */
+export function explain(value: unknown, identity?: IdentityLike): string {
+  let encoded: Uint8Array;
+  let domain: string | undefined;
+  if (identity !== undefined) {
+    const id = asIdentity(identity);
+    encoded = id.encoding(value);
+    domain = id.domain;
+  } else {
+    const w = new Writer();
+    writeJs(value, w);
+    encoded = w.done();
+    domain = typeof value === "object" && value !== null ? staticIdentity(value)?.instanceDomain : undefined;
+  }
+  const d = Digest.ofEncoding(encoded);
+  const lines = [`digest: ${domain !== undefined ? d.inDomain(domain) : d}`];
+  if (domain !== undefined) lines.push(`domain: ${domain}`);
+  lines.push(show(encoded));
+  return lines.join("\n");
 }
