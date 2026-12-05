@@ -53,6 +53,28 @@ A `Digest` prints as `sha256:` and 64 hex digits, and is read back with
 `Digest.parse`. `digest.micro()` gives a 64-bit form, for an ETag, for
 example, and `digest.mini()` a 128-bit one.
 
+To see why a value has its digest, `q.explain` shows the digest and what it
+hashed:
+
+```python
+>>> print(q.explain({"title": "Moby Dick", "pages": 635.0, "genres": {"sea", "classic"}}))
+digest: sha256:dc9a934dd83efba84dac2f1229f7c87a0a559fa3e0d3f6b248a6e14e139d8edf
+map, 3 entries
+  "genres": set, 2 members
+    string "classic"
+    string "sea"
+  "pages": integer 635
+  "title": string "Moby Dick"
+
+```
+
+It is read back from the bytes the digest hashes, so it shows exactly what
+counted: fields left out are absent, keys have their final names, numbers
+are normalized and quantized, and the order of map entries and set members
+is the canonical one. Two values have the same digest when their
+explanations are the same. `q.explain` takes an identity as `q.digest`
+does, and shows its domain.
+
 ## Declared classes
 
 The fields of a dataclass, an attrs class or a pydantic model are

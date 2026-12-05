@@ -129,6 +129,12 @@ frozen value types.
 - `quiddity.encoding(value) -> bytes`, the spec's E(v), for tests and
   other implementations (Rust and Elixir keep it internal; Python's
   references use it).
+- `quiddity.explain(value, identity="primary") -> str` (added
+  2026-12-05): the digest, its domain, and the value it hashed as indented
+  text, for a user to see why a value has its digest. It is read back from
+  the encoding (spec 3.1 makes an encoding readable from its last byte), so
+  it cannot differ from what was hashed, and no data-model value is built
+  to digest anything.
 
 ## PY5. Declared classes
 

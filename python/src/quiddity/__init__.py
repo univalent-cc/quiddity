@@ -15,7 +15,7 @@ https://github.com/univalent-cc/quiddity.
 
 from typing import Any
 
-from . import _declared, _json, _value
+from . import _declared, _explain, _json, _value
 from ._declared import digestible
 from ._digest import Digest
 from ._errors import InvalidIdentity, QuiddityError
@@ -56,6 +56,7 @@ __all__ = [
     "digest_json",
     "digestible",
     "encoding",
+    "explain",
     "identity_of",
 ]
 
@@ -122,6 +123,39 @@ def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
     if isinstance(identity, Identity):
         return identity._encode(value)
     return _encode(value, identity)[0]
+
+
+def explain(value: Any, identity: str | Identity = "primary") -> str:
+    """Why ``value`` has the digest it has, under an identity as
+    :func:`digest` takes it: the digest, its domain if it has one, and the
+    value that was hashed, as text.
+
+    The value shown is read back from the bytes the digest hashes, so it is
+    exactly what counted: fields left out are absent, renamed keys have their
+    new names, numbers are normalized and quantized values rounded, and the
+    entries of maps and members of sets are in their canonical order (spec
+    2.5). Two values have the same digest when their explanations are the
+    same.
+
+    >>> print(explain({"title": "Dune", "pages": 412.0, "tags": {"sf", "classic"}}))
+    digest: sha256:144d7c5b17264d683a4101c9be8ea553f1ae65fbb5c3b629e6c8dd95ca71d89e
+    map, 3 entries
+      "pages": integer 412
+      "tags": set, 2 members
+        string "classic"
+        string "sf"
+      "title": string "Dune"
+    """
+    if isinstance(identity, Identity):
+        encoded, domain = identity._encode(value), identity.domain
+    else:
+        encoded, domain = _encode(value, identity)
+    d = Digest.of_encoding(encoded)
+    lines = [f"digest: {d.in_domain(domain) if domain is not None else d}"]
+    if domain is not None:
+        lines.append(f"domain: {domain}")
+    lines.append(_explain.show(encoded))
+    return "\n".join(lines)
 
 
 def _encode(value: Any, identity: str) -> tuple[bytes, str | None]:
