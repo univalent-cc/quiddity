@@ -91,6 +91,15 @@ Temporal objects are recognized by their `Symbol.toStringTag`, without
 referring to `Temporal`, which the ES2022 library does not declare and
 most runtimes do not yet have.
 
+Changed 2026-12-05: a value is written as it is walked, into the bytes the
+digest hashes (`writeJs`), as Rust's `Encoder` writes it, and an identity
+writes what it reads from the caller's own values (`Applier.write`). No
+data-model value is built first: only the encoded entries of each map and
+members of each set are held, until they are sorted (spec 2.5, DESIGN.md
+D13), and a kind whose values are not lists, sets or maps gives its one
+value, which a field may quantize. A class's static identity writes its
+instances (`writeInstance`).
+
 ## TS4. Core API
 
 - `q.digest(value, identity?)`, `q.encoding(value, identity?)`.

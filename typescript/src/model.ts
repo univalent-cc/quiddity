@@ -1,8 +1,9 @@
 /**
- * Values of the data model (spec 2) and their encoding (spec 3).
- *
- * JavaScript values are read as data-model values first (`value.ts`); the
- * encoding is computed from those. A data-model value is one of:
+ * The encoding of the data model (spec 3), and the few values quiddity holds
+ * internally that JavaScript has no type for. Values are written as they are
+ * walked (`value.ts`, `apply.ts`), with no data-model value built first; only
+ * the encoded entries of a map and members of a set are held, until they are
+ * sorted (spec 2.5). A data-model value, as the writer takes it, is one of:
  *
  *     null, boolean          null, boolean
  *     bigint                 integer
@@ -149,7 +150,7 @@ export function intBytes(n: bigint): Uint8Array {
 }
 
 /** Bytes written in sequence, as an encoding is (spec 3). */
-class Writer {
+export class Writer {
   private buf = new Uint8Array(256);
   private len = 0;
 
@@ -187,6 +188,58 @@ class Writer {
   done(): Uint8Array {
     return this.buf.slice(0, this.len);
   }
+
+  /** An integer (spec 3.4). */
+  int(n: bigint): void {
+    writeInt(n, this);
+  }
+
+  /** A string of bytes (spec 3.5). */
+  string(b: Uint8Array): void {
+    this.bytes(b);
+    this.u64(b.length);
+    this.byte(T_STR);
+  }
+
+  /** The end of a list of `count` items, written before it (spec 3.6). */
+  listEnd(count: number): void {
+    this.u64(count);
+    this.byte(T_LIST);
+  }
+
+  /** A set of encoded members, in canonical order (spec 2.5, 3.6). */
+  set(members: Uint8Array[]): void {
+    members.sort(compareBytes);
+    for (const m of members) this.bytes(m);
+    this.u64(members.length);
+    this.byte(T_SET);
+  }
+
+  /** A map of encoded entries, in canonical order: by key, then value (spec 2.5, 3.7). */
+  map(entries: (readonly [Uint8Array, Uint8Array])[]): void {
+    entries.sort((a, b) => compareBytes(a[0], b[0]) || compareBytes(a[1], b[1]));
+    for (const [k, x] of entries) {
+      this.bytes(k);
+      this.bytes(x);
+    }
+    this.u64(entries.length);
+    this.byte(T_MAP);
+  }
+}
+
+/** The encoding of null. */
+export const NULL_ENCODING = new Uint8Array([T_NULL]);
+
+/** Whether `e` encodes null. */
+export function isNullEncoding(e: Uint8Array): boolean {
+  return e.length === 1 && e[0] === T_NULL;
+}
+
+/** Whether `e` encodes an empty string, list, set or map: a zero length or count, then its tag. */
+export function isEmptyEncoding(e: Uint8Array): boolean {
+  if (e.length !== 9) return false;
+  for (let i = 0; i < 8; i++) if (e[i] !== 0) return false;
+  return e[8] === T_STR || e[8] === T_LIST || e[8] === T_SET || e[8] === T_MAP;
 }
 
 /** Byte strings compared lexicographically (spec 2.5). */
@@ -203,11 +256,12 @@ const floatView = new DataView(new ArrayBuffer(8));
 /** The encoding E(v) of a data-model value (spec 3). */
 export function encode(v: Value): Uint8Array {
   const w = new Writer();
-  write(v, w);
+  writeValue(v, w);
   return w.done();
 }
 
-function write(v: Value, w: Writer): void {
+/** Appends the encoding of a data-model value. */
+export function writeValue(v: Value, w: Writer): void {
   if (v === null) {
     w.byte(T_NULL);
   } else if (typeof v === "boolean") {
@@ -227,34 +281,16 @@ function write(v: Value, w: Writer): void {
     }
     w.byte(T_FLOAT);
   } else if (typeof v === "string") {
-    const b = wtf8(v);
-    w.bytes(b);
-    w.u64(b.length);
-    w.byte(T_STR);
+    w.string(wtf8(v));
   } else if (v instanceof Uint8Array) {
-    w.bytes(v);
-    w.u64(v.length);
-    w.byte(T_STR);
+    w.string(v);
   } else if (Array.isArray(v)) {
-    for (const item of v) write(item, w);
-    w.u64(v.length);
-    w.byte(T_LIST);
+    for (const item of v) writeValue(item, w);
+    w.listEnd(v.length);
   } else if (v instanceof ValueSet) {
-    // Canonical order (spec 2.5): by encoding.
-    const members = v.items.map(encode).sort(compareBytes);
-    for (const m of members) w.bytes(m);
-    w.u64(members.length);
-    w.byte(T_SET);
+    w.set(v.items.map(encode));
   } else if (v instanceof ValueMap) {
-    // Canonical order (spec 2.5): by the key's encoding, then the value's.
-    const entries = v.entries.map(([k, x]) => [encode(k), encode(x)] as const);
-    entries.sort((a, b) => compareBytes(a[0], b[0]) || compareBytes(a[1], b[1]));
-    for (const [k, x] of entries) {
-      w.bytes(k);
-      w.bytes(x);
-    }
-    w.u64(entries.length);
-    w.byte(T_MAP);
+    w.map(v.entries.map(([k, x]) => [encode(k), encode(x)] as const));
   } else if (v instanceof Instant || v instanceof Duration) {
     writeInt(v.ns, w);
   } else {
@@ -269,12 +305,4 @@ function writeInt(n: bigint, w: Writer): void {
   w.bytes(b);
   w.u64(b.length);
   w.byte(T_INT);
-}
-
-/** Whether `v` is an empty string, list, set or map (spec 5.6). */
-export function isEmpty(v: Value): boolean {
-  if (typeof v === "string" || v instanceof Uint8Array || Array.isArray(v)) return v.length === 0;
-  if (v instanceof ValueSet) return v.items.length === 0;
-  if (v instanceof ValueMap) return v.entries.length === 0;
-  return false;
 }

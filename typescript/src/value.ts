@@ -1,12 +1,16 @@
 /**
- * JavaScript values as values of the data model (spec 2), as
- * `history/TYPESCRIPT.md` (TS3) maps them, and as source values (spec 5.2)
+ * JavaScript values written in the encoding of the data model (spec 2, 3),
+ * as `history/TYPESCRIPT.md` (TS3) maps them, and as source values (spec 5.2)
  * for identities.
+ *
+ * A value is written as it is walked, with no data-model value built first;
+ * only the encoded entries of a map and members of a set are held, until
+ * they are sorted (spec 2.5).
  */
 
 import { Digest } from "./digest.js";
 import { QuiddityError } from "./errors.js";
-import { Duration, Instant, type Value, ValueMap, ValueSet, normalize } from "./model.js";
+import { Duration, Instant, ValueMap, ValueSet, Writer, encode, writeValue, wtf8 } from "./model.js";
 
 /**
  * The key of a class's static identity: a class with
@@ -15,9 +19,9 @@ import { Duration, Instant, type Value, ValueMap, ValueSet, normalize } from "./
  */
 export const identity: unique symbol = Symbol.for("quiddity.identity");
 
-/** What a class's static identity provides: reading an instance, and its domain. */
+/** What a class's static identity provides: writing an instance, and its domain. */
 export interface ReadsInstances {
-  readInstance(x: object, path: string): Value;
+  writeInstance(x: object, w: Writer, path: string): void;
   readonly instanceDomain: string | undefined;
 }
 
@@ -119,21 +123,24 @@ export function keyPath(path: string, key: unknown): string {
 }
 
 /**
- * The data-model value of `x`, or a {@link QuiddityError} if it has none.
- * A class with a static identity is read under it.
+ * Appends the encoding of `x` to `w`, or throws a {@link QuiddityError} if it
+ * has no data-model value. A class with a static identity is written under it.
  */
-export function fromJs(x: unknown, path = "$", active = new Set<object>()): Value {
+export function writeJs(x: unknown, w: Writer, path = "$", active = new Set<object>()): void {
   switch (typeof x) {
     case "boolean":
     case "bigint":
     case "string":
-      return x;
     case "number":
-      return normalize(x);
+      writeValue(x, w);
+      return;
     case "undefined":
       throw new QuiddityError("undefined has no data-model value", path);
     case "object":
-      if (x === null) return null;
+      if (x === null) {
+        writeValue(null, w);
+        return;
+      }
       break;
     default:
       throw new QuiddityError(`a ${typeof x} has no data-model value`, path);
@@ -141,50 +148,59 @@ export function fromJs(x: unknown, path = "$", active = new Set<object>()): Valu
   if (active.has(x)) throw new QuiddityError("the value contains itself", path);
   active.add(x);
   try {
-    return objectFromJs(x, path, active);
+    writeObject(x, w, path, active);
   } finally {
     active.delete(x);
   }
 }
 
-function objectFromJs(x: object, path: string, active: Set<object>): Value {
+/** The encoding of `x`, as {@link writeJs} writes it. */
+export function encodeJs(x: unknown, path = "$", active = new Set<object>()): Uint8Array {
+  const w = new Writer();
+  writeJs(x, w, path, active);
+  return w.done();
+}
+
+function writeObject(x: object, w: Writer, path: string, active: Set<object>): void {
   if (Array.isArray(x)) {
-    const out: Value[] = [];
-    for (let i = 0; i < x.length; i++) out.push(fromJs(x[i], `${path}[${i}]`, active));
-    return out;
+    for (let i = 0; i < x.length; i++) writeJs(x[i], w, `${path}[${i}]`, active);
+    w.listEnd(x.length);
+    return;
   }
   if (isPlainObject(x)) {
-    const entries: [Value, Value][] = [];
+    const entries: [Uint8Array, Uint8Array][] = [];
     for (const [k, v] of Object.entries(x)) {
       // As JSON.stringify writes it: a member whose value is undefined is absent.
-      if (v !== undefined) entries.push([k, fromJs(v, keyPath(path, k), active)]);
+      if (v !== undefined) entries.push([encode(k), encodeJs(v, keyPath(path, k), active)]);
     }
-    return new ValueMap(entries);
+    w.map(entries);
+    return;
   }
-  if (x instanceof Uint8Array) return x;
-  if (x instanceof ArrayBuffer) return new Uint8Array(x);
-  if (x instanceof DataView) return new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+  if (x instanceof Uint8Array) return w.string(x);
+  if (x instanceof ArrayBuffer) return w.string(new Uint8Array(x));
+  if (x instanceof DataView) return w.string(new Uint8Array(x.buffer, x.byteOffset, x.byteLength));
   if (x instanceof Set) {
-    return new ValueSet([...x].map((item) => fromJs(item, `${path}[]`, active)));
+    w.set([...x].map((item) => encodeJs(item, `${path}[]`, active)));
+    return;
   }
   if (x instanceof Map) {
-    const entries: [Value, Value][] = [];
-    for (const [k, v] of x) {
-      const key = fromJs(k, path, active);
-      entries.push([key, fromJs(v, keyPath(path, k), active)]);
-    }
     // Keys that are distinct here but the same data-model value, as 1 and 1n
     // are, are kept as entries with equal keys (spec 2.1).
-    return new ValueMap(entries);
+    const entries: [Uint8Array, Uint8Array][] = [];
+    for (const [k, v] of x) entries.push([encodeJs(k, path, active), encodeJs(v, keyPath(path, k), active)]);
+    w.map(entries);
+    return;
   }
-  if (x instanceof Date) return new Instant(dateNs(x, path));
-  if (x instanceof ValueSet || x instanceof ValueMap || x instanceof Instant || x instanceof Duration) return x;
-  if (x instanceof Digest) return x.toString();
-  if (typeName(x) === "URL") return (x as { href: string }).href;
+  if (x instanceof Date) return w.int(dateNs(x, path));
+  if (x instanceof ValueSet || x instanceof ValueMap || x instanceof Instant || x instanceof Duration) {
+    return writeValue(x, w);
+  }
+  if (x instanceof Digest) return w.string(wtf8(x.toString()));
+  if (typeName(x) === "URL") return w.string(wtf8((x as { href: string }).href));
   const temporal = temporalKind(x);
-  if (temporal !== undefined) return temporalFromJs(x, temporal, path);
+  if (temporal !== undefined) return writeTemporal(x, temporal, w, path);
   const own = staticIdentity(x);
-  if (own !== undefined) return own.readInstance(x, path);
+  if (own !== undefined) return own.writeInstance(x, w, path);
   if (ArrayBuffer.isView(x)) {
     throw new QuiddityError(`a ${typeName(x)} has no data-model value: its bytes depend on the platform's byte order; use a Uint8Array`, path);
   }
@@ -194,23 +210,22 @@ function objectFromJs(x: object, path: string, active: Set<object>): Value {
   );
 }
 
-function temporalFromJs(x: object, kind: string, path: string): Value {
+function writeTemporal(x: object, kind: string, w: Writer, path: string): void {
   switch (kind) {
     case "Instant":
     case "ZonedDateTime":
-      return new Instant((x as { epochNanoseconds: bigint }).epochNanoseconds);
+      return w.int((x as { epochNanoseconds: bigint }).epochNanoseconds);
     case "PlainDateTime":
-      return new Instant(plainDateTimeNs(x as Parameters<typeof plainDateTimeNs>[0]));
+      return w.int(plainDateTimeNs(x as Parameters<typeof plainDateTimeNs>[0]));
     case "Duration":
-      return new Duration(temporalDurationNs(x as TemporalDuration));
+      return w.int(temporalDurationNs(x as TemporalDuration));
     case "PlainTime":
-      return new Duration(plainTimeNs(x as TemporalPlainTime));
+      return w.int(plainTimeNs(x as TemporalPlainTime));
     case "PlainDate":
     case "PlainYearMonth":
     case "PlainMonthDay":
-      return String(x);
+      return w.string(wtf8(String(x)));
     default:
       throw new QuiddityError(`a Temporal.${kind} has no data-model value`, path);
   }
 }
-

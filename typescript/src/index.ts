@@ -22,8 +22,8 @@
 
 import { Digest } from "./digest.js";
 import { asIdentity } from "./identity.js";
-import { encode } from "./model.js";
-import { fromJs, staticIdentity } from "./value.js";
+import { Writer } from "./model.js";
+import { staticIdentity, writeJs } from "./value.js";
 
 export { Digest } from "./digest.js";
 export { InvalidIdentity, QuiddityError } from "./errors.js";
@@ -89,7 +89,9 @@ export type IdentityLike = import("./identity.js").Identity<any, any> | import("
  */
 export function digest(value: unknown, identity?: IdentityLike): Digest {
   if (identity !== undefined) return asIdentity(identity).digest(value);
-  const d = Digest.ofEncoding(encode(fromJs(value)));
+  const w = new Writer();
+  writeJs(value, w);
+  const d = Digest.ofEncoding(w.done());
   const domain = typeof value === "object" && value !== null ? staticIdentity(value)?.instanceDomain : undefined;
   return domain !== undefined ? d.inDomain(domain) : d;
 }
@@ -100,5 +102,7 @@ export function digest(value: unknown, identity?: IdentityLike): Digest {
  */
 export function encoding(value: unknown, identity?: IdentityLike): Uint8Array {
   if (identity !== undefined) return asIdentity(identity).encoding(value);
-  return encode(fromJs(value));
+  const w = new Writer();
+  writeJs(value, w);
+  return w.done();
 }

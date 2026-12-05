@@ -7,7 +7,7 @@ import { InvalidIdentity, QuiddityError } from "./errors.js";
 import { copyJson, jsonText, parseRawJson } from "./json.js";
 import { Checker, type Defs, type Kind, build, canonKey, canonical, load } from "./load.js";
 import { IDENTITY_OF_IDENTITIES } from "./meta.js";
-import { type Value, encode } from "./model.js";
+import { Writer } from "./model.js";
 import { READER, type ReadsInstances, identity as identitySymbol } from "./value.js";
 
 /** A kind in an identity's JSON form (spec 5.4). */
@@ -135,18 +135,20 @@ export class Identity<Natural = unknown, Accepted = unknown> {
 
   /** The digest of `value` under this identity (spec 5.1). */
   digest(value: Accepted): Digest {
-    const d = Digest.ofEncoding(encode(this.#read(value)));
+    const d = Digest.ofEncoding(this.encoding(value));
     return this.#domain !== undefined ? d.inDomain(this.#domain) : d;
   }
 
   /** The encoding (spec 3) of `value` under this identity: the bytes its digest hashes. */
   encoding(value: Accepted): Uint8Array {
-    return encode(this.#read(value));
+    const w = new Writer();
+    this.#write(value, w, "$");
+    return w.done();
   }
 
-  /** The data-model value (spec 2) of `value` under this identity, which {@link digest} encodes. */
-  #read(value: Accepted, path = "$"): Value {
-    return this.#applier.read(this.#root, value, path);
+  /** Appends the encoding of `value` under this identity, written as it is read. */
+  #write(value: Accepted, w: Writer, path: string): void {
+    this.#applier.write(this.#root, value, w, path);
   }
 
   /** Whether `other` is an identity with the same canonical form. */
@@ -241,7 +243,7 @@ export class Identity<Natural = unknown, Accepted = unknown> {
 
   [READER](): ReadsInstances {
     return {
-      readInstance: (x, path) => this.#read(x as Accepted, path),
+      writeInstance: (x, w, path) => this.#write(x as Accepted, w, path),
       instanceDomain: this.#domain,
     };
   }
@@ -250,7 +252,7 @@ export class Identity<Natural = unknown, Accepted = unknown> {
   static [identitySymbol] = {
     [READER](): ReadsInstances {
       return {
-        readInstance: (x: object, path: string) => meta().#read((x as Identity).toJson(), path),
+        writeInstance: (x: object, w: Writer, path: string) => meta().#write((x as Identity).toJson(), w, path),
         instanceDomain: "quiddity.identity",
       };
     },

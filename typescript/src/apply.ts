@@ -6,20 +6,27 @@
  * `sourceType`). An object source is a plain object or a class instance
  * (its own enumerable properties, as `JSON.stringify` reads them), a `Map`
  * or a `ValueMap`.
+ *
+ * The result is written as it is read, with no data-model value built first:
+ * only the encoded entries of a map or object and members of a set are held,
+ * until they are sorted. A kind whose values are not lists, sets or maps
+ * gives its one value, which a field may quantize before it is written.
  */
 
 import { Digest } from "./digest.js";
 import { QuiddityError } from "./errors.js";
 import { jsonNumber } from "./json.js";
 import { type Checker, type Kind, type SourceType, UNITS } from "./load.js";
-import { Duration, Instant, type Value, ValueMap, ValueSet, isEmpty, normalize, wtf8 } from "./model.js";
+import {
+  Duration, Instant, type Value, ValueMap, ValueSet, Writer, encode, isEmptyEncoding, isNullEncoding, normalize,
+  writeValue, wtf8,
+} from "./model.js";
 import {
   BOOLS, NUMBER_WORDS, type Rational, base64Bytes, decimal, decimalRational, floatRational, floorDiv, hexBytes,
   isoDuration, quantizeDecimals, rfc3339, trimSpace, uuid,
 } from "./text.js";
 import {
   dateNs,
-  fromJs,
   isPlainObject,
   keyPath,
   plainDateTimeNs,
@@ -27,7 +34,18 @@ import {
   temporalDurationNs,
   temporalKind,
   typeName,
+  writeJs,
 } from "./value.js";
+
+/** Kinds whose values are not lists, sets or maps. */
+const SCALARS = new Set(["null", "bool", "integer", "number", "string", "uuid", "path", "bytes", "instant", "duration"]);
+
+/** A kind, past references and unions, and the source type of the value it reads. */
+interface Resolved {
+  name: string;
+  opts: unknown;
+  t: SourceType;
+}
 
 /** The source type (spec 5.2) of a JavaScript value. */
 export function sourceType(x: unknown, path: string): SourceType {
@@ -143,7 +161,7 @@ function integerOf(x: unknown): bigint | undefined {
   return undefined;
 }
 
-/** Reads source values with the kinds of one identity. */
+/** Writes source values read with the kinds of one identity. */
 export class Applier {
   readonly #c: Checker;
 
@@ -151,21 +169,44 @@ export class Applier {
     this.#c = checker;
   }
 
-  /** The data-model value of source value `s` read with kind `k`. */
-  read(k: Kind, s: unknown, path: string): Value {
+  /** Appends the encoding of source value `s` read with kind `k`. */
+  write(k: Kind, s: unknown, w: Writer, path: string): void {
+    const r = this.#resolve(k, s, path);
+    if (SCALARS.has(r.name)) writeValue(this.#scalar(r, s, path), w);
+    else this.#container(r, s, w, path);
+  }
+
+  /** The encoding of source value `s` read with kind `k`. */
+  encode(k: Kind, s: unknown, path: string): Uint8Array {
+    const w = new Writer();
+    this.write(k, s, w, path);
+    return w.done();
+  }
+
+  /** The data-model value of `s` read with `k`, a kind whose values are not lists, sets or maps, as a quantized field's is. */
+  value(k: Kind, s: unknown, path: string): Value {
+    const r = this.#resolve(k, s, path);
+    if (!SCALARS.has(r.name)) throw new Error(`unreachable: a ${r.name} kind has no one value`);
+    return this.#scalar(r, s, path);
+  }
+
+  #resolve(k: Kind, s: unknown, path: string): Resolved {
     while (typeof k === "object" && Object.hasOwn(k, "ref")) k = this.#c.defs[k["ref"]]!;
     const t = sourceType(s, path);
     const name = typeof k === "string" ? k : Object.keys(k)[0]!;
     const opts = typeof k === "string" ? undefined : k[name];
-    if (name === "union") return this.#union(opts as Kind[], s, t, path);
+    if (name === "union") return this.#resolve(this.#choose(opts as Kind[], s, t, path), s, path);
     const [native, conv] = this.#c.claims(k);
     if (!native.has(t) && !conv.has(t)) throw new QuiddityError(`${name} does not accept a ${t}`, path);
+    return { name, opts, t };
+  }
+
+  #scalar(r: Resolved, s: unknown, path: string): Value {
+    const { name, opts, t } = r;
     const fail = (detail: string): never => {
       throw new QuiddityError(detail, path);
     };
     switch (name) {
-      case "any":
-        return s === undefined ? null : fromJs(s, path);
       case "null":
         return null;
       case "bool": {
@@ -176,8 +217,8 @@ export class Applier {
       case "integer": {
         if (t === "number") return integerOf(s) ?? fail(`not an integer: ${String(s)}`);
         const x = this.#decimal(text(s), path);
-        const r = x === undefined ? undefined : decimalRational(x);
-        return r !== undefined && r.d === 1n ? r.n : fail(`not an integer: ${JSON.stringify(s)}`);
+        const q = x === undefined ? undefined : decimalRational(x);
+        return q !== undefined && q.d === 1n ? q.n : fail(`not an integer: ${JSON.stringify(s)}`);
       }
       case "number": {
         if (t === "number") return typeof s === "bigint" ? s : normalize(s as number);
@@ -199,31 +240,61 @@ export class Applier {
       case "instant":
       case "duration":
         return this.#time(name, opts as { unit?: string }, s, t, path);
+    }
+    throw new Error(`unreachable: ${name}`);
+  }
+
+  #container(r: Resolved, s: unknown, w: Writer, path: string): void {
+    const { name, opts, t } = r;
+    switch (name) {
+      case "any":
+        if (s === undefined) writeValue(null, w);
+        else writeJs(s, w, path);
+        return;
       case "list":
       case "set": {
         const items = t === "set" ? setItems(s) : (s as unknown[]);
-        const out = items.map((x, i) => this.read(opts as Kind, x, t === "set" ? `${path}[]` : `${path}[${i}]`));
-        return name === "list" ? out : new ValueSet(out);
+        const at = (i: number) => (t === "set" ? `${path}[]` : `${path}[${i}]`);
+        if (name === "list") {
+          items.forEach((x, i) => this.write(opts as Kind, x, w, at(i)));
+          w.listEnd(items.length);
+        } else {
+          w.set(items.map((x, i) => this.encode(opts as Kind, x, at(i))));
+        }
+        return;
       }
       case "tuple": {
         const kinds = opts as Kind[];
         const items = s as unknown[];
-        if (items.length !== kinds.length) fail(`expected ${kinds.length} items, found ${items.length}`);
-        return kinds.map((kk, i) => this.read(kk, items[i], `${path}[${i}]`));
+        if (items.length !== kinds.length) throw new QuiddityError(`expected ${kinds.length} items, found ${items.length}`, path);
+        kinds.forEach((kk, i) => this.write(kk, items[i], w, `${path}[${i}]`));
+        w.listEnd(kinds.length);
+        return;
       }
       case "map": {
         const m = opts as { key: Kind; value: Kind };
-        return new ValueMap(
+        w.map(
           members(s).entries().map(([key, x]) => {
             const kp = keyPath(path, key);
-            return [this.read(m.key, key, kp), this.read(m.value, x, kp)] as const;
+            return [this.encode(m.key, key, kp), this.encode(m.value, x, kp)] as const;
           }),
         );
+        return;
       }
-      case "object":
-        return this.object(opts as ObjectKind, members(s), path);
+      case "object": {
+        const o = opts as ObjectKind;
+        const fields = this.object(o, members(s), path);
+        if (o.order !== undefined) {
+          for (const n of o.order) w.bytes(fields.byName.get(n)!);
+          w.listEnd(o.order.length);
+        } else {
+          w.map(fields.entries.map(([key, e]) => [encode(key), e] as const));
+        }
+        return;
+      }
       case "tagged":
-        return this.#tagged(opts as TaggedKind, s, t, path);
+        this.#tagged(opts as TaggedKind, s, t, w, path);
+        return;
     }
     throw new Error(`unreachable: ${name}`);
   }
@@ -236,7 +307,8 @@ export class Applier {
     }
   }
 
-  #union(alts: Kind[], s: unknown, t: SourceType, path: string): Value {
+  /** The union alternative that reads `s`, of source type `t` (spec 5.7). */
+  #choose(alts: Kind[], s: unknown, t: SourceType, path: string): Kind {
     const objects = alts.filter((a) => {
       const r = this.#c.resolve(a);
       return typeof r === "object" && Object.hasOwn(r, "object");
@@ -248,17 +320,17 @@ export class Applier {
         const o = (this.#c.resolve(a) as { object: ObjectKind }).object;
         const required = this.#c.required(o);
         if (names.every((n) => Object.hasOwn(o.fields, n)) && [...required].every((n) => names.includes(n))) {
-          return this.read(a, s, path);
+          return a;
         }
       }
       for (const a of alts) {
-        if (this.#c.claims(a)[1].has("object")) return this.read(a, s, path);
+        if (this.#c.claims(a)[1].has("object")) return a;
       }
       throw new QuiddityError("the object fits none of the union's object alternatives", path);
     }
     for (const pick of [0, 1] as const) {
       for (const a of alts) {
-        if (this.#c.claims(a)[pick].has(t)) return this.read(a, s, path);
+        if (this.#c.claims(a)[pick].has(t)) return a;
       }
     }
     throw new QuiddityError(`no alternative of the union accepts a ${t}`, path);
@@ -329,10 +401,14 @@ export class Applier {
     return secs * 1_000_000_000n + nanos;
   }
 
-  /** An object kind applied to a source object; `skip` is a member to leave out (an internal tag). */
-  object(o: ObjectKind, s: Members, path: string, skip?: string): Value {
-    const values = new Map<string, Value>();
-    const entries: [Value, Value][] = [];
+  /**
+   * An object kind applied to a source object, `skip` a member to leave out
+   * (an internal tag): each field's encoded value, by name, and each entry
+   * of the map it makes, by key.
+   */
+  object(o: ObjectKind, s: Members, path: string, skip?: string): { byName: Map<string, Uint8Array>; entries: [string, Uint8Array][] } {
+    const byName = new Map<string, Uint8Array>();
+    const entries: [string, Uint8Array][] = [];
     for (const [fname, f] of Object.entries(o.fields)) {
       const fpath = keyPath(path, fname);
       // A missing member is read as null. A member given more than once has an
@@ -342,18 +418,20 @@ export class Applier {
         throw new QuiddityError(`the member ${JSON.stringify(fname)} is given more than once, and a list has one position for it`, fpath);
       }
       for (const member of given.length === 0 ? [undefined] : given) {
-        const v = quantize(this.read(f.kind, member, fpath), f);
+        const e =
+          f.quantize !== undefined || f.decimals !== undefined
+            ? encode(quantize(this.value(f.kind, member, fpath), f))
+            : this.encode(f.kind, member, fpath);
         const omit = f.omit ?? [];
-        if ((omit.includes("none") && v === null) || (omit.includes("empty") && isEmpty(v))) continue;
-        values.set(fname, v);
-        entries.push([f.rename ?? fname, v]);
+        if ((omit.includes("none") && isNullEncoding(e)) || (omit.includes("empty") && isEmptyEncoding(e))) continue;
+        byName.set(fname, e);
+        entries.push([f.rename ?? fname, e]);
       }
     }
-    if (o.order !== undefined) return o.order.map((n) => values.get(n)!);
-    return new ValueMap(entries);
+    return { byName, entries };
   }
 
-  #tagged(t: TaggedKind, s: unknown, st: SourceType, path: string): Value {
+  #tagged(t: TaggedKind, s: unknown, st: SourceType, w: Writer, path: string): void {
     const style = t.style ?? "external";
     const intMode = t.encode_as === "int";
     const variants = t.variants;
@@ -371,7 +449,8 @@ export class Applier {
       if (st === "string") {
         const vname = text(s);
         if (variant(vname).kind !== undefined) throw new QuiddityError(`variant ${JSON.stringify(vname)} has a value`, path);
-        return label(vname);
+        writeValue(label(vname), w);
+        return;
       }
       const entries = members(s).entries();
       if (entries.length !== 1) {
@@ -380,25 +459,36 @@ export class Applier {
       const [vname, x] = entries[0]!;
       const kind = variant(vname).kind;
       if (kind === undefined) throw new QuiddityError(`unit variant ${display(vname)} has a value`, path);
-      const v = this.read(kind, x, keyPath(path, vname));
-      return intMode ? [label(vname as string), v] : new ValueMap([[label(vname as string), v]]);
+      const e = this.encode(kind, x, keyPath(path, vname));
+      if (intMode) {
+        writeValue(label(vname as string), w);
+        w.bytes(e);
+        w.listEnd(2);
+      } else {
+        w.map([[encode(label(vname as string)), e]]);
+      }
+      return;
     }
     const tag = t.tag!;
     const ms = members(s);
     const vname = only(ms, tag, path);
     if (vname === undefined) throw new QuiddityError(`expected an object with the member ${JSON.stringify(tag)}`, path);
     const kind = variant(vname).kind;
-    const tagEntry = [tag, label(vname as string)] as const;
-    if (kind === undefined) return new ValueMap([tagEntry]);
+    const tagEntry = [encode(tag), encode(label(vname as string))] as const;
+    if (kind === undefined) {
+      w.map([tagEntry]);
+      return;
+    }
     if (style === "internal") {
       const o = (this.#c.resolve(kind) as { object: ObjectKind }).object;
-      const result = this.object(o, ms, path, tag) as ValueMap;
-      return new ValueMap([...result.entries, tagEntry]);
+      const fields = this.object(o, ms, path, tag);
+      w.map([...fields.entries.map(([key, e]) => [encode(key), e] as const), tagEntry]);
+      return;
     }
     const content = t.content!;
     const x = only(ms, content, path);
     if (x === undefined) throw new QuiddityError(`expected the member ${JSON.stringify(content)}`, path);
-    return new ValueMap([tagEntry, [content, this.read(kind, x, keyPath(path, content))]]);
+    w.map([tagEntry, [encode(content), this.encode(kind, x, keyPath(path, content))]]);
   }
 }
 
