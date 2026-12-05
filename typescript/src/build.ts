@@ -14,7 +14,6 @@ import type { Digest } from "./digest.js";
 import { InvalidIdentity } from "./errors.js";
 import { Identity, type IdentityJson } from "./identity.js";
 import type { Kind as KindJson } from "./load.js";
-import type { Duration, Instant, Value, ValueMap, ValueSet } from "./model.js";
 import { READER, type ReadsInstances } from "./value.js";
 
 /**
@@ -57,11 +56,6 @@ export class Kind<Natural = unknown, Accepted = Natural> implements Buildable, B
   /** The digest of `value` under this kind, without a domain. */
   digest(value: Accepted): Digest {
     return this.identity.digest(value);
-  }
-
-  /** The data-model value of `value` under this kind. */
-  read(value: Accepted): Value {
-    return this.identity.read(value);
   }
 
   /** The identity's JSON form. */
@@ -246,17 +240,16 @@ export interface TemporalPlainDateTimeLike {
 /** What `instant` reads, besides a number with a unit. */
 export type InstantSource =
   | Date
-  | Instant
   | TemporalInstantLike
   | TemporalPlainDateTimeLike
   | string
   | { secs_since_epoch: number | bigint; nanos_since_epoch: number | bigint };
 
 /** What `duration` reads, besides a number with a unit. */
-export type DurationSource = Duration | string | { secs: number | bigint; nanos: number | bigint } | object;
+export type DurationSource = string | { secs: number | bigint; nanos: number | bigint } | object;
 
 /**
- * An instant (spec 2.6): a `Date`, an `Instant`, a Temporal instant or
+ * An instant (spec 2.6): a `Date`, a Temporal instant or
  * plain date-time, RFC 3339 text (UTC without an offset), or, with `unit`,
  * a number of units since the epoch.
  */
@@ -268,13 +261,13 @@ export function instant(options?: { unit?: TimeUnit }): Kind<Date, InstantSource
 }
 
 /**
- * A duration (spec 2.6): a `Duration`, a `Temporal.Duration`, a
+ * A duration (spec 2.6): a `Temporal.Duration`, a
  * `Temporal.PlainTime` (the time since midnight), ISO 8601 text such as
  * `"PT1H30M"`, or, with `unit`, a number of units.
  */
-export function duration(): Kind<Duration | string, DurationSource>;
-export function duration(options: { unit: TimeUnit }): Kind<Duration | string, DurationSource | number | bigint>;
-export function duration(options?: { unit?: TimeUnit }): Kind<Duration | string, DurationSource | number | bigint> {
+export function duration(): Kind<string, DurationSource>;
+export function duration(options: { unit: TimeUnit }): Kind<string, DurationSource | number | bigint>;
+export function duration(options?: { unit?: TimeUnit }): Kind<string, DurationSource | number | bigint> {
   const unit = options?.unit;
   return new Kind(() => ({ duration: unit === undefined ? {} : { unit } }));
 }
@@ -287,7 +280,7 @@ export function list<K extends KindLike>(item: K): Kind<Infer<K>[], readonly Acc
 }
 
 /** A set: an array or a `Set`, whose order does not count. */
-export function set<K extends KindLike>(item: K): Kind<Set<Infer<K>>, ReadonlySet<Accepts<K>> | readonly Accepts<K>[] | ValueSet> {
+export function set<K extends KindLike>(item: K): Kind<Set<Infer<K>>, ReadonlySet<Accepts<K>> | readonly Accepts<K>[]> {
   return new Kind((ctx) => ({ set: buildKind(item, ctx) }));
 }
 
@@ -298,13 +291,13 @@ export function tuple<const K extends readonly KindLike[]>(
   return new Kind((ctx) => ({ tuple: items.map((k) => buildKind(k, ctx)) }));
 }
 
-/** A map: an object, `Map` or `ValueMap`, its keys read with `key` and its values with `value`. */
+/** A map: an object or a `Map`, its keys read with `key` and its values with `value`. */
 export function map<K extends KindLike, V extends KindLike>(
   key: K,
   value: V,
 ): Kind<
   Infer<K> extends string ? Record<string, Infer<V>> : Map<Infer<K>, Infer<V>>,
-  Readonly<Record<string, Accepts<V>>> | ReadonlyMap<Accepts<K>, Accepts<V>> | ValueMap
+  Readonly<Record<string, Accepts<V>>> | ReadonlyMap<Accepts<K>, Accepts<V>>
 > {
   return new Kind((ctx) => ({ map: { key: buildKind(key, ctx), value: buildKind(value, ctx) } }));
 }

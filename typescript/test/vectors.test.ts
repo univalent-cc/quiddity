@@ -7,12 +7,14 @@ import { describe, test } from "node:test";
 
 import * as q from "../dist/index.js";
 import { type RawJson, type RawNumber, jsonText, parseRawJson } from "../dist/json.js";
+import { type Value, ValueMap, ValueSet } from "../dist/model.js";
 
 const PATH = new URL("../../test-vectors/quiddity-v1.json", import.meta.url);
 
 type Case = Record<string, RawJson>;
 
-// Read with each number's text kept: JSON.parse would round large integers.
+// Read with each number's text kept (JSON.parse, with a reviver): an invalid
+// identity can be one that writes an integer as 5.0, which a number cannot tell.
 const VECTORS = existsSync(PATH) ? (parseRawJson(readFileSync(PATH, "utf8")) as Record<string, RawJson>) : undefined;
 
 function cases(section: string): Case[] {
@@ -20,7 +22,7 @@ function cases(section: string): Case[] {
 }
 
 /** The vectors' typed notation as data-model values. */
-function value(v: RawJson): q.Value {
+function value(v: RawJson): Value {
   const [[tag, x]] = Object.entries(v as Record<string, RawJson>) as [[string, RawJson]];
   switch (tag) {
     case "null":
@@ -43,9 +45,9 @@ function value(v: RawJson): q.Value {
     case "list":
       return (x as RawJson[]).map(value);
     case "set":
-      return new q.ValueSet((x as RawJson[]).map(value));
+      return new ValueSet((x as RawJson[]).map(value));
     case "map":
-      return new q.ValueMap((x as RawJson[][]).map(([k, i]) => [value(k!), value(i!)] as const));
+      return new ValueMap((x as RawJson[][]).map(([k, i]) => [value(k!), value(i!)] as const));
   }
   throw new Error(`unknown tag ${tag}`);
 }
@@ -77,8 +79,22 @@ describe("test vectors", { skip: VECTORS === undefined ? "the test vectors are n
     }
   });
 
-  test("json", () => {
-    for (const c of cases("json")) checkDigests(q.digestJson(c["text"] as string), c);
+  // JSON text read by JSON.parse, with no part of quiddity, and the values
+  // digested. Cases with these tags (see test-vectors/generate.py) are ones
+  // that JavaScript values from JSON.parse cannot represent as spec 2.7
+  // reads the text.
+  const JS_VALUES_CANNOT: Record<string, string> = {
+    "multiset": "JSON.parse keeps the last of repeated member names",
+    "inexact-in-float64": "JSON.parse reads every number as binary64, which rounds this integer",
+  };
+  describe("json, through JavaScript values", () => {
+    for (const c of cases("json")) {
+      const tag = ((c["tags"] ?? []) as string[]).find((t) => t in JS_VALUES_CANNOT);
+      const skip = tag === undefined ? false : `${tag}: ${JS_VALUES_CANNOT[tag]}`;
+      test(c["text"] as string, { skip }, () => {
+        checkDigests(q.digest(JSON.parse(c["text"] as string)), c);
+      });
+    }
   });
 
   test("identities", () => {
@@ -89,7 +105,7 @@ describe("test vectors", { skip: VECTORS === undefined ? "the test vectors are n
       assert.ok(q.Identity.fromJson(identity.toJson()).equals(identity), name);
       assert.ok(q.Identity.fromJson(identity.toJsonText()).equals(identity), name);
       for (const s of c["cases"] as Case[]) {
-        const source = q.parseJson(jsonText(s["source"]));
+        const source = JSON.parse(jsonText(s["source"]));
         const where = `${name}: ${jsonText(s["source"])}`;
         if (s["error"] === true) {
           assert.throws(() => identity.digest(source), q.QuiddityError, where);

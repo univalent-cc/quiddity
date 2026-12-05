@@ -11,8 +11,8 @@ const book = q.Identity.fromJson(read("book.identity.json"));
 
 // Two documents that differ only in what the identity leaves out or
 // converts: member order, the order of a set, "880" for 880, lastOpened.
-const a = q.digestJson(read("book.json"), book);
-const b = q.digestJson(read("book-reordered.json"), book);
+const a = book.digest(JSON.parse(read("book.json")));
+const b = book.digest(JSON.parse(read("book-reordered.json")));
 console.log(a.equals(b)); // true
 console.log(String(a));
 

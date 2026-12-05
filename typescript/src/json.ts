@@ -1,17 +1,11 @@
 /**
- * JSON text (RFC 8259) read with the number rule of spec 2.7, and written
- * with bigints.
+ * Reading an identity's JSON form, and writing JSON.
  *
- * `JSON.parse` reads every number as a binary64 value, so integers beyond
- * 2^53 lose their value, and it keeps the last of repeated member names.
- * Spec 2.7 keeps integers exact up to 64 bits, and a repeated member name
- * keeps every member, as a map with equal keys (spec 2.1).
+ * Identities are read with `JSON.parse`, keeping each number's text, which
+ * `JSON.parse` gives a reviver: an identity's integers must be written
+ * without a fraction or exponent (spec 5.3), which a `number` cannot tell.
  */
 
-import { QuiddityError } from "./errors.js";
-import { type Value, ValueMap } from "./model.js";
-
-/** A JSON number as its text, for readers that need more than its value. */
 export class RawNumber {
   readonly text: string;
 
@@ -28,12 +22,6 @@ export class RawNumber {
 /** A JSON value with each number as its text. */
 export type RawJson = null | boolean | string | RawNumber | RawJson[] | { [member: string]: RawJson };
 
-/**
- * A JSON value as `parseJson` gives it. An object with a repeated member name
- * is a `ValueMap`, which a plain object cannot be.
- */
-export type Json = null | boolean | number | bigint | string | Json[] | { [member: string]: Json } | ValueMap;
-
 const MIN_I64 = -(2n ** 63n);
 const MAX_U64 = 2n ** 64n - 1n;
 
@@ -49,181 +37,18 @@ export function jsonNumber(text: string): number | bigint {
 }
 
 /**
- * Reads JSON text as spec 2.7 maps it onto the data model: an integer whose
- * text has no fraction or exponent, from -2^63 to 2^64 - 1, is exact (a
- * `bigint` when it is beyond 2^53, a `number` otherwise); any other number
- * is the nearest binary64 value. An object with a repeated member name keeps
- * every member, and is a `ValueMap`; text that is not JSON is a `SyntaxError`.
- *
- * ```ts
- * import * as q from "quiddity";
- *
- * q.parseJson('{"isbn": 9780141439549, "copies": 18446744073709551615}');
- * // { isbn: 9780141439549, copies: 18446744073709551615n }
- * ```
- */
-export function parseJson(text: string): Json {
-  return parse(text, jsonNumber, true) as Json;
-}
-
-/**
- * Reads JSON text, keeping each number's text, as an identity's JSON form is
- * read: a repeated member name is a {@link QuiddityError}.
+ * Reads JSON text with `JSON.parse`, keeping each number's text, as an
+ * identity's JSON form is read. A repeated member name keeps the last, as
+ * `JSON.parse` does.
  */
 export function parseRawJson(text: string): RawJson {
-  return parse(text, (t) => new RawNumber(t), false) as RawJson;
-}
-
-type Parsed = null | boolean | string | number | bigint | RawNumber | Parsed[] | { [member: string]: Parsed } | ValueMap;
-
-/** `repeated`: whether an object with a repeated member name is read, as a `ValueMap`, or is an error. */
-function parse(text: string, number: (text: string) => Parsed, repeated: boolean): Parsed {
-  let i = 0;
-
-  const fail = (what: string): never => {
-    throw new SyntaxError(`not JSON: ${what} at position ${i}`);
-  };
-
-  const space = (): void => {
-    for (;;) {
-      const c = text.charCodeAt(i);
-      if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) i++;
-      else return;
+  return JSON.parse(text, (_key, value, context?: { source?: string }) => {
+    if (typeof value !== "number") return value;
+    if (context?.source === undefined) {
+      throw new Error("this JavaScript engine's JSON.parse does not give a reviver the source text; quiddity needs Node 22 or later");
     }
-  };
-
-  const literal = (word: string, v: Parsed): Parsed => {
-    if (text.startsWith(word, i)) {
-      i += word.length;
-      return v;
-    }
-    return fail("an unexpected character");
-  };
-
-  const string = (): string => {
-    i++; // the opening quote
-    let out = "";
-    let start = i;
-    for (;;) {
-      if (i >= text.length) fail("an unterminated string");
-      const c = text.charCodeAt(i);
-      if (c === 0x22) {
-        out += text.slice(start, i);
-        i++;
-        return out;
-      }
-      if (c < 0x20) fail("a control character in a string");
-      if (c !== 0x5c) {
-        i++;
-        continue;
-      }
-      out += text.slice(start, i);
-      const e = text[i + 1];
-      i += 2;
-      switch (e) {
-        case '"': out += '"'; break;
-        case "\\": out += "\\"; break;
-        case "/": out += "/"; break;
-        case "b": out += "\b"; break;
-        case "f": out += "\f"; break;
-        case "n": out += "\n"; break;
-        case "r": out += "\r"; break;
-        case "t": out += "\t"; break;
-        case "u": {
-          const hex = text.slice(i, i + 4);
-          if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail("a bad \\u escape");
-          out += String.fromCharCode(parseInt(hex, 16));
-          i += 4;
-          break;
-        }
-        default:
-          fail("a bad escape");
-      }
-      start = i;
-    }
-  };
-
-  const NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
-
-  const value = (path: string): Parsed => {
-    space();
-    const c = text[i];
-    if (c === "{") {
-      i++;
-      const out: { [member: string]: Parsed } = {};
-      const entries: [string, Parsed][] = [];
-      const seen = new Set<string>();
-      let repeats = false;
-      space();
-      if (text[i] === "}") {
-        i++;
-        return out;
-      }
-      for (;;) {
-        space();
-        if (text[i] !== '"') fail("expected a member name");
-        const name = string();
-        if (seen.has(name)) {
-          if (!repeated) throw new QuiddityError(`the member name ${JSON.stringify(name)} is repeated`, path);
-          repeats = true;
-        }
-        seen.add(name);
-        space();
-        if (text[i] !== ":") fail("expected ':'");
-        i++;
-        const v = value(`${path}.${name}`);
-        entries.push([name, v]);
-        // A member named __proto__ is an ordinary member, as JSON.parse makes it.
-        Object.defineProperty(out, name, { value: v, enumerable: true, writable: true, configurable: true });
-        space();
-        if (text[i] === ",") {
-          i++;
-          continue;
-        }
-        if (text[i] === "}") {
-          i++;
-          return repeats ? new ValueMap(entries as unknown as [Value, Value][]) : out;
-        }
-        fail("expected ',' or '}'");
-      }
-    }
-    if (c === "[") {
-      i++;
-      const out: Parsed[] = [];
-      space();
-      if (text[i] === "]") {
-        i++;
-        return out;
-      }
-      for (;;) {
-        out.push(value(`${path}[${out.length}]`));
-        space();
-        if (text[i] === ",") {
-          i++;
-          continue;
-        }
-        if (text[i] === "]") {
-          i++;
-          return out;
-        }
-        fail("expected ',' or ']'");
-      }
-    }
-    if (c === '"') return string();
-    if (c === "t") return literal("true", true);
-    if (c === "f") return literal("false", false);
-    if (c === "n") return literal("null", null);
-    NUMBER.lastIndex = i;
-    const m = NUMBER.exec(text);
-    if (!m) return fail(i >= text.length ? "unexpected end of text" : "an unexpected character");
-    i += m[0].length;
-    return number(m[0]);
-  };
-
-  const result = value("$");
-  space();
-  if (i < text.length) fail("text after the value");
-  return result;
+    return new RawNumber(context.source);
+  }) as RawJson;
 }
 
 /**

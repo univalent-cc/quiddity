@@ -135,17 +135,17 @@ export class Identity<Natural = unknown, Accepted = unknown> {
 
   /** The digest of `value` under this identity (spec 5.1). */
   digest(value: Accepted): Digest {
-    const d = Digest.ofEncoding(encode(this.read(value)));
+    const d = Digest.ofEncoding(encode(this.#read(value)));
     return this.#domain !== undefined ? d.inDomain(this.#domain) : d;
   }
 
   /** The encoding (spec 3) of `value` under this identity: the bytes its digest hashes. */
   encoding(value: Accepted): Uint8Array {
-    return encode(this.read(value));
+    return encode(this.#read(value));
   }
 
-  /** The data-model value (spec 2) of `value` under this identity. */
-  read(value: Accepted, path = "$"): Value {
+  /** The data-model value (spec 2) of `value` under this identity, which {@link digest} encodes. */
+  #read(value: Accepted, path = "$"): Value {
     return this.#applier.read(this.#root, value, path);
   }
 
@@ -241,7 +241,7 @@ export class Identity<Natural = unknown, Accepted = unknown> {
 
   [READER](): ReadsInstances {
     return {
-      readInstance: (x, path) => this.read(x as Accepted, path),
+      readInstance: (x, path) => this.#read(x as Accepted, path),
       instanceDomain: this.#domain,
     };
   }
@@ -250,7 +250,7 @@ export class Identity<Natural = unknown, Accepted = unknown> {
   static [identitySymbol] = {
     [READER](): ReadsInstances {
       return {
-        readInstance: (x: object, path: string) => meta().read((x as Identity).toJson(), path),
+        readInstance: (x: object, path: string) => meta().#read((x as Identity).toJson(), path),
         instanceDomain: "quiddity.identity",
       };
     },

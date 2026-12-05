@@ -75,11 +75,11 @@ port.
 | `string` | string, WTF-8 (spec 2.3) | |
 | `Uint8Array` (and `Buffer`), `ArrayBuffer`, `DataView` | string, the bytes | Other typed arrays are errors: their bytes depend on byte order. |
 | array | list | |
-| `Set`, `ValueSet` | set | `ValueSet` can hold equal members. |
+| `Set` | set | |
 | plain object | map with string keys | Own enumerable members, as `JSON.stringify` reads them. |
-| `Map`, `ValueMap` | map, keys keep their types | Keys that are the same data-model value (`1`, `1n`) keep both entries (as Python's PP7; DESIGN.md D13). |
-| `Date`, `Instant`, `Temporal.Instant`, `Temporal.ZonedDateTime` | instant | An invalid `Date` is an error. `Instant` holds nanoseconds, which a `Date` cannot. |
-| `Duration`, `Temporal.Duration` | duration | Weeks are 7 days, days 86 400 seconds, months 2 629 746 seconds (the mean Gregorian month), years 12 months. |
+| `Map` | map, keys keep their types | Keys that are the same data-model value (`1`, `1n`) keep both entries (as Python's PP7; DESIGN.md D13). |
+| `Date`, `Temporal.Instant`, `Temporal.ZonedDateTime` | instant | An invalid `Date` is an error. A nanosecond instant that a `Date` cannot hold is a `Temporal.Instant`, or its nanoseconds as a `bigint`, which the data model holds the same way. |
+| `Temporal.Duration` | duration | Weeks are 7 days, days 86 400 seconds, months 2 629 746 seconds (the mean Gregorian month), years 12 months. |
 | `Temporal.PlainDateTime` | instant | The instant it would be in UTC (spec 2.6), as Python's naive `datetime` (Q4 there). |
 | `Temporal.PlainTime` | duration | The time since midnight (spec 2.6), as Python's `time`. |
 | `Temporal.PlainDate`, `PlainYearMonth`, `PlainMonthDay` | string, their ISO text | As Python's `date`. |
@@ -93,17 +93,22 @@ most runtimes do not yet have.
 
 ## TS4. Core API
 
-- `q.digest(value, identity?)`, `q.encoding(value, identity?)`,
-  `q.digestJson(text, identity?)`.
+- `q.digest(value, identity?)`, `q.encoding(value, identity?)`.
 - `Digest`: immutable; `String(d)` and `d.toJSON()` are the text form,
   `Digest.parse(text)` (a `SyntaxError` if not one), `d.bytes`, `d.bits`,
   `d.mini()`, `d.micro()`, `d.inDomain(label)`, `d.equals(other)`.
 - `QuiddityError` with `path` and `detail`; `InvalidIdentity` extends it.
-- `q.parseJson(text)`: spec 2.7's numbers (a `bigint` beyond 2^53, up to
-  64 bits); an object with a repeated member name is a `ValueMap` that keeps
-  every member (changed 2026-12-05; DESIGN.md D13).
-- `ValueSet`, `ValueMap`, `Instant`, `Duration`: data-model values that
-  JavaScript has no type for.
+- Changed 2026-12-05: quiddity digests, so it exports no parser and no
+  type of its own for data. `q.parseJson` and `q.digestJson`, which read
+  JSON text with a parser written in the package, and the data-model types
+  `ValueSet`, `ValueMap`, `Instant`, `Duration` and `Value`, are gone, and
+  so are `identity.read(value)` and `kind.read(value)`, which returned the
+  data-model value. JSON text is read with `JSON.parse`, as any other
+  JavaScript data is: its numbers are binary64, so an integer beyond 2^53
+  is rounded, and a repeated member name keeps the last. An identity's
+  JSON form is read with `JSON.parse` too, its numbers read again from the
+  source text `JSON.parse` gives a reviver, so that `5.0` where an integer
+  is required is still an error.
 
 ## TS5. Identities and builders
 

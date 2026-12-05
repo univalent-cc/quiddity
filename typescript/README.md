@@ -52,12 +52,12 @@ model says more than JSON, it is kept:
 | `string` | string: its text, lone surrogates included |
 | `Uint8Array`, `ArrayBuffer`, `DataView` | string: its bytes |
 | array | list |
-| `Set`, `ValueSet` | set: order does not count |
+| `Set` | set: order does not count |
 | plain object | map with string keys |
-| `Map`, `ValueMap` | map: keys keep their types, so `1` and `"1"` differ |
-| `Date`, `Instant`, `Temporal.Instant`, `Temporal.ZonedDateTime` | instant: integer nanoseconds since 1970, the same in any time zone |
+| `Map` | map: keys keep their types, so `1` and `"1"` differ |
+| `Date`, `Temporal.Instant`, `Temporal.ZonedDateTime` | instant: integer nanoseconds since 1970, the same in any time zone |
 | `Temporal.PlainDateTime` | instant: as if it were in UTC |
-| `Duration`, `Temporal.Duration` | duration: integer nanoseconds, with a month of 2 629 746 seconds, the mean Gregorian month |
+| `Temporal.Duration` | duration: integer nanoseconds, with a month of 2 629 746 seconds, the mean Gregorian month |
 | `Temporal.PlainTime` | duration: nanoseconds since midnight |
 | `Temporal.PlainDate` | string, ISO 8601 |
 | `Digest`, `URL` | string: its text |
@@ -86,21 +86,6 @@ writes that text), and is read back with `q.Digest.parse`.
 `digest.micro()` gives a 64-bit form, for an ETag, for example, and
 `digest.mini()` a 128-bit one. `digest.inDomain(label)` places a digest in a
 domain. `q.encoding(value)` gives the bytes a digest hashes.
-
-### JSON text
-
-`JSON.parse` reads every number as a binary64 value, so integers beyond 2^53
-lose their value. `q.parseJson` reads JSON text as the spec does: an integer
-without a fraction or exponent, up to 64 bits, is exact (a `bigint` beyond
-2^53), and an object with a repeated member name keeps every member, as a
-`ValueMap`. `q.digestJson(text)` digests JSON text that way.
-
-```ts
-import * as q from "quiddity";
-
-q.parseJson('{"isbn": 9780141439549, "copies": 18446744073709551615}');
-// { isbn: 9780141439549, copies: 18446744073709551615n }
-```
 
 ## Identities
 
@@ -303,12 +288,13 @@ const book = q.Identity.fromJson(`{
   }}}
 }`);
 
-q.digestJson('{"pages": 880, "title": "Middlemarch", "lastOpened": "2026-10-17"}', book);
+book.digest(JSON.parse('{"pages": 880, "title": "Middlemarch", "lastOpened": "2026-10-17"}'));
 ```
 
-`Identity.fromJson` reads JSON text strictly (a repeated member name, or
-`5.0` where an integer is required, is an error), or an object decoded from
-it. `identity.toJson()` gives the canonical form, and
+`Identity.fromJson` reads JSON text, or an object decoded from it. Text is
+read with `JSON.parse`, keeping each number's text, so `5.0` where an
+integer is required is an error; a repeated member name keeps the last, as
+`JSON.parse` does. `identity.toJson()` gives the canonical form, and
 `identity.toJsonText()` its text, ready for another language.
 `q.digest(identity)` is the identity's own digest (spec 5.10), the same in
 every language: an identity built in code and the same identity read from
@@ -317,8 +303,8 @@ JSON have the same digest.
 An identity is immutable and always valid; methods that change it return
 a new one, and throw `InvalidIdentity` if the result would not be valid:
 `named(name)`, `withDomain(domain)`, `withField(name, field)` and
-`withoutField(name)`. `identity.read(value)` gives the data-model value
-under it, and `identity.encoding(value)` its bytes.
+`withoutField(name)`. `identity.encoding(value)` gives the bytes its digest
+hashes.
 
 ## Development
 

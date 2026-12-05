@@ -22,15 +22,12 @@
 
 import { Digest } from "./digest.js";
 import { asIdentity } from "./identity.js";
-import { parseJson as parseJsonValue } from "./json.js";
 import { encode } from "./model.js";
 import { fromJs, staticIdentity } from "./value.js";
 
 export { Digest } from "./digest.js";
 export { InvalidIdentity, QuiddityError } from "./errors.js";
 export { Identity, type IdentityJson, type KindJson } from "./identity.js";
-export { type Json, parseJson } from "./json.js";
-export { Duration, Instant, type Value, ValueMap, ValueSet } from "./model.js";
 export { identity } from "./value.js";
 export {
   type Accepts,
@@ -104,12 +101,4 @@ export function digest(value: unknown, identity?: IdentityLike): Digest {
 export function encoding(value: unknown, identity?: IdentityLike): Uint8Array {
   if (identity !== undefined) return asIdentity(identity).encoding(value);
   return encode(fromJs(value));
-}
-
-/**
- * The digest of JSON text, read as spec 2.7 maps it (see {@link parseJson}),
- * under `identity` if one is given.
- */
-export function digestJson(text: string, identity?: IdentityLike): Digest {
-  return digest(parseJsonValue(text), identity);
 }

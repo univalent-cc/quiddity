@@ -178,12 +178,7 @@ function objectFromJs(x: object, path: string, active: Set<object>): Value {
     return new ValueMap(entries);
   }
   if (x instanceof Date) return new Instant(dateNs(x, path));
-  if (x instanceof ValueMap) {
-    // Its keys and values may be JavaScript values still, as parseJson gives
-    // an object with a repeated member name.
-    return new ValueMap(x.entries.map(([k, v]) => [fromJs(k, path, active), fromJs(v, keyPath(path, k), active)]));
-  }
-  if (x instanceof ValueSet || x instanceof Instant || x instanceof Duration) return x;
+  if (x instanceof ValueSet || x instanceof ValueMap || x instanceof Instant || x instanceof Duration) return x;
   if (x instanceof Digest) return x.toString();
   if (typeName(x) === "URL") return (x as { href: string }).href;
   const temporal = temporalKind(x);

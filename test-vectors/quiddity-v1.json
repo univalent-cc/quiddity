@@ -1259,14 +1259,20 @@
       "group": 4,
       "digest": "sha256:f0c047c36d784c768ba24c2b6f0502f75a5130e962feb6bb6d32d73d3e6e5d3f",
       "digest128": "sha256-128:f0c047c36d784c768ba24c2b6f0502f7",
-      "digest64": "sha256-64:f0c047c36d784c76"
+      "digest64": "sha256-64:f0c047c36d784c76",
+      "tags": [
+        "inexact-in-float64"
+      ]
     },
     {
       "text": "18446744073709551615",
       "group": 5,
       "digest": "sha256:834e4579290eba7854c5eb035716c1a0b41969b7172e184c94a662900b599397",
       "digest128": "sha256-128:834e4579290eba7854c5eb035716c1a0",
-      "digest64": "sha256-64:834e4579290eba78"
+      "digest64": "sha256-64:834e4579290eba78",
+      "tags": [
+        "inexact-in-float64"
+      ]
     },
     {
       "text": "-9223372036854775808",

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import * as q from "../dist/index.js";
+import { ValueMap } from "../dist/model.js";
 
 /** A stand-in for a Temporal object: its tag is on its prototype, as Temporal's are. */
 function temporal(kind: string, fields: object): object {
@@ -33,7 +34,7 @@ describe("values", () => {
         { shelf: [{ title: "Moby Dick", genres: new Set(["novel", "adventure"]) }], count: 1 },
         "sha256:1f155e118562ffa477dc61daa0199edc45652015f208b2c0be33c76198c26ac1",
       ],
-      [new q.Duration(3_600_000_005_000n), "sha256:c0ea30ddaa0a7306b6ae6760347d9f1a7ee65b6d4fa6a37a3c806a7cbbd0162e"],
+      [3_600_000_005_000n, "sha256:c0ea30ddaa0a7306b6ae6760347d9f1a7ee65b6d4fa6a37a3c806a7cbbd0162e"],
     ];
     for (const [v, d] of expected) assert.equal(digestText(v), d);
   });
@@ -65,10 +66,10 @@ describe("values", () => {
     assert.throws(() => q.digest(new Int16Array([1])), /byte order/);
   });
 
-  test("instants: Date, Instant and Temporal-like objects", () => {
+  test("instants: Date and Temporal-like objects", () => {
     const d = digestText(new Date(1_704_067_200_000));
-    assert.equal(digestText(new q.Instant(1_704_067_200_000_000_000n)), d);
-    assert.equal(digestText(q.Instant.fromDate(new Date("2024-01-01T01:00:00+01:00"))), d);
+    assert.equal(digestText(1_704_067_200_000_000_000n), d);
+    assert.equal(digestText(new Date("2024-01-01T01:00:00+01:00")), d);
     assert.equal(digestText(temporal("Instant", { epochNanoseconds: 1_704_067_200_000_000_000n })), d);
     assert.throws(() => q.digest(new Date(NaN)), /an invalid Date has no instant/);
     const plain = temporal("PlainDateTime", { toZonedDateTime: () => ({ epochNanoseconds: 1_704_067_200_000_000_000n }) });
@@ -78,13 +79,13 @@ describe("values", () => {
   test("Temporal durations, each field at a fixed length", () => {
     const zero = { years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0, microseconds: 0, nanoseconds: 0 };
     const hour = temporal("Duration", { ...zero, hours: 1, microseconds: 5 });
-    assert.equal(digestText(hour), digestText(new q.Duration(3_600_000_005_000n)));
+    assert.equal(digestText(hour), digestText(3_600_000_005_000n));
     const time = temporal("PlainTime", { hour: 9, minute: 30, second: 0, millisecond: 500, microsecond: 0, nanosecond: 1 });
-    assert.equal(digestText(time), digestText(new q.Duration(34_200_500_000_001n)));
+    assert.equal(digestText(time), digestText(34_200_500_000_001n));
     const month = temporal("Duration", { ...zero, months: 1 });
-    assert.equal(digestText(month), digestText(new q.Duration(2_629_746_000_000_000n)));
+    assert.equal(digestText(month), digestText(2_629_746_000_000_000n));
     const year = temporal("Duration", { ...zero, years: 1 });
-    assert.equal(digestText(year), digestText(new q.Duration(31_556_952_000_000_000n)));
+    assert.equal(digestText(year), digestText(31_556_952_000_000_000n));
   });
 
   test("Map keys keep their types; keys that become equal keep both entries", () => {
@@ -95,8 +96,8 @@ describe("values", () => {
     assert.equal(digestText(new Map<unknown, number>([["k", 2], [k, 1]])), both);
     assert.equal(digestText(new Map<unknown, number>([[k, 1], ["k", 2]])), both);
     // A number and a bigint, and two arrays with the same items, which a Map holds as two keys.
-    assert.equal(digestText(new Map<unknown, string>([[1, "a"], [1n, "b"]])), digestText(new q.ValueMap([[1, "b"], [1, "a"]])));
-    assert.equal(digestText(new Map<unknown, string>([[[1], "a"], [[1], "b"]])), digestText(new q.ValueMap([[[1], "a"], [[1], "b"]])));
+    assert.equal(digestText(new Map<unknown, string>([[1, "a"], [1n, "b"]])), digestText(new ValueMap([[1, "b"], [1, "a"]])));
+    assert.equal(digestText(new Map<unknown, string>([[[1], "a"], [[1], "b"]])), digestText(new ValueMap([[[1], "a"], [[1], "b"]])));
   });
 
   test("class instances need a static identity", () => {
@@ -117,26 +118,6 @@ describe("values", () => {
     const d = q.digest(1);
     assert.equal(digestText(d), digestText(String(d)));
     assert.equal(digestText(new URL("https://example.com/a")), digestText("https://example.com/a"));
-  });
-
-  test("parseJson keeps integers exact, and every member of a repeated name", () => {
-    assert.deepEqual(q.parseJson('{"n": 18446744073709551615, "m": 5, "x": 1.5}'), { n: 18446744073709551615n, m: 5, x: 1.5 });
-    assert.equal(q.parseJson("18446744073709551616"), 18446744073709551616);
-    // A repeated member name keeps both members, as a ValueMap (spec 2.1).
-    const twice = q.parseJson('{"a": 1, "a": {"b": 2}}');
-    assert.ok(twice instanceof q.ValueMap);
-    assert.equal(digestText(twice), digestText(new q.ValueMap([["a", new q.ValueMap([["b", 2]])], ["a", 1]])));
-    assert.throws(() => q.parseJson("[1,]"), SyntaxError);
-    assert.throws(() => q.parseJson("NaN"), SyntaxError);
-    const proto = q.parseJson('{"__proto__": 1}') as Record<string, unknown>;
-    assert.equal(Object.getPrototypeOf(proto), Object.prototype);
-    assert.deepEqual(Object.keys(proto), ["__proto__"]);
-  });
-
-  test("digestJson agrees with digest", () => {
-    assert.equal(String(q.digestJson('{"pages": 880, "title": "Middlemarch"}')), digestText({ title: "Middlemarch", pages: 880 }));
-    // Beyond 2^53, JSON.parse would have rounded the integer.
-    assert.equal(String(q.digestJson("9007199254740993")), digestText(9007199254740993n));
   });
 
   test("Digest text forms", () => {

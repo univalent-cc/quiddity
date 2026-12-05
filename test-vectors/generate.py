@@ -29,6 +29,10 @@ harness can tell which cases an interface it tests cannot represent. Tags:
                         2.7 reads as the nearest binary64 value; a parser that
                         keeps it exact, as Python's json.loads does, gives a
                         different value
+    inexact-in-float64  a JSON integer within -2^63 to 2^64 - 1 that binary64
+                        cannot hold exactly, which spec 2.7 reads as that exact
+                        integer; a parser that reads every number as binary64,
+                        as JavaScript's JSON.parse does, rounds it
 """
 
 import json
@@ -240,8 +244,8 @@ JSON = [
     ("1.5", "15e-1"),
     # Integers are exact within 64 bits (JCS rounds above 2^53).
     ("9007199254740992", "9007199254740993.0", "9007199254740992.0"),
-    ("9007199254740993",),
-    ("18446744073709551615",),
+    Tagged(("9007199254740993",), "inexact-in-float64"),
+    Tagged(("18446744073709551615",), "inexact-in-float64"),
     ("-9223372036854775808",),
     # Beyond 64 bits, the nearest binary64.
     Tagged(("18446744073709551616", "18446744073709551617", "1.8446744073709552e19"), "beyond-64-bit-int"),

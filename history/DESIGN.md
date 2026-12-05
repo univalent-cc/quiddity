@@ -647,15 +647,17 @@ unlisted member is. The derive's `flatten` is unchanged: a struct whose
 flattened member has the name of another field panics (Rust) or is an error
 (Python, Elixir) on every digest, so it cannot pass a test.
 
-JSON text with a repeated member name is read the same way: quiddity's own
-readers (Python's `digest_json`, TypeScript's `parseJson` and `digestJson`,
-Elixir's `Quiddity.JSON.decode_value`, and JSON streamed into
-`quiddity::serde` in Rust) keep every member, so `{"k":1,"k":2}` has the
-digest of a map with both entries, in any order; the `json` vectors check
-it. A parser outside quiddity decides for itself, before quiddity sees the
-value: `JSON.parse`, `json.loads` and `serde_json::Value` keep the last,
-Elixir's `JSON` the first. An identity's JSON form is still read strictly,
-since a repeated member there names one field or definition twice.
+JSON text with a repeated member name is read the same way where quiddity
+rides along with the language's own parser and sees every member: Python's
+`digest_json` (`json.loads` with `object_pairs_hook`), Elixir's
+`Quiddity.JSON.decode_value` (OTP's `:json` with `object_finish`), and JSON
+streamed into `quiddity::serde` in Rust keep every member, so
+`{"k":1,"k":2}` has the digest of a map with both entries, in any order; the
+`json` vectors check it. quiddity has no JSON parser of its own. Where a
+language's parser cannot show every member, as `JSON.parse` cannot,
+quiddity offers no path from JSON text: TypeScript digests what `JSON.parse`
+gives, which keeps the last. `json.loads` without a hook and
+`serde_json::Value` also keep the last, Elixir's `JSON` the first.
 
 ## D14. Encoding framing and numbers
 
