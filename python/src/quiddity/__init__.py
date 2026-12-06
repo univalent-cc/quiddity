@@ -90,8 +90,9 @@ def digest(value: Any, identity: str | Identity = "primary") -> Digest:
     """
     if isinstance(identity, Identity):
         return identity.digest(value)
-    encoded, domain = _encode(value, identity)
-    d = Digest.of_encoding(encoded)
+    out = _value.HashSink()
+    domain = _write(value, identity, out)
+    d = out.digest()
     return d.in_domain(domain) if domain is not None else d
 
 
@@ -110,7 +111,7 @@ def digest_json(text: str | bytes | bytearray, identity: str | Identity = "prima
         return identity.digest(_json.parse(text))
     if identity != _declared.PRIMARY:
         return digest(_json.parse(text), identity)  # an error: JSON is not a declared class
-    return Digest.of_encoding(_json.encode(text))
+    return _json.digest(text)
 
 
 def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
@@ -121,8 +122,8 @@ def encoding(value: Any, identity: str | Identity = "primary") -> bytes:
     '03000000000000000130'
     """
     if isinstance(identity, Identity):
-        return identity._encode(value)
-    return _encode(value, identity)[0]
+        return bytes(identity._encode(value))
+    return bytes(_encode(value, identity)[0])
 
 
 def explain(value: Any, identity: str | Identity = "primary") -> str:
@@ -134,44 +135,53 @@ def explain(value: Any, identity: str | Identity = "primary") -> str:
     exactly what counted: fields left out are absent, renamed keys have their
     new names, numbers are normalized and quantized values rounded, and the
     entries of maps and members of sets are in their canonical order (spec
-    2.5). Two values have the same digest when their explanations are the
-    same.
+    2.5). A value inside a list, set or map whose encoding is longer than 32
+    bytes is hashed as its digest (spec 3.6), which is shown after it. Two
+    values have the same digest when their explanations are the same.
 
-    >>> print(explain({"title": "Dune", "pages": 412.0, "tags": {"sf", "classic"}}))
-    digest: sha256:144d7c5b17264d683a4101c9be8ea553f1ae65fbb5c3b629e6c8dd95ca71d89e
+    >>> print(explain({"title": "Dune", "pages": 412.0, "tags": {"war", "sf"}}))
+    digest: sha256:8f86c5140700dbe9bf2849942fd5840d64e0fcc45b7040994e908c564be9b32e
     map, 3 entries
       "pages": integer 412
       "tags": set, 2 members
-        string "classic"
         string "sf"
+        string "war"
       "title": string "Dune"
     """
-    if isinstance(identity, Identity):
-        encoded, domain = identity._encode(value), identity.domain
-    else:
-        encoded, domain = _encode(value, identity)
+    with _value.recording() as children:
+        if isinstance(identity, Identity):
+            encoded, domain = identity._encode(value), identity.domain
+        else:
+            encoded, domain = _encode(value, identity)
     d = Digest.of_encoding(encoded)
     lines = [f"digest: {d.in_domain(domain) if domain is not None else d}"]
     if domain is not None:
         lines.append(f"domain: {domain}")
-    lines.append(_explain.show(encoded))
+    lines.append(_explain.show(bytes(encoded), children))
     return "\n".join(lines)
 
 
-def _encode(value: Any, identity: str) -> tuple[bytes, str | None]:
-    """The encoding of ``value`` under a declared class's identity, written
-    as it is read, and the identity's domain."""
+def _encode(value: Any, identity: str) -> tuple[bytearray, str | None]:
+    """The encoding of ``value`` under a declared class's identity, and the
+    identity's domain: for :func:`encoding` and :func:`explain`, which give
+    the bytes."""
+    out = bytearray()
+    return out, _write(value, identity, out)
+
+
+def _write(value: Any, identity: str, out: _value.Sink) -> str | None:
+    """Writes the encoding of ``value`` under a declared class's identity,
+    as it is read, and gives the identity's domain."""
     if not isinstance(identity, str):
         raise TypeError(f"an identity is a name or an Identity, not {identity!r}")
-    out = bytearray()
     d = _declared.declared(value, identity, "$")
     if d is not _declared.NOT_DECLARED:
         _value.write_declared(d, out, "$")
-        return bytes(out), _declared.domain(value)
+        return _declared.domain(value)
     if identity != _declared.PRIMARY:
         raise QuiddityError(
             f"a {type(value).__qualname__} is not a declared class, so it has no identity "
             f"{identity!r}"
         )
     _value.write(value, out, "$")
-    return bytes(out), None
+    return None

@@ -275,20 +275,20 @@ defmodule Quiddity.IdentityTest do
     }
 
     assert to_string(Quiddity.digest!(value, book)) ==
-             "sha256:cadb496f7865e4fea62732c25f187c400b16e707a5f32721d56253dd1ef0d867"
+             "sha256:584c65aec251868bb8f1c45ed30a700c00746d0bdc5b03e4d2a09d17b587644b"
 
     typee = %{value | "title" => "Typee", "pages" => 298}
 
     assert to_string(Quiddity.digest!(Map.put(value, "follows", typee), book)) ==
-             "sha256:a4b74427b4d91929350c175b5ec6f0455d0fcaec9215486d58fb93021623ae64"
+             "sha256:17cf4fcd87890e6a791e6bfd7715c322f70c11b513461d995808a763a762cf66"
 
     {:ok, book} = Identity.remove_field_in(book, "Book", "pages")
 
     assert to_string(Quiddity.digest!(value, book)) ==
-             "sha256:bfe610c85a00edf4f1839547de54986b056346540c734d9f31de8eb6eee4a3e0"
+             "sha256:2360a4fd061a55030437956ad72b5bcfec71e9626e2f1fec738d0701710e578d"
 
     assert to_string(Quiddity.digest!(book)) ==
-             "sha256:0c0c0a3d2307dfd21e5ae5acbec47e4e9228d0e54fbafd0061f2060c153dde8a"
+             "sha256:6d9061e8728bfdb97ba98d9de64cfda2191ef5c9a3ba7b8315244ce42df0a966"
   end
 
   test "a member given twice keeps both values, except where one value is needed" do

@@ -38,9 +38,18 @@ defmodule Quiddity.Encoder do
             count: non_neg_integer,
             path: String.t(),
             setting: term,
-            entries: nil | [{iodata, iodata}]
+            entries: nil | [{iodata, iodata}],
+            whole: boolean,
+            streams: boolean
           }
-  defstruct mode: :value, out: [], count: 0, path: "$", setting: nil, entries: nil
+  defstruct mode: :value,
+            out: [],
+            count: 0,
+            path: "$",
+            setting: nil,
+            entries: nil,
+            whole: false,
+            streams: false
 
   # --- Scalars -------------------------------------------------------------------
 
@@ -90,7 +99,10 @@ defmodule Quiddity.Encoder do
   @spec list(t, (t -> t)) :: t
   def list(enc, fun) when is_function(fun, 1) do
     Encoding.check!(enc, :value, :list)
-    l = fun.(%__MODULE__{mode: :list, path: enc.path})
+    # A list is written as its items come (Quiddity.Encoding.streams?/1).
+    streams = Encoding.streams?(enc)
+    out = if streams, do: Value.list_new(), else: []
+    l = fun.(%__MODULE__{mode: :list, path: enc.path, out: out, streams: streams})
 
     Encoding.check!(
       l,
@@ -99,7 +111,9 @@ defmodule Quiddity.Encoder do
       "the function given to Quiddity.Encoder.list/2 must return its builder"
     )
 
-    Encoding.put_list(enc, Enum.reverse(l.out))
+    if l.streams,
+      do: Encoding.put_streamed_list(enc, Value.list_close(l.out, l.count)),
+      else: Encoding.put_list(enc, Enum.reverse(l.out))
   end
 
   @doc "Adds an item to a list: an Elixir term, encoded as `value/3` encodes it."
@@ -107,7 +121,7 @@ defmodule Quiddity.Encoder do
   def item(l, term, identity \\ :primary) do
     Encoding.check!(l, :list, :item)
     one = Encoding.encode_term(Encoding.new("#{l.path}[#{l.count}]"), term, identity)
-    %{l | out: [one.out | l.out], count: l.count + 1}
+    add_item(l, one)
   end
 
   @doc "Adds an item to a list, encoded by `fun` with the encoder it is given."
@@ -115,7 +129,15 @@ defmodule Quiddity.Encoder do
   def item_with(l, fun) when is_function(fun, 1) do
     Encoding.check!(l, :list, :item_with)
     one = Encoding.one!(fun.(Encoding.new("#{l.path}[#{l.count}]")), "item_with/2")
-    %{l | out: [one.out | l.out], count: l.count + 1}
+    add_item(l, one)
+  end
+
+  # An item's contribution, added to the list's running hash or, for a list
+  # held, to its items.
+  defp add_item(l, one) do
+    c = Value.contribution(one.out)
+    out = if l.streams, do: Value.list_push(l.out, c), else: [c | l.out]
+    %{l | out: out, count: l.count + 1}
   end
 
   # --- Sets --------------------------------------------------------------------
@@ -144,7 +166,7 @@ defmodule Quiddity.Encoder do
   def member(s, term, identity \\ :primary) do
     Encoding.check!(s, :set, :member)
     one = Encoding.encode_term(Encoding.new("#{s.path}[]"), term, identity)
-    %{s | out: [one.out | s.out], count: s.count + 1}
+    %{s | out: [Value.contribution(one.out) | s.out], count: s.count + 1}
   end
 
   @doc "Adds a member to a set, encoded by `fun` with the encoder it is given."
@@ -152,7 +174,7 @@ defmodule Quiddity.Encoder do
   def member_with(s, fun) when is_function(fun, 1) do
     Encoding.check!(s, :set, :member_with)
     one = Encoding.one!(fun.(Encoding.new("#{s.path}[]")), "member_with/2")
-    %{s | out: [one.out | s.out], count: s.count + 1}
+    %{s | out: [Value.contribution(one.out) | s.out], count: s.count + 1}
   end
 
   # --- Maps --------------------------------------------------------------------
@@ -186,7 +208,7 @@ defmodule Quiddity.Encoder do
     Encoding.check!(m, :map, :entry)
     k = Encoding.encode_term(Encoding.new(m.path), key, :primary)
     v = Encoding.encode_term(Encoding.new(Encoding.key_path(m.path, key)), value, identity)
-    %{m | out: [{k.out, v.out} | m.out], count: m.count + 1}
+    %{m | out: [entry_of(k, v) | m.out], count: m.count + 1}
   end
 
   @doc "Adds an entry to a map, its key and value encoded by `key_fun` and `value_fun`."
@@ -196,6 +218,9 @@ defmodule Quiddity.Encoder do
     Encoding.check!(m, :map, :entry_with)
     k = Encoding.one!(key_fun.(Encoding.new(m.path)), "entry_with/3")
     v = Encoding.one!(value_fun.(Encoding.new(m.path)), "entry_with/3")
-    %{m | out: [{k.out, v.out} | m.out], count: m.count + 1}
+    %{m | out: [entry_of(k, v) | m.out], count: m.count + 1}
   end
+
+  # An entry as a map holds it: its key's and value's contributions.
+  defp entry_of(k, v), do: {Value.contribution(k.out), Value.contribution(v.out)}
 end

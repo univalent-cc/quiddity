@@ -17,11 +17,12 @@ from ._load import UNITS, Claims, Defs, Kind, claims, kind_name, resolve
 from ._model import Duration, Instant
 from ._quantize import decimals, quantize
 from ._value import (
-    NULL,
+    EntrySink,
     Members,
-    encode,
-    is_empty_encoding,
+    Sink,
+    contribution,
     key_path,
+    omitted,
     scalar,
     view,
     write,
@@ -89,7 +90,7 @@ class Applier:
             raise QuiddityError(f"{name} does not accept {_a(t)}", path)
         return k, name, t, v
 
-    def write(self, k: Kind, s: Any, out: bytearray, path: str) -> None:
+    def write(self, k: Kind, s: Any, out: Sink, path: str) -> None:
         """Appends the encoding of source value ``s`` read with kind ``k``."""
         k, name, t, v = self._kind(k, s, path)
         try:
@@ -113,10 +114,11 @@ class Applier:
                 raise QuiddityError(e.message, path) from None
             raise
 
-    def encode(self, k: Kind, s: Any, path: str) -> bytes:
-        out = bytearray()
+    def contribution(self, k: Kind, s: Any, path: str) -> bytes:
+        """C(x) of ``s`` read with ``k``: how a container writes it (spec 3.6)."""
+        out = EntrySink()
         self.write(k, s, out, path)
-        return bytes(out)
+        return out.contribution()
 
     def _choose(self, alts: list[Kind], v: Any, t: str, path: str) -> Kind:
         """The union alternative that reads a value of source type ``t`` with
@@ -174,51 +176,52 @@ class Applier:
         ns = _time(v, t, k[name].get("unit"), name)
         return Instant(ns) if name == "instant" else Duration(ns)
 
-    def _write(
-        self, name: str, k: Kind, s: Any, t: str, v: Any, out: bytearray, path: str
-    ) -> None:
+    def _write(self, name: str, k: Kind, s: Any, t: str, v: Any, out: Sink, path: str) -> None:
         if name == "any":
             write(s, out, path)
         elif name == "list":
             for i, x in enumerate(v):
-                self.write(k["list"], x, out, f"{path}[{i}]")
+                out += self.contribution(k["list"], x, f"{path}[{i}]")
             write_list_end(len(v), out)
         elif name == "set":
-            write_set([self.encode(k["set"], x, f"{path}[{i}]") for i, x in enumerate(v)], out)
+            write_set(
+                [self.contribution(k["set"], x, f"{path}[{i}]") for i, x in enumerate(v)], out
+            )
         elif name == "tuple":
             kinds = k["tuple"]
             if len(v) != len(kinds):
                 raise QuiddityError(f"expected {len(kinds)} items, found {len(v)}")
             for i, (kk, x) in enumerate(zip(kinds, v, strict=True)):
-                self.write(kk, x, out, f"{path}[{i}]")
+                out += self.contribution(kk, x, f"{path}[{i}]")
             write_list_end(len(kinds), out)
         elif name == "map":
             m = k["map"]
-            encodings = []
+            entries = []
             for e in v.entries:
                 p = key_path(path, e.key)
-                encodings.append(
-                    (self.encode(m["key"], e.key, p), self.encode(m["value"], e.value, p))
-                )
-            write_map(encodings, out)
+                ck = self.contribution(m["key"], e.key, p)
+                entries.append((ck, self.contribution(m["value"], e.value, p)))
+            write_map(entries, out)
         elif name == "object":
             o = k["object"]
-            values = self._object(o, v.by_name, path)
+            fields = self._object(o, v.by_name, path)
             if "order" in o:
-                by_name = {n: enc for n, _, enc in values}
+                # A field of a list is never omitted (5.9); a missing one is null.
+                by_name = {n: c for n, _, c in fields}
                 for n in o["order"]:
                     out += by_name[n]
                 write_list_end(len(o["order"]), out)
             else:
-                write_map([(encode(key), enc) for _, key, enc in values], out)
+                write_map([(contribution(key), c) for _, key, c in fields], out)
         else:
             self._tagged(k["tagged"], t, v, out, path)
 
     def _object(
         self, o: dict[str, Any], ms: dict[str, list[Any]], path: str
     ) -> list[tuple[str, str, bytes]]:
-        """Each field's name, key and encoded value, for the values not omitted."""
-        values = []
+        """Each field's name, key and value's contribution, for the values not
+        omitted (a field with ``omit`` is when its value is null or empty)."""
+        fields: list[tuple[str, str, bytes]] = []
         for fname, f in o["fields"].items():
             fp = f"{path}.{fname}"
             # A missing member is read as null. A member given more than once
@@ -231,30 +234,27 @@ class Applier:
                     "position for it",
                     fp,
                 )
+            omit = f.get("omit", ())
             for x in given:
-                if "quantize" in f or "decimals" in f:
-                    v = self.value(f["kind"], x, fp)
-                    try:
-                        if "quantize" in f:
-                            v = quantize(v, f["quantize"])
-                        else:
-                            v = decimals(v, f["decimals"])
-                    except QuiddityError as e:
-                        raise QuiddityError(e.message, fp) from None
-                    buf = bytearray()
-                    write_scalar(v, buf)
-                    enc = bytes(buf)
-                else:
-                    enc = self.encode(f["kind"], x, fp)
-                omit = f.get("omit", ())
-                if ("none" in omit and enc == NULL) or (
-                    "empty" in omit and is_empty_encoding(enc)
-                ):
-                    continue
-                values.append((fname, f.get("rename", fname), enc))
-        return values
+                c = self._field(f, x, fp)
+                if not omitted(c, "none" in omit, "empty" in omit):
+                    fields.append((fname, f.get("rename", fname), c))
+        return fields
 
-    def _tagged(self, t: dict[str, Any], st: str, v: Any, out: bytearray, path: str) -> None:
+    def _field(self, f: dict[str, Any], x: Any, fp: str) -> bytes:
+        """The contribution of a field's value, quantized if it is to be."""
+        if "quantize" not in f and "decimals" not in f:
+            return self.contribution(f["kind"], x, fp)
+        v = self.value(f["kind"], x, fp)
+        try:
+            v = quantize(v, f["quantize"]) if "quantize" in f else decimals(v, f["decimals"])
+        except QuiddityError as e:
+            raise QuiddityError(e.message, fp) from None
+        out = EntrySink()
+        write_scalar(v, out)
+        return out.contribution()
+
+    def _tagged(self, t: dict[str, Any], st: str, v: Any, out: Sink, path: str) -> None:
         style = t.get("style", "external")
         int_mode = t.get("encode_as") == "int"
         variants = t["variants"]
@@ -283,13 +283,13 @@ class Applier:
             var = variant(vname)
             if "kind" not in var:
                 raise QuiddityError(f"the unit variant {vname!r} has a value", path)
-            ev = self.encode(var["kind"], e.value, f"{path}.{vname}")
+            cv = self.contribution(var["kind"], e.value, f"{path}.{vname}")
             if int_mode:
-                write(label(vname), out)
-                out += ev
+                out += contribution(label(vname))
+                out += cv
                 write_list_end(2, out)
             else:
-                write_map([(encode(label(vname)), ev)], out)
+                write_map([(contribution(label(vname)), cv)], out)
             return
         tag = t["tag"]
         ms = v.by_name if st == "object" else {}
@@ -297,22 +297,22 @@ class Applier:
             raise QuiddityError(f"expected an object with the member {tag!r}", path)
         vname = scalar(_only(ms, tag, path))
         var = variant(vname)
-        tag_entry = (encode(tag), encode(label(vname)))
+        tag_entry = (contribution(tag), contribution(label(vname)))
         if "kind" not in var:
             write_map([tag_entry], out)
             return
         if style == "internal":
             o = self.resolve(var["kind"])["object"]
             rest = {n: vs for n, vs in ms.items() if n != tag}
-            values = self._object(o, rest, path)
-            write_map([*((encode(key), enc) for _, key, enc in values), tag_entry], out)
+            fields = self._object(o, rest, path)
+            write_map([*((contribution(key), c) for _, key, c in fields), tag_entry], out)
             return
         content = t["content"]
         if content not in ms:
             raise QuiddityError(f"expected the member {content!r}", path)
         x = _only(ms, content, path)
-        ev = self.encode(var["kind"], x, f"{path}.{content}")
-        write_map([tag_entry, (encode(content), ev)], out)
+        cv = self.contribution(var["kind"], x, f"{path}.{content}")
+        write_map([tag_entry, (contribution(content), cv)], out)
 
 
 def _is_object(k: Kind) -> bool:

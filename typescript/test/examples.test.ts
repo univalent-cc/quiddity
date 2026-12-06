@@ -15,14 +15,14 @@ describe("examples", () => {
     assert.equal(same, "true");
     assert.match(json!, /^\{"root":\{"object":/);
     // The identity's digest, which the Python package computes for the same identity.
-    assert.equal(digest, "sha256:7cb91f1313e1951fb394da9f289a377d0fdc9da86ac39105d9b654a2bd6f8894");
+    assert.equal(digest, "sha256:48b784bdad7b8eab4150a76e9dfaa0796874e3c8f74b670f9bd5297ddb29a11d");
   });
 
   test("json_identity.ts", () => {
     // The digest the Python package gives the same document under the same identity file.
     assert.deepEqual(run("json_identity.ts"), [
       "true",
-      "sha256:bafbd244db073cbf4b1ed7d11b513b993ae7757500f19a04dadc054f3df462fe",
+      "sha256:fe2905926d82a518638a59bf9dac622deef4f807898b063f28fdcc45be7e6733",
       "true",
     ]);
   });

@@ -1,9 +1,10 @@
 /**
  * The encoding of the data model (spec 3), and the few values quiddity holds
  * internally that JavaScript has no type for. Values are written as they are
- * walked (`value.ts`, `apply.ts`), with no data-model value built first; only
- * the encoded entries of a map and members of a set are held, until they are
- * sorted (spec 2.5). A data-model value, as the writer takes it, is one of:
+ * walked (`value.ts`, `apply.ts`), with no data-model value built first. A
+ * container writes each child as its contribution (spec 3.6): its encoding
+ * if that is at most 32 bytes, otherwise its digest; only a set's or a map's
+ * contributions are held, until they are sorted (spec 2.5). A data-model value, as the writer takes it, is one of:
  *
  *     null, boolean          null, boolean
  *     bigint                 integer
@@ -15,6 +16,8 @@
  *     Instant, Duration      integer nanoseconds, kept apart from integers
  *                            so that identities can accept them as they are
  */
+
+import { Sha256 } from "./sha256.js";
 
 /** A value of the data model (spec 2.1). */
 export type Value =
@@ -87,6 +90,7 @@ export class Duration {
 const T_NULL = 0x01, T_FALSE = 0x02, T_TRUE = 0x03;
 const T_INT = 0x10, T_FLOAT = 0x11;
 const T_STR = 0x20;
+const T_DIGEST = 0x22;
 const T_LIST = 0x30, T_SET = 0x31, T_MAP = 0x32;
 
 /**
@@ -149,32 +153,106 @@ export function intBytes(n: bigint): Uint8Array {
   return out;
 }
 
-/** Bytes written in sequence, as an encoding is (spec 3). */
+/** A container writes a child whose encoding is at most this many bytes as it is, and a longer one as its digest (spec 3.6). */
+export const INLINE_MAX = 32;
+
+const VALUE_PREFIX = wtf8("quiddity/1/value");
+
+/**
+ * While `explain` encodes a value: the full encoding of each child written
+ * as its digest, by the digest's hex, so that it can show what the digest
+ * stands for. Undefined when digesting, which holds nothing of the kind.
+ */
+let recording: Map<string, Uint8Array> | undefined;
+
+/** Runs `f`, recording the full encodings of the children written as their digests. */
+export function recordingChildren<T>(f: () => T): [T, Map<string, Uint8Array>] {
+  const outer = recording;
+  const children = new Map<string, Uint8Array>();
+  recording = children;
+  try {
+    return [f(), children];
+  } finally {
+    recording = outer;
+  }
+}
+
+/** Bytes as lower-case hex. */
+export function hex(b: Uint8Array): string {
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function valueHash(): Sha256 {
+  const h = new Sha256();
+  h.update(VALUE_PREFIX);
+  return h;
+}
+
+/**
+ * Where an encoding is written (spec 3): a buffer, for the bytes themselves;
+ * a hash, for a value being digested; or an entry, for a container's child,
+ * which holds at most 32 bytes and past that hashes them, holding nothing
+ * more (spec 3.6), unless `explain` is recording. A hash and an entry keep a
+ * small buffer, so that a long encoding is not hashed a few bytes at a time.
+ */
 export class Writer {
-  private buf = new Uint8Array(256);
+  private buf: Uint8Array;
   private len = 0;
+  private hash: Sha256 | undefined;
+  private readonly entry: boolean;
+  /** An entry's whole encoding, kept only while `explain` is recording. */
+  private readonly full: Writer | undefined;
+
+  constructor(mode: "buffer" | "hash" | "entry" = "buffer") {
+    this.entry = mode === "entry";
+    this.full = this.entry && recording !== undefined ? new Writer() : undefined;
+    this.hash = mode === "hash" ? valueHash() : undefined;
+    this.buf = new Uint8Array(mode === "entry" ? INLINE_MAX : 256);
+  }
 
   private room(n: number): void {
-    if (this.len + n <= this.buf.length) return;
-    let size = this.buf.length * 2;
-    while (size < this.len + n) size *= 2;
-    const next = new Uint8Array(size);
-    next.set(this.buf.subarray(0, this.len));
-    this.buf = next;
+    if (this.hash === undefined) {
+      if (!this.entry || this.len + n <= INLINE_MAX) {
+        if (this.len + n <= this.buf.length) return;
+        let size = this.buf.length * 2;
+        while (size < this.len + n) size *= 2;
+        const next = new Uint8Array(size);
+        next.set(this.buf.subarray(0, this.len));
+        this.buf = next;
+        return;
+      }
+      // An entry longer than 32 bytes: from here on it is hashed.
+      this.hash = valueHash();
+      this.hash.update(this.buf.subarray(0, this.len));
+      this.len = 0;
+      if (this.buf.length < 256) this.buf = new Uint8Array(256);
+    }
+    if (this.len + n > this.buf.length) {
+      this.hash.update(this.buf.subarray(0, this.len));
+      this.len = 0;
+    }
   }
 
   byte(b: number): void {
+    this.full?.byte(b);
     this.room(1);
     this.buf[this.len++] = b;
   }
 
   bytes(b: Uint8Array): void {
+    this.full?.bytes(b);
     this.room(b.length);
+    if (this.hash !== undefined && b.length > this.buf.length) {
+      // Too long to keep: hashed where it is, not copied.
+      this.hash.update(b);
+      return;
+    }
     this.buf.set(b, this.len);
     this.len += b.length;
   }
 
   u64(n: number): void {
+    this.full?.u64(n);
     this.room(8);
     const hi = Math.floor(n / 0x100000000);
     const lo = n >>> 0;
@@ -185,8 +263,36 @@ export class Writer {
     this.len = i;
   }
 
+  /** The bytes a buffer holds. */
   done(): Uint8Array {
+    if (this.hash !== undefined || this.entry) throw new Error("unreachable: done() on a hash or an entry");
     return this.buf.slice(0, this.len);
+  }
+
+  /** The bytes a buffer holds, without copying them: a view valid until the writer next writes. */
+  view(): Uint8Array {
+    if (this.hash !== undefined || this.entry) throw new Error("unreachable: view() on a hash or an entry");
+    return this.buf.subarray(0, this.len);
+  }
+
+  /** The digest written into a hash: the 32 bytes of S(v) (spec 4.1). */
+  digestBytes(): Uint8Array {
+    if (this.hash === undefined || this.entry) throw new Error("unreachable: digestBytes() on a buffer or an entry");
+    this.hash.update(this.buf.subarray(0, this.len));
+    return this.hash.digest();
+  }
+
+  /** An entry's contribution C(x) (spec 3.6): its encoding, or its digest and the tag 0x22. */
+  contribution(): Uint8Array {
+    if (!this.entry) throw new Error("unreachable: contribution() on a buffer or a hash");
+    if (this.hash === undefined) return this.buf.slice(0, this.len);
+    this.hash.update(this.buf.subarray(0, this.len));
+    const d = this.hash.digest();
+    if (this.full !== undefined) recording?.set(hex(d), this.full.done());
+    const out = new Uint8Array(33);
+    out.set(d, 0);
+    out[32] = T_DIGEST;
+    return out;
   }
 
   /** An integer (spec 3.4). */
@@ -207,7 +313,7 @@ export class Writer {
     this.byte(T_LIST);
   }
 
-  /** A set of encoded members, in canonical order (spec 2.5, 3.6). */
+  /** A set of members given as contributions, in canonical order (spec 2.5, 3.6). */
   set(members: Uint8Array[]): void {
     members.sort(compareBytes);
     for (const m of members) this.bytes(m);
@@ -215,7 +321,7 @@ export class Writer {
     this.byte(T_SET);
   }
 
-  /** A map of encoded entries, in canonical order: by key, then value (spec 2.5, 3.7). */
+  /** A map of entries given as contributions, in canonical order: by key, then value (spec 2.5, 3.7). */
   map(entries: (readonly [Uint8Array, Uint8Array])[]): void {
     entries.sort((a, b) => compareBytes(a[0], b[0]) || compareBytes(a[1], b[1]));
     for (const [k, x] of entries) {
@@ -227,8 +333,24 @@ export class Writer {
   }
 }
 
+/** The contribution C(x) of what `write` writes: how a container writes its child (spec 3.6). */
+export function contributionOf(write: (w: Writer) => void): Uint8Array {
+  const w = new Writer("entry");
+  write(w);
+  return w.contribution();
+}
+
 /** The encoding of null. */
 export const NULL_ENCODING = new Uint8Array([T_NULL]);
+
+/**
+ * Whether a field whose value's contribution is `c` is left out: null when
+ * `none`, or empty when `empty`. Both encodings are short, so their
+ * contributions are the encodings themselves.
+ */
+export function omitted(c: Uint8Array, none: boolean, empty: boolean): boolean {
+  return (none && isNullEncoding(c)) || (empty && isEmptyEncoding(c));
+}
 
 /** Whether `e` encodes null. */
 export function isNullEncoding(e: Uint8Array): boolean {
@@ -260,6 +382,11 @@ export function encode(v: Value): Uint8Array {
   return w.done();
 }
 
+/** The contribution C(v) of a data-model value (spec 3.6). */
+export function contribution(v: Value): Uint8Array {
+  return contributionOf((w) => writeValue(v, w));
+}
+
 /** Appends the encoding of a data-model value. */
 export function writeValue(v: Value, w: Writer): void {
   if (v === null) {
@@ -285,12 +412,12 @@ export function writeValue(v: Value, w: Writer): void {
   } else if (v instanceof Uint8Array) {
     w.string(v);
   } else if (Array.isArray(v)) {
-    for (const item of v) writeValue(item, w);
+    for (const item of v) w.bytes(contribution(item));
     w.listEnd(v.length);
   } else if (v instanceof ValueSet) {
-    w.set(v.items.map(encode));
+    w.set(v.items.map(contribution));
   } else if (v instanceof ValueMap) {
-    w.map(v.entries.map(([k, x]) => [encode(k), encode(x)] as const));
+    w.map(v.entries.map(([k, x]) => [contribution(k), contribution(x)] as const));
   } else if (v instanceof Instant || v instanceof Duration) {
     writeInt(v.ns, w);
   } else {

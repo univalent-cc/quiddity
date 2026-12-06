@@ -59,45 +59,59 @@ function compress(state: Uint32Array, block: Uint8Array, offset: number): void {
   state[7] = (state[7]! + h) >>> 0;
 }
 
-/** The SHA-256 digest (32 bytes) of the concatenation of `parts`. */
-export function sha256(...parts: Uint8Array[]): Uint8Array {
-  const state = new Uint32Array([
+/** SHA-256 computed incrementally: bytes are added with `update`, and the digest read once with `digest`. */
+export class Sha256 {
+  readonly #state = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
   ]);
-  const buffer = new Uint8Array(64);
-  let filled = 0;
-  let total = 0;
-  for (const part of parts) {
-    total += part.length;
+  readonly #buffer = new Uint8Array(64);
+  #filled = 0;
+  #total = 0;
+
+  update(part: Uint8Array): void {
+    this.#total += part.length;
     let i = 0;
-    if (filled > 0) {
-      const n = Math.min(64 - filled, part.length);
-      buffer.set(part.subarray(0, n), filled);
-      filled += n;
+    if (this.#filled > 0) {
+      const n = Math.min(64 - this.#filled, part.length);
+      this.#buffer.set(part.subarray(0, n), this.#filled);
+      this.#filled += n;
       i = n;
-      if (filled < 64) continue;
-      compress(state, buffer, 0);
+      if (this.#filled < 64) return;
+      compress(this.#state, this.#buffer, 0);
+      this.#filled = 0;
+    }
+    for (; i + 64 <= part.length; i += 64) compress(this.#state, part, i);
+    this.#buffer.set(part.subarray(i), 0);
+    this.#filled = part.length - i;
+  }
+
+  /** The 32-byte digest of everything added. */
+  digest(): Uint8Array {
+    const buffer = this.#buffer;
+    let filled = this.#filled;
+    // Padding: 0x80, zeros, and the length in bits as a 64-bit integer.
+    buffer[filled++] = 0x80;
+    if (filled > 56) {
+      buffer.fill(0, filled);
+      compress(this.#state, buffer, 0);
       filled = 0;
     }
-    for (; i + 64 <= part.length; i += 64) compress(state, part, i);
-    buffer.set(part.subarray(i), 0);
-    filled = part.length - i;
+    buffer.fill(0, filled, 56);
+    const bits = this.#total * 8;
+    const view = new DataView(buffer.buffer);
+    view.setUint32(56, Math.floor(bits / 0x100000000));
+    view.setUint32(60, bits >>> 0);
+    compress(this.#state, buffer, 0);
+    const out = new Uint8Array(32);
+    const outView = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) outView.setUint32(i * 4, this.#state[i]!);
+    return out;
   }
-  // Padding: 0x80, zeros, and the length in bits as a 64-bit integer.
-  buffer[filled++] = 0x80;
-  if (filled > 56) {
-    buffer.fill(0, filled);
-    compress(state, buffer, 0);
-    filled = 0;
-  }
-  buffer.fill(0, filled, 56);
-  const bits = total * 8;
-  const view = new DataView(buffer.buffer);
-  view.setUint32(56, Math.floor(bits / 0x100000000));
-  view.setUint32(60, bits >>> 0);
-  compress(state, buffer, 0);
-  const out = new Uint8Array(32);
-  const outView = new DataView(out.buffer);
-  for (let i = 0; i < 8; i++) outView.setUint32(i * 4, state[i]!);
-  return out;
+}
+
+/** The SHA-256 digest (32 bytes) of the concatenation of `parts`. */
+export function sha256(...parts: Uint8Array[]): Uint8Array {
+  const h = new Sha256();
+  for (const part of parts) h.update(part);
+  return h.digest();
 }

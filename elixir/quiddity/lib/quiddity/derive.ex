@@ -331,6 +331,7 @@ defmodule Quiddity.Derive do
   # Shared with AshQuiddity, whose records are encoded alike; `what` names the
   # kind of value a flattened field may also be.
   def encode_fields(enc, module, fields, what) do
+    # Each entry is its key's and value's contributions (spec 3.6).
     entries = Enum.flat_map(fields, &field(&1, what))
     keys = Enum.map(entries, &elem(&1, 0))
 
@@ -342,10 +343,29 @@ defmodule Quiddity.Derive do
         raise %Quiddity.Error{
           path: "$",
           message:
-            "the key #{inspect(Value.decoded(dup))} appears twice while digesting " <>
+            "the key #{key_text(dup, fields)} appears twice while digesting " <>
               "#{inspect(module)}: a flattened field has a member with the same name as " <>
               "another field"
         }
+    end
+  end
+
+  # A repeated key, given as its contribution, as text for the message: the
+  # name of the field it is, if it is one; otherwise the key read back, or,
+  # if it is long, its digest.
+  defp key_text(dup, fields) do
+    case Enum.find(fields, fn {key, _, _} -> Value.contribution(Value.string(key)) == dup end) do
+      {key, _, _} ->
+        inspect(key)
+
+      nil ->
+        case dup do
+          <<digest::binary-32, 0x22>> ->
+            "with digest sha256:" <> Base.encode16(digest, case: :lower)
+
+          _ ->
+            inspect(Value.decoded(dup))
+        end
     end
   end
 
@@ -354,13 +374,13 @@ defmodule Quiddity.Derive do
 
     try do
       enc = Encoding.new("$", setting(opts, what)) |> encode.()
-      value = Encoding.encoding(enc)
+      value = enc.out
 
       cond do
         opts[:flatten] -> enc.entries
         opts[:omit_nil] && Value.null?(value) -> []
         opts[:omit_empty] && Value.empty?(value) -> []
-        true -> [{IO.iodata_to_binary(Value.string(key)), value}]
+        true -> [{Value.contribution(Value.string(key)), Value.contribution(value)}]
       end
     rescue
       e in Quiddity.Error -> reraise %{e | path: nest(path, e.path)}, __STACKTRACE__

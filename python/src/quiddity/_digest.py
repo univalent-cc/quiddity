@@ -42,10 +42,13 @@ class Digest:
         object.__setattr__(self, "_bytes", bytes(digest))
 
     @classmethod
-    def of_encoding(cls, encoding: bytes) -> Digest:
+    def of_encoding(cls, encoding: bytes | bytearray) -> Digest:
         """The structural digest S(v) of a value whose encoding is
-        ``encoding`` (spec 4.1)."""
-        return cls(hashlib.sha256(_VALUE + encoding).digest())
+        ``encoding`` (spec 4.1). The encoding is hashed where it is, not
+        copied after the prefix."""
+        h = hashlib.sha256(_VALUE)
+        h.update(encoding)
+        return cls(h.digest())
 
     @classmethod
     def parse(cls, text: str) -> Digest:

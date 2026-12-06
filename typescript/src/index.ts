@@ -23,7 +23,7 @@
 import { Digest } from "./digest.js";
 import { show } from "./explain.js";
 import { asIdentity } from "./identity.js";
-import { Writer } from "./model.js";
+import { Writer, recordingChildren } from "./model.js";
 import { staticIdentity, writeJs } from "./value.js";
 
 export { Digest } from "./digest.js";
@@ -90,9 +90,9 @@ export type IdentityLike = import("./identity.js").Identity<any, any> | import("
  */
 export function digest(value: unknown, identity?: IdentityLike): Digest {
   if (identity !== undefined) return asIdentity(identity).digest(value);
-  const w = new Writer();
+  const w = new Writer("hash");
   writeJs(value, w);
-  const d = Digest.ofEncoding(w.done());
+  const d = new Digest(w.digestBytes());
   const domain = typeof value === "object" && value !== null ? staticIdentity(value)?.instanceDomain : undefined;
   return domain !== undefined ? d.inDomain(domain) : d;
 }
@@ -117,38 +117,40 @@ export function encoding(value: unknown, identity?: IdentityLike): Uint8Array {
  * exactly what counted: fields left out are absent, renamed keys have their
  * new names, numbers are normalized and quantized values rounded, and the
  * entries of maps and members of sets are in their canonical order (spec
- * 2.5). Two values have the same digest when their explanations are the
- * same, and the text is the same in every language that has `explain`.
+ * 2.5). A value inside a list, set or map whose encoding is longer than 32
+ * bytes is hashed as its digest (spec 3.6), which is shown after it. Two
+ * values have the same digest when their explanations are the same, and the
+ * text is the same in every language that has `explain`.
  *
  * ```ts
  * import * as q from "quiddity";
  *
- * console.log(q.explain({ title: "Dune", pages: 412.0, tags: new Set(["sf", "classic"]) }));
- * // digest: sha256:144d7c5b17264d683a4101c9be8ea553f1ae65fbb5c3b629e6c8dd95ca71d89e
+ * console.log(q.explain({ title: "Dune", pages: 412.0, tags: new Set(["war", "sf"]) }));
+ * // digest: sha256:8f86c5140700dbe9bf2849942fd5840d64e0fcc45b7040994e908c564be9b32e
  * // map, 3 entries
  * //   "pages": integer 412
  * //   "tags": set, 2 members
- * //     string "classic"
  * //     string "sf"
+ * //     string "war"
  * //   "title": string "Dune"
  * ```
  */
 export function explain(value: unknown, identity?: IdentityLike): string {
-  let encoded: Uint8Array;
   let domain: string | undefined;
-  if (identity !== undefined) {
-    const id = asIdentity(identity);
-    encoded = id.encoding(value);
-    domain = id.domain;
-  } else {
+  const [encoded, children] = recordingChildren(() => {
+    if (identity !== undefined) {
+      const id = asIdentity(identity);
+      domain = id.domain;
+      return id.encoding(value);
+    }
     const w = new Writer();
     writeJs(value, w);
-    encoded = w.done();
     domain = typeof value === "object" && value !== null ? staticIdentity(value)?.instanceDomain : undefined;
-  }
+    return w.done();
+  });
   const d = Digest.ofEncoding(encoded);
   const lines = [`digest: ${domain !== undefined ? d.inDomain(domain) : d}`];
   if (domain !== undefined) lines.push(`domain: ${domain}`);
-  lines.push(show(encoded));
+  lines.push(show(encoded, children));
   return lines.join("\n");
 }

@@ -1,5 +1,8 @@
 //! The `Encoder`: writes values in the encoding of `QUIDDITY_SPEC.md`
-//! section 3, straight into a SHA-256 state.
+//! section 3, straight into a SHA-256 state. A container's children are each
+//! written into a sink of their own that keeps at most 32 bytes, and the
+//! container writes their contributions (spec 3.6): nothing larger than 33
+//! bytes of a value is held, at any depth.
 
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
@@ -21,6 +24,7 @@ pub(crate) mod tag {
     pub const INT: u8 = 0x10;
     pub const FLOAT: u8 = 0x11;
     pub const STRING: u8 = 0x20;
+    pub const DIGEST: u8 = 0x22;
     pub const LIST: u8 = 0x30;
     #[cfg(feature = "alloc")]
     pub const SET: u8 = 0x31;
@@ -29,6 +33,57 @@ pub(crate) mod tag {
 
 /// Prefix of the structural digest's hash input (spec 4.1).
 const VALUE_PREFIX: &[u8] = b"quiddity/1/value";
+
+/// A container writes a child whose encoding is at most this many bytes as
+/// it is, and a longer one as its digest (spec 3.6).
+pub(crate) const INLINE_MAX: usize = 32;
+
+/// A child's contribution `C(x)` (spec 3.6): its encoding, if that is at
+/// most 32 bytes, or else its digest and the tag `0x22`. Containers write
+/// their children as these, and sort them by these (spec 2.5).
+#[derive(Clone, Copy)]
+pub(crate) struct Contribution {
+    bytes: [u8; INLINE_MAX + 1],
+    len: u8,
+}
+
+impl Contribution {
+    pub(crate) fn as_bytes(&self) -> &[u8] {
+        &self.bytes[..usize::from(self.len)]
+    }
+}
+
+impl PartialEq for Contribution {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_bytes() == other.as_bytes()
+    }
+}
+
+impl Eq for Contribution {}
+
+impl PartialOrd for Contribution {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Contribution {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.as_bytes().cmp(other.as_bytes())
+    }
+}
+
+/// The contribution of the one value `f` writes, and `f`'s result.
+pub(crate) fn contribution_of<R>(f: impl FnOnce(&mut Encoder) -> R) -> (Contribution, R) {
+    let mut e = Encoder::entry();
+    let r = f(&mut e);
+    (e.into_contribution(), r)
+}
+
+/// The contribution of the string `name`, a field's key.
+pub(crate) fn key_contribution(name: &str) -> Contribution {
+    contribution_of(|e| e.str(name)).0
+}
 
 /// Writes a value's encoding.
 ///
@@ -41,11 +96,21 @@ pub struct Encoder {
 }
 
 enum Sink {
+    /// The value being digested.
     Hash(Sha256),
-    /// Used to encode set members and map entries, which are sorted by
-    /// their encodings before being written (spec 2.5).
-    #[cfg(feature = "alloc")]
+    /// A container's child, whose contribution is wanted.
+    Entry(Entry),
+    /// The bytes themselves, for an encoding that is returned.
+    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
     Buffer(Vec<u8>),
+}
+
+/// A child's encoding: its first 32 bytes, and past that its hash, into
+/// which the rest is written and of which nothing more is kept.
+struct Entry {
+    buf: [u8; INLINE_MAX],
+    len: usize,
+    hash: Option<Sha256>,
 }
 
 impl Encoder {
@@ -62,32 +127,100 @@ impl Encoder {
     pub(crate) fn finish(self) -> Digest {
         match self.sink {
             Sink::Hash(hash) => Digest::from_bytes(hash.finalize().into()),
-            #[cfg(feature = "alloc")]
-            Sink::Buffer(_) => unreachable!("finish called on a buffering encoder"),
+            _ => unreachable!("finish called on an encoder that does not hash"),
         }
     }
 
-    #[cfg(feature = "alloc")]
+    /// An encoder for a container's child, whose contribution is read with
+    /// [`into_contribution`](Self::into_contribution).
+    pub(crate) fn entry() -> Self {
+        Encoder {
+            sink: Sink::Entry(Entry {
+                buf: [0; INLINE_MAX],
+                len: 0,
+                hash: None,
+            }),
+        }
+    }
+
+    /// A new encoder of the same sort as this one: for a value that may be
+    /// written in more than one way until one is chosen, each written into
+    /// its own encoder, the chosen one then taking this one's place.
+    #[cfg(feature = "identity")]
+    pub(crate) fn fork(&self) -> Encoder {
+        match self.sink {
+            Sink::Hash(_) => Encoder::new(),
+            Sink::Entry(_) => Encoder::entry(),
+            Sink::Buffer(_) => Encoder::buffer(Vec::new()),
+        }
+    }
+
+    /// The contribution of what was written into an entry.
+    pub(crate) fn into_contribution(self) -> Contribution {
+        let Sink::Entry(entry) = self.sink else {
+            unreachable!("into_contribution called on an encoder that is not an entry")
+        };
+        let mut bytes = [0u8; INLINE_MAX + 1];
+        match entry.hash {
+            None => {
+                bytes[..entry.len].copy_from_slice(&entry.buf[..entry.len]);
+                Contribution {
+                    bytes,
+                    len: entry.len as u8,
+                }
+            }
+            Some(hash) => {
+                bytes[..INLINE_MAX].copy_from_slice(&hash.finalize());
+                bytes[INLINE_MAX] = tag::DIGEST;
+                Contribution {
+                    bytes,
+                    len: (INLINE_MAX + 1) as u8,
+                }
+            }
+        }
+    }
+
+    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
     pub(crate) fn buffer(buf: Vec<u8>) -> Self {
         Encoder {
             sink: Sink::Buffer(buf),
         }
     }
 
-    #[cfg(feature = "alloc")]
+    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
     pub(crate) fn into_buffer(self) -> Vec<u8> {
         match self.sink {
             Sink::Buffer(buf) => buf,
-            Sink::Hash(_) => unreachable!("into_buffer called on a hashing encoder"),
+            _ => unreachable!("into_buffer called on an encoder that does not buffer"),
         }
     }
 
     pub(crate) fn write(&mut self, bytes: &[u8]) {
         match &mut self.sink {
             Sink::Hash(hash) => hash.update(bytes),
-            #[cfg(feature = "alloc")]
+            Sink::Entry(entry) => match &mut entry.hash {
+                Some(hash) => hash.update(bytes),
+                None if entry.len + bytes.len() <= INLINE_MAX => {
+                    entry.buf[entry.len..entry.len + bytes.len()].copy_from_slice(bytes);
+                    entry.len += bytes.len();
+                }
+                None => {
+                    // Longer than 32 bytes: from here on it is hashed.
+                    let mut hash = Sha256::new();
+                    hash.update(VALUE_PREFIX);
+                    hash.update(&entry.buf[..entry.len]);
+                    hash.update(bytes);
+                    entry.hash = Some(hash);
+                }
+            },
+            #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
             Sink::Buffer(buf) => buf.extend_from_slice(bytes),
         }
+    }
+
+    /// Writes a child's contribution, as a container does.
+    pub(crate) fn write_contribution(&mut self, c: &Contribution) {
+        self.write(c.as_bytes());
     }
 
     pub(crate) fn write_len_tag(&mut self, len: usize, tag: u8) {
@@ -197,8 +330,7 @@ impl Encoder {
     pub fn set(&mut self) -> SetEncoder<'_> {
         SetEncoder {
             e: self,
-            buf: Vec::new(),
-            spans: Vec::new(),
+            members: Vec::new(),
         }
     }
 
@@ -214,8 +346,9 @@ impl Encoder {
 
     /// Writes a map whose keys are strings known in advance, such as a
     /// struct's field names, without buffering. Fields must be written in
-    /// canonical order, which for names without U+0000 is code-point order;
-    /// debug builds check it.
+    /// canonical order (spec 2.5): for names shorter than 24 bytes and
+    /// without U+0000, code-point order; a name of 24 bytes or more is
+    /// ordered by its digest. Debug builds check it.
     pub fn fields(&mut self) -> FieldsEncoder<'_> {
         FieldsEncoder {
             e: self,
@@ -295,11 +428,7 @@ impl Drop for BytesStream<'_> {
 
 /// The WTF-8 bytes (spec 2.3) of UTF-16 code units, which may be
 /// ill-formed, passed to `push` piece by piece.
-#[cfg(any(
-    all(windows, feature = "std"),
-    all(test, feature = "alloc"),
-    feature = "identity"
-))]
+#[cfg(any(all(windows, feature = "std"), all(test, feature = "alloc")))]
 pub(crate) fn wtf8(units: impl IntoIterator<Item = u16>, mut push: impl FnMut(&[u8])) {
     for unit in char::decode_utf16(units) {
         match unit {
@@ -337,7 +466,8 @@ impl ListEncoder<'_> {
 
     /// Appends the one value that `f` writes.
     pub fn item_with(&mut self, f: impl FnOnce(&mut Encoder)) {
-        f(self.e);
+        let (c, ()) = contribution_of(f);
+        self.e.write_contribution(&c);
         self.count += 1;
     }
 
@@ -356,10 +486,8 @@ impl Drop for ListEncoder<'_> {
 #[cfg(feature = "alloc")]
 pub struct SetEncoder<'e> {
     e: &'e mut Encoder,
-    /// The members' encodings, one after another.
-    buf: Vec<u8>,
-    /// Each member's range in `buf`.
-    spans: Vec<(usize, usize)>,
+    /// The members' contributions.
+    members: Vec<Contribution>,
 }
 
 #[cfg(feature = "alloc")]
@@ -376,9 +504,7 @@ impl SetEncoder<'_> {
 
     /// Adds the one value that `f` writes.
     pub fn member_with(&mut self, f: impl FnOnce(&mut Encoder)) {
-        let start = self.buf.len();
-        self.buf = encode_into(core::mem::take(&mut self.buf), f);
-        self.spans.push((start, self.buf.len()));
+        self.members.push(contribution_of(f).0);
     }
 
     /// Ends the set. Dropping the writer does the same.
@@ -388,13 +514,11 @@ impl SetEncoder<'_> {
 #[cfg(feature = "alloc")]
 impl Drop for SetEncoder<'_> {
     fn drop(&mut self) {
-        let buf = &self.buf;
-        self.spans
-            .sort_unstable_by(|a, b| buf[a.0..a.1].cmp(&buf[b.0..b.1]));
-        for &(start, end) in &self.spans {
-            self.e.write(&buf[start..end]);
+        self.members.sort_unstable();
+        for c in &self.members {
+            self.e.write_contribution(c);
         }
-        self.e.write_len_tag(self.spans.len(), tag::SET);
+        self.e.write_len_tag(self.members.len(), tag::SET);
     }
 }
 
@@ -448,53 +572,51 @@ impl Drop for MapEncoder<'_> {
     }
 }
 
-/// A map's entries, buffered for sorting. Keys and values can be added in
-/// separate steps, as serde supplies them.
+/// A map's entries, as contributions, held for sorting. Keys and values can
+/// be added in separate steps, as serde supplies them.
 #[cfg(feature = "alloc")]
 #[derive(Default)]
 pub(crate) struct Entries {
-    /// The entries' encodings, key then value, one after another.
-    buf: Vec<u8>,
-    /// Each entry's start, end of key, and end of value in `buf`.
-    spans: Vec<(usize, usize, usize)>,
-    /// The start and end of a key whose value has not been added yet.
-    pending: Option<(usize, usize)>,
+    entries: Vec<(Contribution, Contribution)>,
+    /// A key whose value has not been added yet.
+    pending: Option<Contribution>,
 }
 
 #[cfg(feature = "alloc")]
 impl Entries {
     /// Adds the key of a new entry: the one value `f` writes.
     pub(crate) fn key_with<R>(&mut self, f: impl FnOnce(&mut Encoder) -> R) -> R {
+        let (c, r) = contribution_of(f);
+        self.key(c);
+        r
+    }
+
+    /// Adds the key of a new entry, from its contribution.
+    pub(crate) fn key(&mut self, c: Contribution) {
         assert!(
             self.pending.is_none(),
             "quiddity: a map key was added without its value"
         );
-        let start = self.buf.len();
-        let (buf, r) = encode_into_with(core::mem::take(&mut self.buf), f);
-        self.buf = buf;
-        self.pending = Some((start, self.buf.len()));
-        r
+        self.pending = Some(c);
     }
 
     /// Adds the value of the entry whose key was just added.
     pub(crate) fn value_with<R>(&mut self, f: impl FnOnce(&mut Encoder) -> R) -> R {
-        let (start, mid) = self
+        let key = self
             .pending
             .take()
             .expect("quiddity: a map value was added without a key");
-        let (buf, r) = encode_into_with(core::mem::take(&mut self.buf), f);
-        self.buf = buf;
-        self.spans.push((start, mid, self.buf.len()));
+        let (c, r) = contribution_of(f);
+        self.entries.push((key, c));
         r
     }
 
     /// Writes the map as [`Entries::write_sorted`] does, calling
-    /// `duplicate` with the encoding of a key written twice, if any.
-    pub(crate) fn write_sorted_unique(self, e: &mut Encoder, duplicate: impl FnOnce(&[u8])) {
-        let mut keys: Vec<&[u8]> = self.spans.iter().map(|s| &self.buf[s.0..s.1]).collect();
-        keys.sort_unstable();
-        if let Some(w) = keys.windows(2).find(|w| w[0] == w[1]) {
-            duplicate(w[0]);
+    /// `duplicate` with the contribution of a key written twice, if any.
+    pub(crate) fn write_sorted_unique(mut self, e: &mut Encoder, duplicate: impl FnOnce(&[u8])) {
+        self.entries.sort_unstable();
+        if let Some(w) = self.entries.windows(2).find(|w| w[0].0 == w[1].0) {
+            duplicate(w[0].0.as_bytes());
         }
         self.write_sorted(e);
     }
@@ -502,29 +624,13 @@ impl Entries {
     /// Writes the map: its entries in canonical order (spec 2.5), then the
     /// count and tag.
     pub(crate) fn write_sorted(mut self, e: &mut Encoder) {
-        let buf = &self.buf;
-        self.spans.sort_unstable_by(|a, b| {
-            (&buf[a.0..a.1], &buf[a.1..a.2]).cmp(&(&buf[b.0..b.1], &buf[b.1..b.2]))
-        });
-        for &(start, _, end) in &self.spans {
-            e.write(&buf[start..end]);
+        self.entries.sort_unstable();
+        for (k, v) in &self.entries {
+            e.write_contribution(k);
+            e.write_contribution(v);
         }
-        e.write_len_tag(self.spans.len(), tag::MAP);
+        e.write_len_tag(self.entries.len(), tag::MAP);
     }
-}
-
-/// Appends what `f` writes to `buf`.
-#[cfg(feature = "alloc")]
-fn encode_into(buf: Vec<u8>, f: impl FnOnce(&mut Encoder)) -> Vec<u8> {
-    encode_into_with(buf, f).0
-}
-
-/// Appends what `f` writes to `buf`, and returns `f`'s result too.
-#[cfg(feature = "alloc")]
-fn encode_into_with<R>(buf: Vec<u8>, f: impl FnOnce(&mut Encoder) -> R) -> (Vec<u8>, R) {
-    let mut e = Encoder::buffer(buf);
-    let r = f(&mut e);
-    (e.into_buffer(), r)
 }
 
 /// Writes the fields of a map with string keys known in advance. Created by
@@ -553,19 +659,21 @@ impl FieldsEncoder<'_> {
 
     /// Adds the field `name`, whose value is the one value `f` writes.
     pub fn field_with(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
+        let key = key_contribution(name);
         #[cfg(debug_assertions)]
         {
             if let Some(last) = self.last {
                 assert!(
-                    cmp_key_encodings(last, name) == Ordering::Less,
+                    cmp_key_contributions(last, name) == Ordering::Less,
                     "quiddity: field {name:?} written after {last:?}; \
                      fields must be written in canonical order, without repeats",
                 );
             }
             self.last = Some(name);
         }
-        self.e.str(name);
-        f(self.e);
+        let (value, ()) = contribution_of(f);
+        self.e.write_contribution(&key);
+        self.e.write_contribution(&value);
         self.count += 1;
     }
 
@@ -579,18 +687,23 @@ impl Drop for FieldsEncoder<'_> {
     }
 }
 
-/// Compares the encodings of two strings (spec 2.5), without building them.
-pub(crate) fn cmp_key_encodings(a: &str, b: &str) -> Ordering {
-    fn encoding(s: &str) -> impl Iterator<Item = u8> + '_ {
-        let len = (s.len() as u64).to_be_bytes();
-        s.bytes().chain(len).chain([tag::STRING])
-    }
-    encoding(a).cmp(encoding(b))
+/// Compares two keys as a map orders them: by their contributions (spec 2.5).
+#[cfg(any(debug_assertions, test))]
+pub(crate) fn cmp_key_contributions(a: &str, b: &str) -> Ordering {
+    key_contribution(a).cmp(&key_contribution(b))
+}
+
+/// Appends what `f` writes to `buf`.
+#[cfg(all(test, feature = "alloc"))]
+fn encode_into(buf: Vec<u8>, f: impl FnOnce(&mut Encoder)) -> Vec<u8> {
+    let mut e = Encoder::buffer(buf);
+    f(&mut e);
+    e.into_buffer()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Encoder, cmp_key_encodings};
+    use super::{Encoder, cmp_key_contributions};
     use core::cmp::Ordering::*;
     #[cfg(feature = "alloc")]
     use std::vec::Vec;
@@ -667,10 +780,10 @@ mod tests {
 
     #[test]
     fn key_order() {
-        assert_eq!(cmp_key_encodings("end", "start"), Less);
-        assert_eq!(cmp_key_encodings("a", "ab"), Less);
-        assert_eq!(cmp_key_encodings("aa", "b"), Less);
-        assert_eq!(cmp_key_encodings("a\0", "a"), Less);
-        assert_eq!(cmp_key_encodings("a", "a"), Equal);
+        assert_eq!(cmp_key_contributions("end", "start"), Less);
+        assert_eq!(cmp_key_contributions("a", "ab"), Less);
+        assert_eq!(cmp_key_contributions("aa", "b"), Less);
+        assert_eq!(cmp_key_contributions("a\0", "a"), Less);
+        assert_eq!(cmp_key_contributions("a", "a"), Equal);
     }
 }

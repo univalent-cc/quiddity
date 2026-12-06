@@ -1,29 +1,35 @@
 """Python values written in the encoding of the data model (spec 2 and 3), as
 ``history/PYTHON.md`` PY3 maps them.
 
-A value is written as it is walked, with no data-model value built first.
-Only the entries of a map and the members of a set are held, as their
-encodings, until they are sorted (spec 2.5). ``view`` gives an identity the
-source type and contents of a Python value (spec 5.2), also without building
-one."""
+A value is written as it is walked, with no data-model value built first,
+into a sink: a hash, a container's child, or a buffer. A container writes
+each child as its contribution (spec 3.6): its encoding if that is at most
+32 bytes, otherwise its digest. Only a set's or a map's contributions are
+held, until they are sorted (spec 2.5), so nothing of the value is copied.
+``view`` gives an identity the source type and contents of a Python value
+(spec 5.2), also without building one."""
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import datetime as dt
+import hashlib
 import math
 import os
 import struct
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from decimal import Decimal
 from enum import Enum
 from pathlib import PurePath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, Self
 
 from . import _declared
-from ._digest import Digest
+from ._digest import _VALUE, Digest
 from ._errors import QuiddityError
 from ._model import (
+    T_DIGEST,
     T_FALSE,
     T_FLOAT,
     T_INT,
@@ -54,7 +60,7 @@ NULL: bytes = bytes([T_NULL])
 _EMPTY_TAGS = frozenset((T_STR, T_LIST, T_SET, T_MAP))
 
 
-def is_empty_encoding(e: bytes) -> bool:
+def is_empty_encoding(e: bytes | bytearray) -> bool:
     """Whether ``e`` encodes an empty string, list, set or map: a zero length
     or count, then its tag."""
     return len(e) == 9 and e[8] in _EMPTY_TAGS and not any(e[:8])
@@ -114,15 +120,129 @@ class Applied:
 
 class Entry:
     """A member of an object or an entry of a map: its key and value, the
-    value's encoding if it is known already, and the value's path."""
+    value's encoding if it is known already, the value's path, and whether
+    it is left out when it is null (``omit_none``) or empty (``omit_empty``)."""
 
-    __slots__ = ("encoding", "key", "path", "value")
+    __slots__ = ("encoding", "key", "omit_empty", "omit_none", "path", "value")
 
-    def __init__(self, key: Any, value: Any, path: str, encoding: bytes | None = None) -> None:
+    def __init__(
+        self,
+        key: Any,
+        value: Any,
+        path: str,
+        encoding: bytes | None = None,
+        omit_none: bool = False,
+        omit_empty: bool = False,
+    ) -> None:
         self.key = key
         self.value = value
         self.path = path
         self.encoding = encoding
+        self.omit_none = omit_none
+        self.omit_empty = omit_empty
+
+
+# --- Sinks --------------------------------------------------------------------------
+
+#: A container writes a child whose encoding is at most this many bytes as
+#: it is, and a longer one as its digest (spec 3.6).
+INLINE_MAX = 32
+
+
+class Sink(Protocol):
+    """Where an encoding is written: what a ``bytearray`` offers for it."""
+
+    def __iadd__(self, b: bytes | bytearray, /) -> Self: ...
+
+    def append(self, byte: int, /) -> None: ...
+
+
+class HashSink:
+    """The encoding of a value being digested, written into its hash."""
+
+    __slots__ = ("hash",)
+
+    def __init__(self) -> None:
+        self.hash = hashlib.sha256(_VALUE)
+
+    def __iadd__(self, b: bytes | bytearray, /) -> Self:
+        self.hash.update(b)
+        return self
+
+    def append(self, byte: int, /) -> None:
+        self.hash.update(bytes((byte,)))
+
+    def digest(self) -> Digest:
+        return Digest(self.hash.digest())
+
+
+# While ``explain`` encodes a value: the full encoding of each child written
+# as its digest, by that digest, so that it can show what the digest stands
+# for. None when digesting, which holds nothing of the kind.
+_RECORDING: contextvars.ContextVar[dict[bytes, bytes] | None] = contextvars.ContextVar(
+    "quiddity_recording", default=None
+)
+
+
+@contextlib.contextmanager
+def recording() -> Iterator[dict[bytes, bytes]]:
+    """Records, while it is open, the full encoding of each child written as
+    its digest (spec 3.6), by that digest: for ``explain``."""
+    children: dict[bytes, bytes] = {}
+    token = _RECORDING.set(children)
+    try:
+        yield children
+    finally:
+        _RECORDING.reset(token)
+
+
+class EntrySink:
+    """The encoding of a container's child: at most 32 bytes are held, and
+    past that the bytes go into the child's own hash, and nothing more is
+    held (unless ``explain`` is recording)."""
+
+    __slots__ = ("buf", "full", "hash")
+
+    def __init__(self) -> None:
+        self.buf = bytearray()
+        self.hash: hashlib._Hash | None = None
+        self.full = bytearray() if _RECORDING.get() is not None else None
+
+    def __iadd__(self, b: bytes | bytearray, /) -> Self:
+        if self.full is not None:
+            self.full += b
+        if self.hash is not None:
+            self.hash.update(b)
+        elif len(self.buf) + len(b) <= INLINE_MAX:
+            self.buf += b
+        else:
+            self.hash = hashlib.sha256(_VALUE)
+            self.hash.update(self.buf)
+            self.hash.update(b)
+        return self
+
+    def append(self, byte: int, /) -> None:
+        self += bytes((byte,))
+
+    def contribution(self) -> bytes:
+        """C(x) (spec 3.6): the encoding, or the digest and the tag 0x22."""
+        if self.hash is None:
+            return bytes(self.buf)
+        d = self.hash.digest()
+        children = _RECORDING.get()
+        if self.full is not None and children is not None:
+            children[d] = bytes(self.full)
+        return d + bytes((T_DIGEST,))
+
+
+class Contributed:
+    """A value already written as its contribution, as a JSON object is when
+    the parser hands it over."""
+
+    __slots__ = ("contribution",)
+
+    def __init__(self, contribution: bytes) -> None:
+        self.contribution = contribution
 
 
 # --- Writing ------------------------------------------------------------------------
@@ -135,7 +255,23 @@ def encode(x: Any, path: str = "$") -> bytes:
     return bytes(out)
 
 
-def write(x: Any, out: bytearray, path: str = "$") -> None:
+def contribution(x: Any, path: str = "$") -> bytes:
+    """C(x): how a container writes its child ``x`` (spec 3.6)."""
+    if type(x) is Contributed:
+        return x.contribution
+    out = EntrySink()
+    write(x, out, path)
+    return out.contribution()
+
+
+def contribution_of_encoding(e: bytes | bytearray) -> bytes:
+    """C(x) of a value whose encoding is ``e``."""
+    out = EntrySink()
+    out += e
+    return out.contribution()
+
+
+def write(x: Any, out: Sink, path: str = "$") -> None:
     """Appends the encoding of ``x`` to ``out``, raising ``QuiddityError`` if
     it has no data-model value. Declared classes are read under their primary
     identity."""
@@ -160,14 +296,14 @@ def write(x: Any, out: bytearray, path: str = "$") -> None:
         _other(x, out, path)
 
 
-def write_int(n: int, out: bytearray) -> None:
+def write_int(n: int, out: Sink) -> None:
     b = int_bytes(n)
     out += b
     out += len(b).to_bytes(8, "big")
     out.append(T_INT)
 
 
-def write_number(x: float, out: bytearray) -> None:
+def write_number(x: float, out: Sink) -> None:
     """A float, normalized (spec 2.2): one with an integer value is that integer."""
     y = normalize(x)
     if type(y) is int:
@@ -177,13 +313,13 @@ def write_number(x: float, out: bytearray) -> None:
     out.append(T_FLOAT)
 
 
-def write_string(b: bytes, out: bytearray) -> None:
+def write_string(b: bytes, out: Sink) -> None:
     out += b
     out += len(b).to_bytes(8, "big")
     out.append(T_STR)
 
 
-def write_scalar(v: Any, out: bytearray) -> None:
+def write_scalar(v: Any, out: Sink) -> None:
     """Appends the encoding of a data-model value that is not a list, set or
     map: None, a bool, int, float, str, bytes, ``Instant`` or ``Duration``."""
     t = type(v)
@@ -193,54 +329,65 @@ def write_scalar(v: Any, out: bytearray) -> None:
         write(v, out)
 
 
-def write_map(encodings: list[tuple[bytes, bytes]], out: bytearray) -> None:
-    """Appends a map of encoded entries, in canonical order (spec 2.5): by the
-    key's encoding, then the value's."""
-    encodings.sort()
-    for ek, ev in encodings:
-        out += ek
-        out += ev
-    out += len(encodings).to_bytes(8, "big")
+def omitted(c: bytes, none: bool, empty: bool) -> bool:
+    """Whether a field whose value's contribution is ``c`` is left out: null
+    when ``none``, or empty when ``empty``. Both encodings are short, so
+    their contributions are the encodings themselves."""
+    return (none and c == NULL) or (empty and is_empty_encoding(c))
+
+
+def write_map(entries: list[tuple[bytes, bytes]], out: Sink) -> None:
+    """Appends a map of entries given as contributions, in canonical order
+    (spec 2.5): by the key's contribution, then the value's."""
+    entries.sort()
+    for ck, cv in entries:
+        out += ck
+        out += cv
+    out += len(entries).to_bytes(8, "big")
     out.append(T_MAP)
 
 
-def write_set(encodings: list[bytes], out: bytearray) -> None:
-    """Appends a set of encoded members, in canonical order (spec 2.5)."""
-    encodings.sort()
-    for e in encodings:
-        out += e
-    out += len(encodings).to_bytes(8, "big")
+def write_set(members: list[bytes], out: Sink) -> None:
+    """Appends a set of members given as contributions, in canonical order
+    (spec 2.5)."""
+    members.sort()
+    for c in members:
+        out += c
+    out += len(members).to_bytes(8, "big")
     out.append(T_SET)
 
 
-def write_list_end(count: int, out: bytearray) -> None:
+def write_list_end(count: int, out: Sink) -> None:
     out += count.to_bytes(8, "big")
     out.append(T_LIST)
 
 
-def write_entries(entries: Iterable[Entry], out: bytearray) -> None:
+def write_entries(entries: Iterable[Entry], out: Sink) -> None:
     """Appends a map of entries. Keys that are the same data-model value are
     kept as entries with equal keys (spec 2.1)."""
-    write_map(
-        [
-            (encode(e.key), e.encoding if e.encoding is not None else encode(e.value, e.path))
-            for e in entries
-        ],
-        out,
-    )
+    table = []
+    for e in entries:
+        cv = (
+            contribution_of_encoding(e.encoding)
+            if e.encoding is not None
+            else contribution(e.value, e.path)
+        )
+        if not omitted(cv, e.omit_none, e.omit_empty):
+            table.append((contribution(e.key), cv))
+    write_map(table, out)
 
 
-def _list(items: Sequence[Any], out: bytearray, path: str) -> None:
+def _list(items: Sequence[Any], out: Sink, path: str) -> None:
     for i, item in enumerate(items):
-        write(item, out, f"{path}[{i}]")
+        out += contribution(item, f"{path}[{i}]")
     write_list_end(len(items), out)
 
 
-def _set(items: Iterable[Any], out: bytearray, path: str) -> None:
-    write_set([encode(item, f"{path}[]") for item in items], out)
+def _set(items: Iterable[Any], out: Sink, path: str) -> None:
+    write_set([contribution(item, f"{path}[]") for item in items], out)
 
 
-def _map(entries: Iterable[Entry], out: bytearray) -> None:
+def _map(entries: Iterable[Entry], out: Sink) -> None:
     write_entries(entries, out)
 
 
@@ -281,7 +428,7 @@ def key_text(key: Any) -> str | None:
     return v if t == "string" and type(v) is str else None
 
 
-def _other(x: Any, out: bytearray, path: str) -> None:
+def _other(x: Any, out: Sink, path: str) -> None:
     t = type(x)
     if t is Encoded:
         out += x.encoding
@@ -340,7 +487,7 @@ def _other(x: Any, out: bytearray, path: str) -> None:
         raise QuiddityError(f"a {t.__qualname__} has no data-model value", path)
 
 
-def write_declared(d: Any, out: bytearray, path: str) -> None:
+def write_declared(d: Any, out: Sink, path: str) -> None:
     """Appends a declared value as ``_declared.declared`` gives it: a value
     digested in its place, or its entries."""
     if type(d) is _declared.Replaced:

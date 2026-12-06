@@ -8,11 +8,9 @@ defmodule Quiddity.Encoding do
 
   alias Quiddity.{Encoder, Quantize, Value}
 
-  @value_prefix "quiddity/1/value"
-
-  # The digest of an encoding (spec 4.1).
-  def digest(encoding),
-    do: %Quiddity.Digest{bytes: :crypto.hash(:sha256, [@value_prefix, encoding])}
+  # The digest of an encoding (spec 4.1), or of a long list given as its
+  # contribution (Value.list_close/2).
+  def digest(encoding), do: %Quiddity.Digest{bytes: Value.digest_bytes(encoding)}
 
   # An encoder for one value, at `path`. A derived struct's field is encoded
   # under its setting: {:quantize, step}, {:decimals, d}, :set (a list is a
@@ -22,14 +20,36 @@ defmodule Quiddity.Encoding do
   # library's types, derived structs and Ash records. A value with a custom
   # Quiddity.Digester under a setting is an error, since quiddity cannot
   # know what it encodes.
-  def new(path \\ "$", setting \\ nil), do: %Encoder{path: path, setting: setting}
+  #
+  # A list is written as its items come, so that nothing of them is held
+  # (Value.list_new/0), and a long one is then given as its contribution
+  # (spec 3.6), which is what a container or a digest takes of it. Only
+  # new/0 makes an encoder whose value is wanted whole, for its bytes: a
+  # list it encodes itself is kept whole; its children are not.
+  def new, do: %Encoder{whole: true}
+  def new(path, setting \\ nil), do: %Encoder{path: path, setting: setting}
 
   # The encoding an encoder holds.
   def encoding(%Encoder{} = enc), do: IO.iodata_to_binary(enc.out)
 
-  # The encoding of an Elixir term.
+  # The encoding of an Elixir term, as one binary.
   def encode(term, identity \\ :primary, path \\ "$"),
-    do: new(path) |> encode_term(term, identity) |> encoding()
+    do: term |> iodata(identity, path, true) |> IO.iodata_to_binary()
+
+  # The encoding of an Elixir term as iodata, whole if `whole`; otherwise,
+  # for a long list, its contribution: for what hashes it or writes it into
+  # a container.
+  def iodata(term, identity \\ :primary, path \\ "$", whole \\ false),
+    do: %{new(path) | whole: whole} |> encode_term(term, identity) |> Map.fetch!(:out)
+
+  # Whether a list under `enc` is written as its items come: unless it is
+  # wanted whole, or read as a set, which needs its members to sort them, or
+  # refused under a setting.
+  def streams?(%Encoder{whole: false, setting: nil}), do: true
+  def streams?(_enc), do: false
+
+  # A list written as it came: its encoding or its contribution (Value.list_close/2).
+  def put_streamed_list(enc, encoding), do: place(enc, encoding, :list)
 
   # Adds an encoding quiddity made itself.
   def put_encoded(enc, encoding), do: put(enc, encoding, :value)
@@ -60,17 +80,17 @@ defmodule Quiddity.Encoding do
     end
   end
 
-  # A list of encoded items, or a set of them under encode_as: :set.
+  # A list of its items' contributions, or a set of them under encode_as: :set.
   def put_list(%Encoder{setting: :set} = enc, items),
     do: place(%{enc | setting: nil}, Value.set(items), :set)
 
   def put_list(%Encoder{setting: nil} = enc, items),
-    do: place(enc, [items, Value.list_end(length(items))], :list)
+    do: place(enc, Value.list(items), :list)
 
   def put_list(enc, _items), do: refuse(enc, "a list")
 
-  # A map of encoded {key, value} entries, or its entries kept for the
-  # containing struct under flatten.
+  # A map of its entries' {key, value} contributions, or its entries kept for
+  # the containing struct under flatten.
   def put_map(%Encoder{setting: {:flatten, _}} = enc, entries), do: put_entries(enc, entries)
   def put_map(%Encoder{setting: nil} = enc, entries), do: place(enc, Value.map(entries), :map)
   def put_map(enc, _entries), do: refuse(enc, "a map")
@@ -178,8 +198,11 @@ defmodule Quiddity.Encoding do
   def encode_term(enc, a, _identity) when is_atom(a),
     do: put(enc, Value.string(Atom.to_string(a)), :string)
 
-  def encode_term(enc, list, _identity) when is_list(list),
-    do: put_list(enc, list_items(list, enc.path, 0, []))
+  def encode_term(enc, list, _identity) when is_list(list) do
+    if streams?(enc),
+      do: put_streamed_list(enc, stream_items(list, enc.path, 0, Value.list_new())),
+      else: put_list(enc, list_items(list, enc.path, 0, []))
+  end
 
   # Its decimal text, as Elixir's JSON writes it (history/ELIXIR.md, P5).
   # Quiddity does not depend on the decimal package, so it cannot implement
@@ -206,7 +229,7 @@ defmodule Quiddity.Encoding do
       # The implementation encodes at "$"; its errors' paths are put under ours.
       result =
         try do
-          Quiddity.Digester.encode(struct, identity, new("$", enc.setting))
+          Quiddity.Digester.encode(struct, identity, %{new("$", enc.setting) | whole: enc.whole})
         rescue
           e in Quiddity.Error -> reraise %{e | path: nest(enc.path, e.path)}, __STACKTRACE__
         end
@@ -247,7 +270,7 @@ defmodule Quiddity.Encoding do
       Enum.map(map, fn {k, v} ->
         key = encode_term(new(enc.path), k, :primary)
         value = encode_term(new(key_path(enc.path, k)), v, :primary)
-        {key.out, value.out}
+        {Value.contribution(key.out), Value.contribution(value.out)}
       end)
 
     put_map(enc, entries)
@@ -266,11 +289,18 @@ defmodule Quiddity.Encoding do
     raise %Quiddity.Error{path: enc.path, message: "#{inspect(other)} has no data-model value"}
   end
 
+  defp stream_items([], _path, i, state), do: Value.list_close(state, i)
+
+  defp stream_items([x | rest], path, i, state) do
+    item = encode_term(new("#{path}[#{i}]"), x, :primary)
+    stream_items(rest, path, i + 1, Value.list_push(state, Value.contribution(item.out)))
+  end
+
   defp list_items([], _path, _i, acc), do: Enum.reverse(acc)
 
   defp list_items([x | rest], path, i, acc) do
     item = encode_term(new("#{path}[#{i}]"), x, :primary)
-    list_items(rest, path, i + 1, [item.out | acc])
+    list_items(rest, path, i + 1, [Value.contribution(item.out) | acc])
   end
 
   defp list_items(_improper, path, _i, _acc),

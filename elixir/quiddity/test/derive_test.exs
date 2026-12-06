@@ -112,6 +112,15 @@ defmodule Quiddity.DeriveTest do
     assert message =~ ~s(the key "number" appears twice)
   end
 
+  test "a key that appears twice because of a flattened map is an error" do
+    for page <- [%{"number" => 2}, %{number: 2}] do
+      assert {:error, %Quiddity.Error{message: message}} =
+               Quiddity.digest(%Clash{number: 1, page: page})
+
+      assert message =~ ~s(the key "number" appears twice)
+    end
+  end
+
   defmodule Camel do
     @derive {Quiddity.Digester, rename_all: :camel_case}
     defstruct [:first_name, :last_name]

@@ -597,7 +597,7 @@ fn map_entries<'f>(
         };
         entries.push((name, f));
     }
-    entries.sort_by(|a, b| cmp_key_encodings(&a.0, &b.0));
+    entries.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
     if let Some(w) = entries.windows(2).find(|w| w[0].0 == w[1].0) {
         return Err(syn::Error::new_spanned(
             &w[1].1.ty,
@@ -757,7 +757,7 @@ fn map_writes(
         let lit = LitStr::new(&tag, Span::call_site());
         writes.push((tag, quote!(__m.field_with(#lit, |__e| { #value });)));
     }
-    writes.sort_by(|a, b| cmp_key_encodings(&a.0, &b.0));
+    writes.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
     let writes: TokenStream = writes.into_iter().map(|(_, w)| w).collect();
     let mut flattened = TokenStream::new();
     for f in fields.iter().filter(|f| f.participates(key)) {
@@ -785,14 +785,27 @@ fn unraw(ident: &Ident) -> String {
     s.strip_prefix("r#").map(str::to_owned).unwrap_or(s)
 }
 
-/// The canonical order of string keys (spec 2.5): by their encodings.
-fn cmp_key_encodings(a: &str, b: &str) -> std::cmp::Ordering {
-    fn encoding(s: &str) -> impl Iterator<Item = u8> + '_ {
-        s.bytes()
-            .chain((s.len() as u64).to_be_bytes())
-            .chain([0x20])
+/// The canonical order of string keys (spec 2.5): by their contributions
+/// (spec 3.6). A key whose encoding is at most 32 bytes (a name shorter
+/// than 24 bytes) contributes that encoding, and a longer one its digest.
+fn cmp_key_contributions(a: &str, b: &str) -> std::cmp::Ordering {
+    fn contribution(s: &str) -> Vec<u8> {
+        use sha2::Digest as _;
+        let mut e = s.as_bytes().to_vec();
+        e.extend_from_slice(&(s.len() as u64).to_be_bytes());
+        e.push(0x20);
+        if e.len() <= 32 {
+            return e;
+        }
+        let mut c = sha2::Sha256::new()
+            .chain_update(b"quiddity/1/value")
+            .chain_update(&e)
+            .finalize()
+            .to_vec();
+        c.push(0x22);
+        c
     }
-    encoding(a).cmp(encoding(b))
+    contribution(a).cmp(&contribution(b))
 }
 
 /// How an enum's variants are tagged (spec 6.4).
@@ -1038,7 +1051,7 @@ fn write_enum(
                         quote!(__m.field_with(#content, |__e| { #data });),
                     ),
                 ];
-                entries.sort_by(|a, b| cmp_key_encodings(&a.0, &b.0));
+                entries.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
                 let writes = entries.into_iter().map(|(_, w)| w);
                 quote! {
                     let mut __m = __e.fields();

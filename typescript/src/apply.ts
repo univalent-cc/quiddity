@@ -18,7 +18,7 @@ import { QuiddityError } from "./errors.js";
 import { jsonNumber } from "./json.js";
 import { type Checker, type Kind, type SourceType, UNITS } from "./load.js";
 import {
-  Duration, Instant, type Value, ValueMap, ValueSet, Writer, encode, isEmptyEncoding, isNullEncoding, normalize,
+  Duration, Instant, type Value, ValueMap, ValueSet, Writer, contribution, contributionOf, normalize, omitted,
   writeValue, wtf8,
 } from "./model.js";
 import {
@@ -176,11 +176,9 @@ export class Applier {
     else this.#container(r, s, w, path);
   }
 
-  /** The encoding of source value `s` read with kind `k`. */
-  encode(k: Kind, s: unknown, path: string): Uint8Array {
-    const w = new Writer();
-    this.write(k, s, w, path);
-    return w.done();
+  /** The contribution C(x) of source value `s` read with kind `k`: how a container writes it (spec 3.6). */
+  contribution(k: Kind, s: unknown, path: string): Uint8Array {
+    return contributionOf((w) => this.write(k, s, w, path));
   }
 
   /** The data-model value of `s` read with `k`, a kind whose values are not lists, sets or maps, as a quantized field's is. */
@@ -256,10 +254,10 @@ export class Applier {
         const items = t === "set" ? setItems(s) : (s as unknown[]);
         const at = (i: number) => (t === "set" ? `${path}[]` : `${path}[${i}]`);
         if (name === "list") {
-          items.forEach((x, i) => this.write(opts as Kind, x, w, at(i)));
+          items.forEach((x, i) => w.bytes(this.contribution(opts as Kind, x, at(i))));
           w.listEnd(items.length);
         } else {
-          w.set(items.map((x, i) => this.encode(opts as Kind, x, at(i))));
+          w.set(items.map((x, i) => this.contribution(opts as Kind, x, at(i))));
         }
         return;
       }
@@ -267,7 +265,7 @@ export class Applier {
         const kinds = opts as Kind[];
         const items = s as unknown[];
         if (items.length !== kinds.length) throw new QuiddityError(`expected ${kinds.length} items, found ${items.length}`, path);
-        kinds.forEach((kk, i) => this.write(kk, items[i], w, `${path}[${i}]`));
+        kinds.forEach((kk, i) => w.bytes(this.contribution(kk, items[i], `${path}[${i}]`)));
         w.listEnd(kinds.length);
         return;
       }
@@ -276,7 +274,7 @@ export class Applier {
         w.map(
           members(s).entries().map(([key, x]) => {
             const kp = keyPath(path, key);
-            return [this.encode(m.key, key, kp), this.encode(m.value, x, kp)] as const;
+            return [this.contribution(m.key, key, kp), this.contribution(m.value, x, kp)] as const;
           }),
         );
         return;
@@ -285,10 +283,11 @@ export class Applier {
         const o = opts as ObjectKind;
         const fields = this.object(o, members(s), path);
         if (o.order !== undefined) {
+          // A field of a list is never omitted (spec 5.9); a missing one is null.
           for (const n of o.order) w.bytes(fields.byName.get(n)!);
           w.listEnd(o.order.length);
         } else {
-          w.map(fields.entries.map(([key, e]) => [encode(key), e] as const));
+          w.map(fields.entries.map(([key, c]) => [contribution(key), c] as const));
         }
         return;
       }
@@ -403,8 +402,9 @@ export class Applier {
 
   /**
    * An object kind applied to a source object, `skip` a member to leave out
-   * (an internal tag): each field's encoded value, by name, and each entry
-   * of the map it makes, by key.
+   * (an internal tag): each field's value's contribution (spec 3.6), by
+   * name, and each entry of the map it makes, by key, for the values not
+   * omitted (a field with `omit` is when its value is null or empty).
    */
   object(o: ObjectKind, s: Members, path: string, skip?: string): { byName: Map<string, Uint8Array>; entries: [string, Uint8Array][] } {
     const byName = new Map<string, Uint8Array>();
@@ -418,14 +418,14 @@ export class Applier {
         throw new QuiddityError(`the member ${JSON.stringify(fname)} is given more than once, and a list has one position for it`, fpath);
       }
       for (const member of given.length === 0 ? [undefined] : given) {
-        const e =
+        const c =
           f.quantize !== undefined || f.decimals !== undefined
-            ? encode(quantize(this.value(f.kind, member, fpath), f))
-            : this.encode(f.kind, member, fpath);
+            ? contribution(quantize(this.value(f.kind, member, fpath), f))
+            : this.contribution(f.kind, member, fpath);
         const omit = f.omit ?? [];
-        if ((omit.includes("none") && isNullEncoding(e)) || (omit.includes("empty") && isEmptyEncoding(e))) continue;
-        byName.set(fname, e);
-        entries.push([f.rename ?? fname, e]);
+        if (omitted(c, omit.includes("none"), omit.includes("empty"))) continue;
+        byName.set(fname, c);
+        entries.push([f.rename ?? fname, c]);
       }
     }
     return { byName, entries };
@@ -459,13 +459,13 @@ export class Applier {
       const [vname, x] = entries[0]!;
       const kind = variant(vname).kind;
       if (kind === undefined) throw new QuiddityError(`unit variant ${display(vname)} has a value`, path);
-      const e = this.encode(kind, x, keyPath(path, vname));
+      const cv = this.contribution(kind, x, keyPath(path, vname));
       if (intMode) {
-        writeValue(label(vname as string), w);
-        w.bytes(e);
+        w.bytes(contribution(label(vname as string)));
+        w.bytes(cv);
         w.listEnd(2);
       } else {
-        w.map([[encode(label(vname as string)), e]]);
+        w.map([[contribution(label(vname as string)), cv]]);
       }
       return;
     }
@@ -474,7 +474,7 @@ export class Applier {
     const vname = only(ms, tag, path);
     if (vname === undefined) throw new QuiddityError(`expected an object with the member ${JSON.stringify(tag)}`, path);
     const kind = variant(vname).kind;
-    const tagEntry = [encode(tag), encode(label(vname as string))] as const;
+    const tagEntry = [contribution(tag), contribution(label(vname as string))] as const;
     if (kind === undefined) {
       w.map([tagEntry]);
       return;
@@ -482,13 +482,13 @@ export class Applier {
     if (style === "internal") {
       const o = (this.#c.resolve(kind) as { object: ObjectKind }).object;
       const fields = this.object(o, ms, path, tag);
-      w.map([...fields.entries.map(([key, e]) => [encode(key), e] as const), tagEntry]);
+      w.map([...fields.entries.map(([key, c]) => [contribution(key), c] as const), tagEntry]);
       return;
     }
     const content = t.content!;
     const x = only(ms, content, path);
     if (x === undefined) throw new QuiddityError(`expected the member ${JSON.stringify(content)}`, path);
-    w.map([tagEntry, [encode(content), this.encode(kind, x, keyPath(path, content))]]);
+    w.map([tagEntry, [contribution(content), this.contribution(kind, x, keyPath(path, content))]]);
   }
 }
 

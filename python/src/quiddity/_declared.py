@@ -510,8 +510,8 @@ def domain(x: Any) -> str | None:
 
 def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
     """The entries of a declared value, field by field. A value is held as it
-    is, not read into the data model; a field with ``omit`` holds its
-    encoding too, which tells whether it is null or empty."""
+    is, not read into the data model; whether a field with ``omit`` is null
+    or empty is seen when it is written."""
     out: list[_value.Entry] = []
     flattened = False
     for f in p.fields:
@@ -551,13 +551,15 @@ def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
                 out.extend(inner)
                 flattened = True
             continue
-        if f.omit_none or f.omit_empty:
-            enc = _value.encode(v, fpath)
-            if enc == _value.NULL or (f.omit_empty and _value.is_empty_encoding(enc)):
-                continue
-            out.append(_value.Entry(f.key, v, fpath, enc))
-        else:
-            out.append(_value.Entry(f.key, v, fpath))
+        out.append(
+            _value.Entry(
+                f.key,
+                v,
+                fpath,
+                omit_none=f.omit_none or f.omit_empty,
+                omit_empty=f.omit_empty,
+            )
+        )
     if flattened:
         try:
             _value.check_keys(out, path)
@@ -571,7 +573,18 @@ def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
 
 def _flattened(v: Any, path: str) -> list[_value.Entry] | None:
     """The entries a flattened field writes into its class's map: none if
-    its value is null."""
+    its value is null. A declared value gives its declared entries, as it is
+    digested, not its attributes, which an identity reads (_value.view)."""
+    if type(v) is _value.Under:
+        d = declared(v.value, v.identity, path)
+    elif _is_declared(v):
+        d = declared(v, PRIMARY, path)
+    else:
+        d = NOT_DECLARED
+    if d is not NOT_DECLARED:
+        if type(d) is not Replaced:
+            return list(d)
+        v = d.value
     t, members = _value.view(v, path)
     if t == "null":
         return None

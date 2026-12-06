@@ -9,4 +9,7 @@ license.workspace = true
 
 [dev-dependencies]
 quiddity = { path = "../..", features = ["serde_json", "identity"] }
+serde = "1"
 serde_json = { version = "1", features = ["arbitrary_precision"] }
+# Streams JSON text into `quiddity::serde` and identities, with no intermediate value.
+serde-transcode = "1"

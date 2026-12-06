@@ -135,7 +135,9 @@ export class Identity<Natural = unknown, Accepted = unknown> {
 
   /** The digest of `value` under this identity (spec 5.1). */
   digest(value: Accepted): Digest {
-    const d = Digest.ofEncoding(this.encoding(value));
+    const w = new Writer("hash");
+    this.#write(value, w, "$");
+    const d = new Digest(w.digestBytes());
     return this.#domain !== undefined ? d.inDomain(this.#domain) : d;
   }
 

@@ -236,6 +236,32 @@ fn a_key_written_twice_panics() {
     .quiddity();
 }
 
+/// A key of 24 bytes or more is written as its digest (spec 3.6), and the
+/// message still names it.
+#[test]
+#[should_panic(
+    expected = "the key \"number_of_pages_in_the_book\" is written twice while digesting"
+)]
+fn a_long_key_written_twice_is_named() {
+    #[derive(Quiddity)]
+    struct Long {
+        number_of_pages_in_the_book: u32,
+    }
+    #[derive(Quiddity)]
+    struct Twice {
+        number_of_pages_in_the_book: u32,
+        #[quiddity(flatten)]
+        long: Long,
+    }
+    let _ = Twice {
+        number_of_pages_in_the_book: 1,
+        long: Long {
+            number_of_pages_in_the_book: 2,
+        },
+    }
+    .quiddity();
+}
+
 #[test]
 #[should_panic(expected = "cannot flatten the unit variant `Empty`")]
 fn an_external_unit_variant_cannot_be_flattened() {

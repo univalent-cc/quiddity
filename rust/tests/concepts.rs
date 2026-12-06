@@ -37,7 +37,7 @@ fn example() -> Result {
         "last_opened": "2026-10-16T21:15:00Z",
     }))?;
     assert_eq!(digest, later);
-    assert!(digest.to_string().starts_with("sha256:d9bc7fdb"));
+    assert!(digest.to_string().starts_with("sha256:63b4703a"));
     Ok(())
 }
 

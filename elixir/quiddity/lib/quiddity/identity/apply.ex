@@ -22,12 +22,15 @@ defmodule Quiddity.Identity.Apply do
 
   # The digest of `value` under the identity `id`, in the identity's domain.
   def digest!(%Quiddity.Identity{} = id, value) do
-    digest = id.root |> apply!(id.definitions, value) |> Quiddity.Encoding.digest()
+    digest = id.root |> read(value, id.definitions, "$", false) |> Quiddity.Encoding.digest()
     if id.domain, do: Quiddity.Digest.in_domain(digest, id.domain), else: digest
   end
 
-  # The encoding of `source` under the kind `root`, as iodata.
-  def apply!(root, defs, source), do: read(root, source, defs, "$")
+  # The encoding of `source` under the kind `root`, as iodata, whole. To
+  # digest, a list is written as its items come instead, and a long one is
+  # given as its contribution (Value.list_new/0): `whole` says which, and
+  # applies to the value read, not to its children, which always are.
+  def apply!(root, defs, source), do: read(root, source, defs, "$", true)
 
   # --- Sources -----------------------------------------------------------------
 
@@ -103,14 +106,14 @@ defmodule Quiddity.Identity.Apply do
 
   # --- Kinds -------------------------------------------------------------------
 
-  defp read(k, s, defs, path) do
-    if typed?(s), do: typed(k, s, defs, path), else: read_plain(k, s, defs, path)
+  defp read(k, s, defs, path, whole \\ false) do
+    if typed?(s), do: typed(k, s, defs, path, whole), else: read_plain(k, s, defs, path, whole)
   end
 
-  defp read_plain(%{"ref" => name}, s, defs, path),
-    do: read(Map.fetch!(defs, name), s, defs, path)
+  defp read_plain(%{"ref" => name}, s, defs, path, whole),
+    do: read(Map.fetch!(defs, name), s, defs, path, whole)
 
-  defp read_plain(%{"union" => alts}, s, defs, path) do
+  defp read_plain(%{"union" => alts}, s, defs, path, whole) do
     {t, v} = classify(s, path)
     objects = Enum.filter(alts, &match?(%{"object" => _}, resolve(&1, defs)))
 
@@ -127,10 +130,10 @@ defmodule Quiddity.Identity.Apply do
 
       cond do
         fit != nil ->
-          read(fit, s, defs, path)
+          read(fit, s, defs, path, whole)
 
         conv = Enum.find(alts, &("object" in elem(claims(&1, defs), 1))) ->
-          read(conv, s, defs, path)
+          read(conv, s, defs, path, whole)
 
         true ->
           fail!(path, "the object fits none of the union's object alternatives")
@@ -141,21 +144,24 @@ defmodule Quiddity.Identity.Apply do
           Enum.find(alts, &(t in elem(claims(&1, defs), 1)))
 
       if alt,
-        do: read(alt, s, defs, path),
+        do: read(alt, s, defs, path, whole),
         else: fail!(path, "no alternative of the union accepts a #{t}")
     end
   end
 
-  defp read_plain(k, s, defs, path) do
+  defp read_plain(k, s, defs, path, whole) do
     case Load.kind_name!(k, path) do
       "any" ->
-        Encoding.encode(s, :primary, path)
+        Encoding.iodata(s, :primary, path, whole)
 
       name ->
         {t, v} = classify(s, path)
         {native, conv} = claims(k, defs)
         unless t in native or t in conv, do: fail!(path, "#{name} does not accept #{article(t)}")
-        read_kind(name, k, v, t, defs, path)
+
+        if name == "list" and whole,
+          do: Value.list(items(k["list"], v, defs, path)),
+          else: read_kind(name, k, v, t, defs, path)
     end
   end
 
@@ -213,9 +219,15 @@ defmodule Quiddity.Identity.Apply do
   defp read_kind(name, k, v, t, _defs, path) when name in ["instant", "duration"],
     do: Value.int(time(v, t, k[name]["unit"], name, path))
 
+  # Written as its items come: nothing of them is held (Value.list_new/0).
   defp read_kind("list", k, v, _t, defs, path) do
-    items = items(k["list"], v, defs, path)
-    [items, Value.list_end(length(items))]
+    {state, n} =
+      Enum.reduce(v, {Value.list_new(), 0}, fn x, {state, i} ->
+        c = Value.contribution(read(k["list"], x, defs, "#{path}[#{i}]"))
+        {Value.list_push(state, c), i + 1}
+      end)
+
+    Value.list_close(state, n)
   end
 
   defp read_kind("set", k, v, _t, defs, path), do: Value.set(items(k["set"], v, defs, path))
@@ -226,12 +238,12 @@ defmodule Quiddity.Identity.Apply do
     if length(kinds) != length(items),
       do: fail!(path, "expected #{length(kinds)} items, found #{length(items)}")
 
-    encodings =
+    contributions =
       Enum.zip(kinds, items)
       |> Enum.with_index()
-      |> Enum.map(fn {{kk, x}, i} -> read(kk, x, defs, "#{path}[#{i}]") end)
+      |> Enum.map(fn {{kk, x}, i} -> Value.contribution(read(kk, x, defs, "#{path}[#{i}]")) end)
 
-    [encodings, Value.list_end(length(encodings))]
+    Value.list(contributions)
   end
 
   defp read_kind("map", k, map, "object", defs, path) do
@@ -240,7 +252,9 @@ defmodule Quiddity.Identity.Apply do
     map
     |> Enum.map(fn {key, x} ->
       p = Encoding.key_path(path, key)
-      {read(key_kind, key, defs, p), read(value_kind, x, defs, p)}
+
+      {Value.contribution(read(key_kind, key, defs, p)),
+       Value.contribution(read(value_kind, x, defs, p))}
     end)
     |> Value.map()
   end
@@ -250,8 +264,12 @@ defmodule Quiddity.Identity.Apply do
 
   defp read_kind("tagged", k, v, t, defs, path), do: tagged(k["tagged"], v, t, defs, path)
 
-  defp items(kind, xs, defs, path),
-    do: xs |> Enum.with_index() |> Enum.map(fn {x, i} -> read(kind, x, defs, "#{path}[#{i}]") end)
+  # Items' contributions (spec 3.6), each taken as soon as the item is read.
+  defp items(kind, xs, defs, path) do
+    xs
+    |> Enum.with_index()
+    |> Enum.map(fn {x, i} -> Value.contribution(read(kind, x, defs, "#{path}[#{i}]")) end)
+  end
 
   # Integers from 0 to `limit`, which may be written as floats.
   defp byte_values(items, limit) do
@@ -281,10 +299,10 @@ defmodule Quiddity.Identity.Apply do
 
   # --- Structs: their own digest under `any`, their fields otherwise ---------------
 
-  defp typed(k, s, defs, path) do
+  defp typed(k, s, defs, path, whole) do
     case resolve(k, defs) do
-      "any" -> Encoding.encode(s, :primary, path)
-      _ -> read_plain(k, Map.from_struct(s), defs, path)
+      "any" -> Encoding.iodata(s, :primary, path, whole)
+      _ -> read_plain(k, Map.from_struct(s), defs, path, whole)
     end
   end
 
@@ -368,8 +386,8 @@ defmodule Quiddity.Identity.Apply do
 
   # --- Objects and tagged unions (spec 5.6, 5.8) -------------------------------
 
-  # An object's fields, read from its members: {:list, encodings} with an
-  # `order`, else {:map, [{key, value}]} encodings.
+  # An object's fields, read from its members: {:list, contributions} with
+  # an `order`, else {:map, [{key, value}]} contributions (spec 3.6).
   defp object(o, members, defs, path) do
     # Not a comprehension: its `v = ...` filters would drop nil and false.
     values =
@@ -391,25 +409,25 @@ defmodule Quiddity.Identity.Apply do
         given = if given == [], do: [nil], else: given
 
         Enum.flat_map(given, fn member ->
-          v = read(f["kind"], member, defs, fpath) |> IO.iodata_to_binary() |> quantize(f)
+          v = read(f["kind"], member, defs, fpath) |> quantize(f)
 
           if omitted?(v, Map.get(f, "omit", [])),
             do: [],
-            else: [{fname, Map.get(f, "rename", fname), v}]
+            else: [{fname, Map.get(f, "rename", fname), Value.contribution(v)}]
         end)
       end)
 
     case o do
       %{"order" => order} ->
         by_name = Map.new(values, fn {n, _, v} -> {n, v} end)
-        {:list, Enum.map(order, &Map.get(by_name, &1, Value.null()))}
+        {:list, Enum.map(order, &Map.get(by_name, &1, Value.contribution(Value.null())))}
 
       _ ->
-        {:map, Enum.map(values, fn {_, key, v} -> {Value.string(key), v} end)}
+        {:map, Enum.map(values, fn {_, key, v} -> {Value.contribution(Value.string(key)), v} end)}
     end
   end
 
-  defp encode_object({:list, items}), do: [items, Value.list_end(length(items))]
+  defp encode_object({:list, items}), do: Value.list(items)
   defp encode_object({:map, entries}), do: Value.map(entries)
 
   defp quantize(v, %{"quantize" => step}),
@@ -456,11 +474,12 @@ defmodule Quiddity.Identity.Apply do
           unless Map.has_key?(var, "kind"),
             do: fail!(path, "unit variant #{inspect(vname)} has a value")
 
-          value = read(var["kind"], x, defs, "#{path}.#{vname}")
+          value = Value.contribution(read(var["kind"], x, defs, "#{path}.#{vname}"))
+          name = Value.contribution(label.(vname))
 
           if int?,
-            do: [label.(vname), value, Value.list_end(2)],
-            else: Value.map([{label.(vname), value}])
+            do: Value.list([name, value]),
+            else: Value.map([{name, value}])
 
         _ ->
           fail!(path, "an externally tagged value is a string or an object with one member")
@@ -474,7 +493,7 @@ defmodule Quiddity.Identity.Apply do
 
       vname = members |> only!(tag, path) |> Value.scalar_of()
       var = variant.(vname)
-      tag_entry = {Value.string(tag), label.(vname)}
+      tag_entry = {Value.contribution(Value.string(tag)), Value.contribution(label.(vname))}
 
       cond do
         not Map.has_key?(var, "kind") ->
@@ -495,7 +514,8 @@ defmodule Quiddity.Identity.Apply do
 
           Value.map([
             tag_entry,
-            {Value.string(content), read(var["kind"], x, defs, "#{path}.#{content}")}
+            {Value.contribution(Value.string(content)),
+             Value.contribution(read(var["kind"], x, defs, "#{path}.#{content}"))}
           ])
       end
     end

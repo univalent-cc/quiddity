@@ -14,8 +14,8 @@ wins. Python values map onto the data model as:
     Map([(k, v)...])  map (a multiset of entries: duplicate keys are kept)
     dict              map with distinct keys
 
-Usage as a library: enc(v), digest(v), in_domain(d, label), text(d),
-wtf8(s), from_json(text).
+Usage as a library: enc(v), contribution(v), digest(v), in_domain(d, label),
+text(d), wtf8(s), from_json(text).
 """
 
 import hashlib
@@ -26,7 +26,12 @@ import struct
 T_NULL, T_FALSE, T_TRUE = 0x01, 0x02, 0x03
 T_INT, T_FLOAT = 0x10, 0x11
 T_STR = 0x20
+T_DIGEST = 0x22
 T_LIST, T_SET, T_MAP = 0x30, 0x31, 0x32
+
+# A container's child encoding at most this many bytes is written as it is;
+# a longer one is written as its digest (spec 3.6).
+INLINE_MAX = 32
 
 H_VALUE = b"quiddity/1/value"
 H_DOMAIN = b"quiddity/1/domain"
@@ -84,14 +89,25 @@ def wtf8(s):
     return b"".join(out)
 
 
+def contribution(v):
+    """C(v) (spec 3.6): how a container writes its child v. Its encoding if
+    that is at most 32 bytes; otherwise its structural digest, then the tag
+    0x22."""
+    e = enc(v)
+    if len(e) <= INLINE_MAX:
+        return e
+    return hashlib.sha256(H_VALUE + e).digest() + bytes([T_DIGEST])
+
+
 def sorted_members(items):
-    """Set members in canonical order (spec 2.5): by their encodings."""
-    return sorted(items, key=enc)
+    """Set members' contributions in canonical order (spec 2.5)."""
+    return sorted(map(contribution, items))
 
 
 def sorted_entries(m):
-    """Map entries in canonical order (spec 2.5): by E(k), then E(v)."""
-    return sorted(entries(m), key=lambda kv: (enc(kv[0]), enc(kv[1])))
+    """Map entries' contributions in canonical order (spec 2.5): by C(k),
+    then C(v)."""
+    return sorted((contribution(k), contribution(v)) for k, v in entries(m))
 
 
 def enc(v):
@@ -114,13 +130,13 @@ def enc(v):
     if isinstance(v, bytes):
         return v + u64be(len(v)) + bytes([T_STR])
     if isinstance(v, list):
-        return b"".join(map(enc, v)) + u64be(len(v)) + bytes([T_LIST])
+        return b"".join(map(contribution, v)) + u64be(len(v)) + bytes([T_LIST])
     if isinstance(v, Set):
         m = sorted_members(v.items)
-        return b"".join(map(enc, m)) + u64be(len(m)) + bytes([T_SET])
+        return b"".join(m) + u64be(len(m)) + bytes([T_SET])
     if isinstance(v, (dict, Map)):
         e = sorted_entries(v)
-        body = b"".join(enc(k) + enc(x) for k, x in e)
+        body = b"".join(k + x for k, x in e)
         return body + u64be(len(e)) + bytes([T_MAP])
     raise TypeError(f"not a data-model value: {v!r}")
 

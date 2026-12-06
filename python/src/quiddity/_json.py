@@ -7,8 +7,9 @@ from collections.abc import Callable
 from typing import Any
 
 from . import _value
+from ._digest import Digest
 from ._errors import QuiddityError
-from ._model import Map, normalize
+from ._model import T_DIGEST, Map, normalize
 
 _MIN, _MAX = -(2**63), 2**64 - 1
 
@@ -35,21 +36,29 @@ def parse(text: str | bytes | bytearray) -> Any:
     return _loads(text, pairs)
 
 
-def encode(text: str | bytes | bytearray) -> bytes:
-    """The encoding of JSON text, read as :func:`parse` reads it. Each object
-    is written as soon as the parser has read it, so no object is held: only
-    its encoded entries, until they are sorted.
+def _object(items: list[tuple[str, Any]]) -> _value.Contributed:
+    """An object as the parser hands it over: written at once as its
+    contribution (spec 3.6), from its members' contributions, so that
+    nothing of it is held but at most 33 bytes."""
+    entries = [(_value.contribution(k), _value.contribution(v)) for k, v in items]
+    out = _value.EntrySink()
+    _value.write_map(entries, out)
+    return _value.Contributed(out.contribution())
 
-    >>> encode('{"k": 1, "k": 2}') == encode('{"k": 2, "k": 1}')
+
+def digest(text: str | bytes | bytearray) -> Digest:
+    """The digest of JSON text, read as :func:`parse` reads it, with no value
+    built: each object is written as its contribution as soon as the parser
+    has read it. A long value's contribution is its digest, and a short
+    one's is its encoding, whose digest is computed here.
+
+    >>> digest('{"k": 1, "k": 2}') == digest('{"k": 2, "k": 1}')
     True
     """
-
-    def pairs(items: list[tuple[str, Any]]) -> _value.Encoded:
-        out = bytearray()
-        _value.write_map([(_value.encode(k), _value.encode(v)) for k, v in items], out)
-        return _value.Encoded(bytes(out))
-
-    return _value.encode(_loads(text, pairs))
+    c = _value.contribution(_loads(text, _object))
+    if len(c) == 33 and c[-1] == T_DIGEST:
+        return Digest(c[:32])
+    return Digest.of_encoding(c)
 
 
 def _loads(text: str | bytes | bytearray, pairs: Callable[[list[tuple[str, Any]]], Any]) -> Any:

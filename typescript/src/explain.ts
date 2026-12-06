@@ -4,17 +4,24 @@
  * The encoding is what a digest hashes, so showing it shows exactly what
  * counted: fields left out are absent, renamed keys have their new names,
  * quantized values are rounded, and the entries of maps and members of sets
- * are in canonical order. An encoding is read from its last byte backwards,
- * as spec 3.1 makes possible. The text is the same as the Python package's,
- * for the same encoding.
+ * are in canonical order. A container's child whose encoding is longer than
+ * 32 bytes is written as its digest (spec 3.6): it is shown with that
+ * digest, and, if its own encoding is given, its contents. An encoding is
+ * read from its last byte backwards, as spec 3.1 makes possible.
+ * The text is the same as the Python package's, for the same encoding.
  */
+
+import { hex } from "./model.js";
 
 const T_NULL = 0x01, T_FALSE = 0x02, T_TRUE = 0x03;
 const T_INT = 0x10, T_FLOAT = 0x11;
-const T_STR = 0x20;
+const T_STR = 0x20, T_DIGEST = 0x22;
 const T_LIST = 0x30, T_SET = 0x31, T_MAP = 0x32;
 
 const INDENT = "  ";
+
+/** The encodings of children written as their digests, by the digest's hex. */
+export type Children = ReadonlyMap<string, Uint8Array>;
 
 /** A value read back from an encoding. */
 export type Shown =
@@ -23,6 +30,7 @@ export type Shown =
   | { kind: "int"; value: bigint }
   | { kind: "float"; value: number }
   | { kind: "string"; value: Uint8Array }
+  | { kind: "digest"; value: Uint8Array; contents?: Shown }
   | { kind: "list" | "set"; items: Shown[] }
   | { kind: "map"; entries: [Shown, Shown][] };
 
@@ -32,8 +40,12 @@ function u64(e: Uint8Array, end: number): number {
   return n;
 }
 
-/** The value whose encoding ends at `end`, and where that encoding starts. */
-export function parse(e: Uint8Array, end = e.length): [Shown, number] {
+/**
+ * The value whose encoding ends at `end`, and where that encoding starts. A
+ * child written as its digest has its contents too if `children` has its
+ * encoding.
+ */
+export function parse(e: Uint8Array, end = e.length, children?: Children): [Shown, number] {
   const tag = e[end - 1];
   if (tag === T_NULL) return [{ kind: "null" }, end - 1];
   if (tag === T_FALSE || tag === T_TRUE) return [{ kind: "bool", value: tag === T_TRUE }, end - 1];
@@ -54,12 +66,19 @@ export function parse(e: Uint8Array, end = e.length): [Shown, number] {
     const start = end - 9 - u64(e, end - 1);
     return [{ kind: "string", value: e.slice(start, end - 9) }, start];
   }
+  if (tag === T_DIGEST) {
+    const start = end - 33;
+    const value = e.slice(start, end - 1);
+    const encoding = children?.get(hex(value));
+    if (encoding === undefined) return [{ kind: "digest", value }, start];
+    return [{ kind: "digest", value, contents: whole(encoding, children) }, start];
+  }
   if (tag === T_LIST || tag === T_SET || tag === T_MAP) {
     const count = u64(e, end - 1);
     const items: Shown[] = [];
     let pos = end - 9;
     for (let i = 0; i < (tag === T_MAP ? count * 2 : count); i++) {
-      const [item, start] = parse(e, pos);
+      const [item, start] = parse(e, pos, children);
       items.push(item);
       pos = start;
     }
@@ -72,6 +91,13 @@ export function parse(e: Uint8Array, end = e.length): [Shown, number] {
     return [{ kind: tag === T_LIST ? "list" : "set", items }, pos];
   }
   throw new SyntaxError(`not an encoding: tag 0x${(tag ?? 0).toString(16).padStart(2, "0")} at byte ${end - 1}`);
+}
+
+/** The one value that `e` encodes. */
+function whole(e: Uint8Array, children?: Children): Shown {
+  const [v, start] = parse(e, e.length, children);
+  if (start !== 0) throw new SyntaxError(`not one encoding: ${start} bytes before it`);
+  return v;
 }
 
 function count(n: number, one: string, many: string): string {
@@ -165,6 +191,11 @@ function scalar(v: Shown): string | undefined {
       const shown = textOf(v.value);
       return shown.startsWith('"') ? `string ${shown}` : `string, ${shown}`;
     }
+    case "digest": {
+      if (v.contents === undefined) return `digest sha256:${hex(v.value)}`;
+      const shown = scalar(v.contents);
+      return shown === undefined ? undefined : `${shown} (digest sha256:${hex(v.value)})`;
+    }
     default:
       return undefined;
   }
@@ -173,6 +204,7 @@ function scalar(v: Shown): string | undefined {
 function header(v: Shown): string {
   const oneLine = scalar(v);
   if (oneLine !== undefined) return oneLine;
+  if (v.kind === "digest") return `${header(v.contents!)} (digest sha256:${hex(v.value)})`;
   if (v.kind === "list") return `list, ${v.items.length ? count(v.items.length, "item", "items") : "empty"}`;
   if (v.kind === "set") return `set, ${v.items.length ? count(v.items.length, "member", "members") : "empty"}`;
   const n = (v as { entries: unknown[] }).entries.length;
@@ -180,7 +212,9 @@ function header(v: Shown): string {
 }
 
 function lines(v: Shown, indent: string, out: string[]): void {
-  if (v.kind === "list" || v.kind === "set") {
+  if (v.kind === "digest" && v.contents !== undefined) {
+    lines(v.contents, indent, out);
+  } else if (v.kind === "list" || v.kind === "set") {
     for (const item of v.items) {
       out.push(indent + header(item));
       lines(item, indent + INDENT, out);
@@ -189,7 +223,7 @@ function lines(v: Shown, indent: string, out: string[]): void {
     for (const [key, value] of v.entries) {
       let shown = scalar(key);
       // Text keys quoted, as JSON writes them.
-      if (shown !== undefined && key.kind === "string" && shown.startsWith('string "')) shown = shown.slice("string ".length);
+      if (shown !== undefined && shown.startsWith('string "')) shown = shown.slice("string ".length);
       if (shown !== undefined) {
         out.push(`${indent}${shown}: ${header(value)}`);
         lines(value, indent + INDENT, out);
@@ -205,9 +239,8 @@ function lines(v: Shown, indent: string, out: string[]): void {
 }
 
 /** An encoding as indented text, one value, item, member or entry a line. */
-export function show(e: Uint8Array): string {
-  const [v, start] = parse(e);
-  if (start !== 0) throw new SyntaxError(`not one encoding: ${start} bytes before it`);
+export function show(e: Uint8Array, children?: Children): string {
+  const v = whole(e, children);
   const out = [header(v)];
   lines(v, INDENT, out);
   return out.join("\n");

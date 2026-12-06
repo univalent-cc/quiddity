@@ -28,7 +28,6 @@ mod compose;
 #[doc(hidden)]
 pub mod export;
 mod load;
-mod source;
 mod text;
 mod value;
 
@@ -1692,22 +1691,12 @@ impl Identity {
     /// # }
     /// ```
     pub fn digest<T: serde::Serialize + ?Sized>(&self, value: &T) -> Result<Digest, ApplyError> {
-        let v = apply::apply(self, &Self::source(value)?)?;
         let mut e = crate::Encoder::new();
-        v.encode(&mut e);
+        apply::apply(self, value, &mut e)?;
         let structural = e.finish();
         Ok(match &self.domain {
             Some(label) => structural.in_domain(label),
             None => structural,
-        })
-    }
-
-    /// The source tree of `value`; a failing `Serialize` impl is an error
-    /// at the value itself.
-    fn source<T: serde::Serialize + ?Sized>(value: &T) -> Result<source::Src, ApplyError> {
-        source::to_source(value).map_err(|e| ApplyError {
-            path: "$".into(),
-            message: alloc::format!("the value could not be serialized: {e}"),
         })
     }
 
@@ -1717,9 +1706,8 @@ impl Identity {
         &self,
         value: &T,
     ) -> Result<Vec<u8>, ApplyError> {
-        let v = apply::apply(self, &Self::source(value)?)?;
         let mut e = crate::Encoder::buffer(Vec::new());
-        v.encode(&mut e);
+        apply::apply(self, value, &mut e)?;
         Ok(e.into_buffer())
     }
 }

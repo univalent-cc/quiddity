@@ -34,6 +34,8 @@ function reencode(v: Shown): number[] {
     }
     case "string":
       return [...v.value, ...u64(v.value.length), 0x20];
+    case "digest":
+      return [...v.value, 0x22];
     case "list":
     case "set":
       return [...v.items.flatMap(reencode), ...u64(v.items.length), v.kind === "list" ? 0x30 : 0x31];
@@ -145,13 +147,25 @@ describe("explain", () => {
       "  set, empty",
       "  null",
       "  true",
-      "  map, 3 entries",
+      "  map, 3 entries (digest sha256:a77aa576bd3f4a5a353d663f93609f9084ca9e89135b746d2c8833e43b9047e5)",
       '    integer 1: string "a"',
       "    key: list, 2 items",
       "        integer 1",
       "        integer 2",
       '    value: string "c"',
       '    string, 1 byte ff: string "b"',
+    ]);
+    // The map is longer than 32 bytes, so the list holds its digest (spec
+    // 3.6), shown after it: the map's own digest.
+    assert.deepEqual(q.explain(value[value.length - 1]).split("\n"), [
+      "digest: sha256:a77aa576bd3f4a5a353d663f93609f9084ca9e89135b746d2c8833e43b9047e5",
+      "map, 3 entries",
+      '  integer 1: string "a"',
+      "  key: list, 2 items",
+      "      integer 1",
+      "      integer 2",
+      '  value: string "c"',
+      '  string, 1 byte ff: string "b"',
     ]);
   });
 });

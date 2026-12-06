@@ -158,16 +158,19 @@ class Identity:
         """The digest of ``value`` under this identity (spec 5.1). Declared
         classes in ``value`` are read as their primary identities digest
         them; a value is read as its JSON form would be."""
-        d = Digest.of_encoding(self._encode(value))
+        out = _value.HashSink()
+        self._write(value, out, "$")
+        d = out.digest()
         return d.in_domain(self._domain) if self._domain is not None else d
 
-    def _encode(self, value: Any) -> bytes:
-        """The encoding of ``value`` under this identity."""
+    def _encode(self, value: Any) -> bytearray:
+        """The encoding of ``value`` under this identity, for ``encoding`` and
+        ``explain``, which give the bytes."""
         out = bytearray()
         self._write(value, out, "$")
-        return bytes(out)
+        return out
 
-    def _write(self, value: Any, out: bytearray, path: str) -> None:
+    def _write(self, value: Any, out: _value.Sink, path: str) -> None:
         """Appends the encoding of ``value`` under this identity, written as
         the identity reads it, with no data-model value built first."""
         applier = self._applier

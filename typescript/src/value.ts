@@ -10,7 +10,7 @@
 
 import { Digest } from "./digest.js";
 import { QuiddityError } from "./errors.js";
-import { Duration, Instant, ValueMap, ValueSet, Writer, encode, writeValue, wtf8 } from "./model.js";
+import { Duration, Instant, ValueMap, ValueSet, Writer, contribution, contributionOf, writeValue, wtf8 } from "./model.js";
 
 /**
  * The key of a class's static identity: a class with
@@ -161,9 +161,14 @@ export function encodeJs(x: unknown, path = "$", active = new Set<object>()): Ui
   return w.done();
 }
 
+/** The contribution C(x) of `x`: how a container writes its child (spec 3.6). */
+export function contributionJs(x: unknown, path: string, active: Set<object>): Uint8Array {
+  return contributionOf((w) => writeJs(x, w, path, active));
+}
+
 function writeObject(x: object, w: Writer, path: string, active: Set<object>): void {
   if (Array.isArray(x)) {
-    for (let i = 0; i < x.length; i++) writeJs(x[i], w, `${path}[${i}]`, active);
+    for (let i = 0; i < x.length; i++) w.bytes(contributionJs(x[i], `${path}[${i}]`, active));
     w.listEnd(x.length);
     return;
   }
@@ -171,7 +176,7 @@ function writeObject(x: object, w: Writer, path: string, active: Set<object>): v
     const entries: [Uint8Array, Uint8Array][] = [];
     for (const [k, v] of Object.entries(x)) {
       // As JSON.stringify writes it: a member whose value is undefined is absent.
-      if (v !== undefined) entries.push([encode(k), encodeJs(v, keyPath(path, k), active)]);
+      if (v !== undefined) entries.push([contribution(k), contributionJs(v, keyPath(path, k), active)]);
     }
     w.map(entries);
     return;
@@ -180,14 +185,14 @@ function writeObject(x: object, w: Writer, path: string, active: Set<object>): v
   if (x instanceof ArrayBuffer) return w.string(new Uint8Array(x));
   if (x instanceof DataView) return w.string(new Uint8Array(x.buffer, x.byteOffset, x.byteLength));
   if (x instanceof Set) {
-    w.set([...x].map((item) => encodeJs(item, `${path}[]`, active)));
+    w.set([...x].map((item) => contributionJs(item, `${path}[]`, active)));
     return;
   }
   if (x instanceof Map) {
     // Keys that are distinct here but the same data-model value, as 1 and 1n
     // are, are kept as entries with equal keys (spec 2.1).
     const entries: [Uint8Array, Uint8Array][] = [];
-    for (const [k, v] of x) entries.push([encodeJs(k, path, active), encodeJs(v, keyPath(path, k), active)]);
+    for (const [k, v] of x) entries.push([contributionJs(k, path, active), contributionJs(v, keyPath(path, k), active)]);
     w.map(entries);
     return;
   }

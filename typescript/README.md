@@ -94,9 +94,9 @@ hashed:
 import * as q from "quiddity";
 
 console.log(q.explain({ title: "Moby Dick", pages: 635.0, genres: new Set(["sea", "classic"]) }));
-// digest: sha256:dc9a934dd83efba84dac2f1229f7c87a0a559fa3e0d3f6b248a6e14e139d8edf
+// digest: sha256:99aeffb6cdee0d2f95c38553d687a0d5d94675c514c627c824bf5359fef4582b
 // map, 3 entries
-//   "genres": set, 2 members
+//   "genres": set, 2 members (digest sha256:ae86056ab1412d023c2a3a4e756333beeb6696ebe6eb0fe4578b6dc325539571)
 //     string "classic"
 //     string "sea"
 //   "pages": integer 635
@@ -106,7 +106,8 @@ console.log(q.explain({ title: "Moby Dick", pages: 635.0, genres: new Set(["sea"
 It is read back from the bytes the digest hashes, so it shows exactly what
 counted: fields left out are absent, keys have their final names, numbers
 are normalized and quantized, and the order of map entries and set members
-is the canonical one. Two values have the same digest when their
+is the canonical one. A value inside a list, set or map whose encoding is
+longer than 32 bytes is hashed as its digest, which is shown after it. Two values have the same digest when their
 explanations are the same, and the text is the same as the Python
 package's. `q.explain` takes an identity as `q.digest` does, and shows its
 domain.

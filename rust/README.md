@@ -86,7 +86,7 @@ let book = Book {
 
 let digest: Digest = book.quiddity(); // every field except `last_opened`
 
-println!("{digest}"); // sha256:d22d377b…
+println!("{digest}"); // sha256:318906f3…
 ```
 
 A [`Digest`] is written as text in the form `sha256:<64 hex digits>`.

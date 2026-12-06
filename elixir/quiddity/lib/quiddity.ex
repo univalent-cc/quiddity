@@ -66,10 +66,10 @@ defmodule Quiddity do
       if Quiddity.Digester.impl_for(struct) && function_exported?(module, :__quiddity__, 1),
         do: module.__quiddity__({:domain, name})
 
-    struct |> Encoding.encode(name) |> Encoding.digest() |> in_domain(domain)
+    struct |> Encoding.iodata(name) |> Encoding.digest() |> in_domain(domain)
   end
 
-  def digest!(value, :primary), do: value |> Encoding.encode() |> Encoding.digest()
+  def digest!(value, :primary), do: value |> Encoding.iodata() |> Encoding.digest()
 
   def digest!(value, name) when is_atom(name) do
     raise %Quiddity.Error{

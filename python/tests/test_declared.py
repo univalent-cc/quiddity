@@ -219,6 +219,20 @@ def test_hand_written() -> None:
     assert q.digest([Interval(1, 2)]) == q.digest([{"start": 1, "end": 3}])
 
 
+def test_flatten_reads_a_declared_class_as_declared() -> None:
+    @dataclass
+    class Page:
+        size: Annotated[int, q.Rename("pageSize")]
+        note: Annotated[str, q.Skip()] = "x"
+
+    @dataclass
+    class Book:
+        title: str
+        page: Annotated[Page, q.Flatten()]
+
+    assert q.digest(Book("Dune", Page(3))) == q.digest({"title": "Dune", "pageSize": 3})
+
+
 def test_under_an_identity() -> None:
     @dataclass
     class Author:

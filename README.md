@@ -74,7 +74,7 @@ let digest = book.digest(&json!({
     "last_opened": "2026-10-14T09:30:00Z", // not a field: not part of the digest
 }))?;
 
-println!("{digest}"); // sha256:d9bc7fdb…
+println!("{digest}"); // sha256:63b4703a…
 ```
 
 #### Identities are portable
@@ -112,6 +112,8 @@ Values are digested according to the following rules:
   names.
 - Sets are likewise unordered, but a set is not a list. Lists are digested
   in order; reordering the items changes the digest.
+- Inside a list, set or map, a value whose encoding is longer than 32 bytes
+  is written as its own digest.
 - Text and binary data are both strings. Text is digested as its UTF-8
   bytes.
 - Strings are not Unicode-normalized: `é` as one code point and as `e` plus
@@ -178,8 +180,8 @@ an identity that treats map keys as integers leads to key collisions in this
 json: `{"1": "x", "1.0": "y"}`. Incoming json data may just contain duplicate keys,
 and some native objects are fundamentally multi-sets.
 
-Because the problem is unavoidable, **Quiddity will digest both key-value pairs,
-sorted by the value's encoded bytes.**
+Because the problem is unavoidable, **Quiddity will digest all key-value pairs
+at a given key, ordered deterministically based on their values.**
 
 Also, identities with special behavior on keys, such as explicit order lists, tagged
 unions, etc. will throw an error when duplicate keys are encountered.

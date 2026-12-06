@@ -1073,6 +1073,267 @@
       "digest": "sha256:fffe3310169b88a160de3ae5f30ee87010f94b48a2917d3e4822f38b702246a6",
       "digest128": "sha256-128:fffe3310169b88a160de3ae5f30ee870",
       "digest64": "sha256-64:fffe3310169b88a1"
+    },
+    {
+      "name": "list with a child of 32 bytes",
+      "value": {
+        "list": [
+          {
+            "string": "aaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "encoding": "6161616161616161616161616161616161616161616161000000000000001720000000000000000130",
+      "digest": "sha256:0e2de5351ab16b98dbc328e031de1d9855142a4f7c20329467bc13c47c8bbf73",
+      "digest128": "sha256-128:0e2de5351ab16b98dbc328e031de1d98",
+      "digest64": "sha256-64:0e2de5351ab16b98"
+    },
+    {
+      "name": "list with a child of 33 bytes",
+      "value": {
+        "list": [
+          {
+            "string": "aaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ]
+      },
+      "encoding": "0d4a34c65e689825fd83503029a0bed9b4b5d8ea9b521592853af0bbef00195222000000000000000130",
+      "digest": "sha256:29d2d56e7ca72828c46ffea983c256f5a34e5d2c181cfc92ba4f253c4dee7f8f",
+      "digest128": "sha256-128:29d2d56e7ca72828c46ffea983c256f5",
+      "digest64": "sha256-64:29d2d56e7ca72828"
+    },
+    {
+      "name": "list of long children",
+      "value": {
+        "list": [
+          {
+            "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "string": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          },
+          {
+            "int": "1"
+          }
+        ]
+      },
+      "encoding": "16fbaefee55844fc04d10610bc0b939524b2d69a0a92c5e901c282d34ab0c041220ab21fc7bb24d6289d8e5a037d5dbe1d986026b889a64f00296f7bde73cd7e6f2201000000000000000110000000000000000330",
+      "digest": "sha256:91194d73a737be983709fb698e2c369002342129c93358391f89af6c43080c09",
+      "digest128": "sha256-128:91194d73a737be983709fb698e2c3690",
+      "digest64": "sha256-64:91194d73a737be98"
+    },
+    {
+      "name": "set of long members",
+      "value": {
+        "set": [
+          {
+            "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "string": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          },
+          {
+            "string": "b"
+          }
+        ]
+      },
+      "encoding": "0ab21fc7bb24d6289d8e5a037d5dbe1d986026b889a64f00296f7bde73cd7e6f2216fbaefee55844fc04d10610bc0b939524b2d69a0a92c5e901c282d34ab0c0412262000000000000000120000000000000000331",
+      "digest": "sha256:4ce9f9fd0f7124a7ab70591f211676ae114b9587ce9c30e33e4ced017a96ecb1",
+      "digest128": "sha256-128:4ce9f9fd0f7124a7ab70591f211676ae",
+      "digest64": "sha256-64:4ce9f9fd0f7124a7"
+    },
+    {
+      "name": "set of equal long members",
+      "value": {
+        "set": [
+          {
+            "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          {
+            "string": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "encoding": "16fbaefee55844fc04d10610bc0b939524b2d69a0a92c5e901c282d34ab0c0412216fbaefee55844fc04d10610bc0b939524b2d69a0a92c5e901c282d34ab0c04122000000000000000231",
+      "digest": "sha256:38f20923a77412cc77d1d788ca29061f41b06830dd3f0c5e5f43781e40c60ca5",
+      "digest128": "sha256-128:38f20923a77412cc77d1d788ca29061f",
+      "digest64": "sha256-64:38f20923a77412cc"
+    },
+    {
+      "name": "map with a long key",
+      "value": {
+        "map": [
+          [
+            {
+              "string": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+            },
+            {
+              "int": "1"
+            }
+          ],
+          [
+            {
+              "string": "a"
+            },
+            {
+              "int": "2"
+            }
+          ]
+        ]
+      },
+      "encoding": "5c0cf9745d96e8289158312b9d13e63c59de156aefa08667e0f62438f72531ce22010000000000000001106100000000000000012002000000000000000110000000000000000232",
+      "digest": "sha256:4c54b677e03201117b81443442f901f04046a46657bebe414b5d8884d1eb0e5a",
+      "digest128": "sha256-128:4c54b677e03201117b81443442f901f0",
+      "digest64": "sha256-64:4c54b677e0320111"
+    },
+    {
+      "name": "map with a long value",
+      "value": {
+        "map": [
+          [
+            {
+              "string": "title"
+            },
+            {
+              "string": "tttttttttttttttttttttttttttttttttttttttttttttttttt"
+            }
+          ],
+          [
+            {
+              "string": "id"
+            },
+            {
+              "int": "7"
+            }
+          ]
+        ]
+      },
+      "encoding": "6964000000000000000220070000000000000001107469746c6500000000000000052095c762931cee367e154c7ec63b0f3d97ab076f1c682a87385ba2f4472120738122000000000000000232",
+      "digest": "sha256:952920e1dd9c552c221b57761abbb24d6d806d6eedea5fac08e6a8c563ef2249",
+      "digest128": "sha256-128:952920e1dd9c552c221b57761abbb24d",
+      "digest64": "sha256-64:952920e1dd9c552c"
+    },
+    {
+      "name": "map duplicate key with long values",
+      "value": {
+        "map": [
+          [
+            {
+              "string": "k"
+            },
+            {
+              "string": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+            }
+          ],
+          [
+            {
+              "string": "k"
+            },
+            {
+              "string": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+            }
+          ]
+        ]
+      },
+      "encoding": "6b0000000000000001207f80c9e95e4ce89872a2625d1aa1dc0aa9617bf4e68ae1477371f76efc155aac226b000000000000000120f16e5136ff87f6a76daab114239128c0e2a769a6c4a6ff6779a6dae02b0d45a622000000000000000232",
+      "digest": "sha256:e77dd75b380a4c76582dc6cece354de8ba98441c1bbb0500b944ad6550958cf6",
+      "digest128": "sha256-128:e77dd75b380a4c76582dc6cece354de8",
+      "digest64": "sha256-64:e77dd75b380a4c76",
+      "tags": [
+        "multiset"
+      ]
+    },
+    {
+      "name": "map nested deeply",
+      "value": {
+        "map": [
+          [
+            {
+              "string": "a"
+            },
+            {
+              "map": [
+                [
+                  {
+                    "string": "b"
+                  },
+                  {
+                    "map": [
+                      [
+                        {
+                          "string": "c"
+                        },
+                        {
+                          "list": [
+                            {
+                              "string": "deepdeepdeepdeepdeepdeepdeepdeepdeepdeep"
+                            },
+                            {
+                              "map": [
+                                [
+                                  {
+                                    "string": "d"
+                                  },
+                                  {
+                                    "string": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+                                  }
+                                ]
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "string": "z"
+            },
+            {
+              "string": "short"
+            }
+          ]
+        ]
+      },
+      "encoding": "610000000000000001202b075ea6fedcec8e0940b394d0b1bfa2c58161ccf481591661df6e45815f8234227a00000000000000012073686f7274000000000000000520000000000000000232",
+      "digest": "sha256:d788716bde94dea3dcbb46b50367bd80ee0a6b49398769a6b74b0b5514abf9e6",
+      "digest128": "sha256-128:d788716bde94dea3dcbb46b50367bd80",
+      "digest64": "sha256-64:d788716bde94dea3"
+    },
+    {
+      "name": "map whose own encoding is long, in a list",
+      "value": {
+        "list": [
+          {
+            "map": [
+              [
+                {
+                  "string": "name"
+                },
+                {
+                  "string": "nnnnnnnnnn"
+                }
+              ],
+              [
+                {
+                  "string": "note"
+                },
+                {
+                  "string": "mmmmmmmmmm"
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "encoding": "05988f62490a91459f41c86bc23cf50e23270b41706a12ddb24f1761f359f15222000000000000000130",
+      "digest": "sha256:a793b9c641eca0103bc223f42ffa74218dfeabda0cfdfea2e24c6f3589fd2c8f",
+      "digest128": "sha256-128:a793b9c641eca0103bc223f42ffa7421",
+      "digest64": "sha256-64:a793b9c641eca010"
     }
   ],
   "domains": [
@@ -1525,9 +1786,9 @@
     {
       "text": "[{\"k\":1,\"k\":1}]",
       "group": 20,
-      "digest": "sha256:6425e9e08aff1ca28eb5ddac1f71c5d23ba0f03659a6696d00000547bc783912",
-      "digest128": "sha256-128:6425e9e08aff1ca28eb5ddac1f71c5d2",
-      "digest64": "sha256-64:6425e9e08aff1ca2",
+      "digest": "sha256:27845cf07a2a9b8515d73fad0d8467db160bacb7a93610e8d5a0fe8bba0f9f23",
+      "digest128": "sha256-128:27845cf07a2a9b8515d73fad0d8467db",
+      "digest64": "sha256-64:27845cf07a2a9b85",
       "tags": [
         "multiset"
       ]
@@ -1535,9 +1796,9 @@
     {
       "text": "{\"a\":{\"b\":1},\"a\":[2,{\"c\":3}]}",
       "group": 21,
-      "digest": "sha256:13fe324db7117ce1b1f4e497f31aa160f05327029797d9e822c503b4bcf7401e",
-      "digest128": "sha256-128:13fe324db7117ce1b1f4e497f31aa160",
-      "digest64": "sha256-64:13fe324db7117ce1",
+      "digest": "sha256:00a4d968cc9ffddca20df8de43cfcd9bc321ba3ce4a98ddf7c5f27b79e702ed8",
+      "digest128": "sha256-128:00a4d968cc9ffddca20df8de43cfcd9b",
+      "digest64": "sha256-64:00a4d968cc9ffddc",
       "tags": [
         "multiset"
       ]
@@ -1545,9 +1806,9 @@
     {
       "text": "{\"a\":[2,{\"c\":3}],\"a\":{\"b\":1}}",
       "group": 21,
-      "digest": "sha256:13fe324db7117ce1b1f4e497f31aa160f05327029797d9e822c503b4bcf7401e",
-      "digest128": "sha256-128:13fe324db7117ce1b1f4e497f31aa160",
-      "digest64": "sha256-64:13fe324db7117ce1",
+      "digest": "sha256:00a4d968cc9ffddca20df8de43cfcd9bc321ba3ce4a98ddf7c5f27b79e702ed8",
+      "digest128": "sha256-128:00a4d968cc9ffddca20df8de43cfcd9b",
+      "digest64": "sha256-64:00a4d968cc9ffddc",
       "tags": [
         "multiset"
       ]
@@ -1917,7 +2178,7 @@
         }
       }
     },
-    "identity_digest": "sha256:fa5bbdcca831b579a1882d94c82ca095f0f2f843d79ef56001e64ff2227458d5"
+    "identity_digest": "sha256:8e9a3d32a69340b02c3fe0cc09c7b942139b1c11cf0eba63c29de73358aae8f5"
   },
   "identities": [
     {
@@ -2617,7 +2878,7 @@
           }
         }
       },
-      "identity_digest": "sha256:a93e5eb116355c5b14ae62619c0e294f7d004e7d57cd49cb05176f521c86ccf9",
+      "identity_digest": "sha256:9baeb16dd452544dc3ceb689557f23694ab4202b04991bebba85712d770342d6",
       "cases": [
         {
           "source": "0102",
@@ -2673,7 +2934,7 @@
           "instant": {}
         }
       },
-      "identity_digest": "sha256:cd2731330623ba19aa3bd08e9bee1a85e9b958d2a2fea9384de162881bcc105e",
+      "identity_digest": "sha256:3e3fbf4d378c64b1a6e531653342fe9a236991d53e65f81d42f79a7058d777d8",
       "cases": [
         {
           "source": "2024-01-01T00:00:00Z",
@@ -2796,7 +3057,7 @@
           }
         }
       },
-      "identity_digest": "sha256:689378995f8788c6b3ef3582afc9746adf72c19e91910d1a8728a5a3620b78cc",
+      "identity_digest": "sha256:cf7194a5b6c295134f3e6557829d58f220950ff7a518048f34ae5aa8e52e35df",
       "cases": [
         {
           "source": 1704067200000,
@@ -2846,7 +3107,7 @@
           "duration": {}
         }
       },
-      "identity_digest": "sha256:b0ee286909026b10d267ecb9da8107fbaf570d094769dd9f8331557efacc35c8",
+      "identity_digest": "sha256:6678ffdec81c328d5192efdd2027ed058da22b6a5bb0da74e26be3c0fe89532b",
       "cases": [
         {
           "source": "PT1.5S",
@@ -2941,7 +3202,7 @@
           }
         }
       },
-      "identity_digest": "sha256:595cc213a0bb047809f1c0c29504f221f03c39b3ebe71bea2d4465cd56aa709f",
+      "identity_digest": "sha256:0ce788ee3ef16f05a1005c5e816b26c11eb1b5e6267d6647c41d8b641b575b70",
       "cases": [
         {
           "source": 90,
@@ -3059,7 +3320,7 @@
           ]
         }
       },
-      "identity_digest": "sha256:f3dfb04ae783cccae68bff4aec7aed44f7a7c21036b8aee5b0bcea7801bf0825",
+      "identity_digest": "sha256:29037a73075aedb05c148a5e9a00ff6499f86132fd6bc2978c1c61705a8ef4d4",
       "cases": [
         {
           "source": [
@@ -3150,7 +3411,7 @@
           }
         }
       },
-      "identity_digest": "sha256:f903585d918d1fa7aaeff219ae37fb952358dd1004c600a4b6b517def6e3af08",
+      "identity_digest": "sha256:3450c0af858276e5e91fed56eae458cf371162a36bda947d2a32b11208608e6b",
       "cases": [
         {
           "source": {
@@ -3267,7 +3528,7 @@
           }
         }
       },
-      "identity_digest": "sha256:d73975f74653c4e4bbaaf04ed3f07974b57d2ea06dacf372bb4256475b0d090e",
+      "identity_digest": "sha256:4f5c1ebac2c47633f53bf2880bd03afd86476b0abf4126133c30babaef4e4dd0",
       "cases": [
         {
           "source": {
@@ -3383,7 +3644,7 @@
           }
         }
       },
-      "identity_digest": "sha256:cf927383b07bdfc579503124d9df647288262bd3bc91073c10de27df47d38103",
+      "identity_digest": "sha256:09b42dd9b21c95c2df8497522781580ca8ead6dbd804fe5edcb6860421704d5f",
       "cases": [
         {
           "source": {
@@ -3427,7 +3688,7 @@
           ]
         }
       },
-      "identity_digest": "sha256:d4ee742fa729cbb96e17b7ca0a4dbacf58b1ea3e335bb71ff11e2cd8e87447ee",
+      "identity_digest": "sha256:ae284645b8b05c9213f0b3927f45a87bd3e57708b2d641cb84df4d50a105c289",
       "cases": [
         {
           "source": 5,
@@ -3539,7 +3800,7 @@
           }
         }
       },
-      "identity_digest": "sha256:82975f4aec2302f0ab89855516560ce3bf01a7f2c045b9921173261bf698e6a9",
+      "identity_digest": "sha256:618d18dc71d6f80a6ca1579b7a225a0efc3367a6d9955ea501a6adadb1f47686",
       "cases": [
         {
           "source": {
@@ -3652,7 +3913,7 @@
           }
         }
       },
-      "identity_digest": "sha256:40ad675f251f1c0d8843d9c450d97879d496ce5d9a931cbbefd7228730c11ce8",
+      "identity_digest": "sha256:a383e5998fcdee59f1024c9d67bf91da722f13bd9bab29f0b54b0959f84cf762",
       "cases": [
         {
           "source": {
@@ -3772,7 +4033,7 @@
           }
         }
       },
-      "identity_digest": "sha256:e17dc2af2eeb3e5798f8aa3a0115c556497fd0098b98f0ab0bc0a5e886e7517e",
+      "identity_digest": "sha256:89e3c89150f4b3aeb1e4d596da8943898d8e7db69ab2230291bba8c23b3d7820",
       "cases": [
         {
           "source": {
@@ -3934,7 +4195,7 @@
           }
         }
       },
-      "identity_digest": "sha256:beeaa316e4a2ecf344c8d35d9d445bd82e2034dcc300667750436f67e3e0ebbd",
+      "identity_digest": "sha256:c224419df44f0d6e4cb068b4ed2ef719e5dd12d03d99d87da7666a7b45c585f8",
       "cases": [
         {
           "source": {
@@ -4017,7 +4278,7 @@
           }
         }
       },
-      "identity_digest": "sha256:50a1e7747c72844ecfa7bae92d2a50fc4dcfcaa2628a5f1f5d10f8fdb151675e",
+      "identity_digest": "sha256:8bab1b8a8c6ac2813a73d990e6a64eb13938a502da4bc7f1704d1f234d9710f0",
       "cases": [
         {
           "source": {
@@ -4082,7 +4343,7 @@
           }
         }
       },
-      "identity_digest": "sha256:1ceb9f40ad70e52470eccc727b4eac581ad8138cf23ebda67b360134c6faf2d7",
+      "identity_digest": "sha256:64fdaf0c804221480d1cb67d745573e70b3eb50d9f69596551df77f93cef2721",
       "cases": [
         {
           "source": {
@@ -4156,7 +4417,7 @@
           }
         }
       },
-      "identity_digest": "sha256:4ee45b1520fb6fb0cf49dadfc594a15087945ef5e57e63d2c3f44a0752dd6507",
+      "identity_digest": "sha256:74fd206df95900bd13e71c9c70c2efb95538d45afd76864659a58c1ef209b093",
       "cases": [
         {
           "source": {
@@ -4213,7 +4474,7 @@
           }
         }
       },
-      "identity_digest": "sha256:39103741f610e4c0d8c765e0d2309d31a1c853fc99dadf060f7563a275b9db49",
+      "identity_digest": "sha256:c4de56e8d1fda8e6c38880c09f2fd804fd6bdb4af5f55451a1ee0a579e147081",
       "cases": [
         {
           "source": {
@@ -4279,7 +4540,7 @@
           ]
         }
       },
-      "identity_digest": "sha256:00ded6dfe2809b3a907a239847180d3168b8b6630d7dde10c0d2aac042d2f788",
+      "identity_digest": "sha256:45f9b7e378f0bd424ca8f8ad41f4cec05bb4ff1314f4c8ca9e9379ceb61a8c37",
       "cases": [
         {
           "source": true,
@@ -4340,7 +4601,7 @@
           }
         }
       },
-      "identity_digest": "sha256:bfa73aca4e7b64ea764e06c5c01f56c51cc8d1dad585ef8176da7539051aa624",
+      "identity_digest": "sha256:4b492e07be785f5aa2db9298c3c09092c4a56597ddc30497d04a468f7a4504a3",
       "cases": [
         {
           "source": "Empty",
@@ -4374,10 +4635,10 @@
               "h": 2
             }
           },
-          "encoding": "7265637400000000000000042068000000000000000120020000000000000001107700000000000000012001000000000000000110000000000000000232000000000000000132",
-          "digest": "sha256:936c15eead18ec35703e623298939f857843c5ab787830c787fe4fcd3b89d5be",
-          "digest128": "sha256-128:936c15eead18ec35703e623298939f85",
-          "digest64": "sha256-64:936c15eead18ec35"
+          "encoding": "726563740000000000000004207335cccc11835f7f1ac173e46206d38399988fe40fca3646bb01bd60bce523bf22000000000000000132",
+          "digest": "sha256:54d6ac2d8009070bf506eb36d4c276115d61803049ec836aa86295c64c02be20",
+          "digest128": "sha256-128:54d6ac2d8009070bf506eb36d4c27611",
+          "digest64": "sha256-64:54d6ac2d8009070b"
         },
         {
           "source": "Circle",
@@ -4424,7 +4685,7 @@
           }
         }
       },
-      "identity_digest": "sha256:14edbf221c0dbf9bd72c9e8979f48284083cb66464a3c4d20f81625d53f8d752",
+      "identity_digest": "sha256:7be7a0142ea9461e3bcc3b1d1156e67664f5ad5b634af9304ae71d28d3f430f2",
       "cases": [
         {
           "source": "Empty",
@@ -4476,7 +4737,7 @@
           }
         }
       },
-      "identity_digest": "sha256:2825cdfe0af93f73e6d14d54ba40ba84d3d28bd9cc7bb58ecca3be7d02b19806",
+      "identity_digest": "sha256:8c593f7e5d73afeb8f24b889339f04f2850b802271270015616ecdf662b72b70",
       "cases": [
         {
           "source": {
@@ -4551,7 +4812,7 @@
           }
         }
       },
-      "identity_digest": "sha256:cda965d5fda8a41eade5eea7b229255ccf8e9f86000cb0ee7cb90b43d61cae91",
+      "identity_digest": "sha256:8dfa0e8e397596b6ffb1849eff727b765ceb1cd0e3e3c14051a87e4828ecf087",
       "cases": [
         {
           "source": {
@@ -4674,7 +4935,7 @@
           }
         }
       },
-      "identity_digest": "sha256:d4a18ef515f089f62426d268249fae5c8e326086233e99a955268b3ad8f3be12",
+      "identity_digest": "sha256:375e2ad15b29b3c9aa15371ad27920a6e7252282fe16b85b4905eaf83b5c038b",
       "cases": [
         {
           "source": {
@@ -4690,10 +4951,10 @@
             "asked_at": "2024-01-01T00:00:00Z",
             "kind": "q"
           },
-          "encoding": "61736b65645f617400000000000000082017a6101701650000000000000000000810627269656600000000000000052062000000000000000120726f77730000000000000004206c6162656c0000000000000005207800000000000000012076616c7565000000000000000520010000000000000001100000000000000002320000000000000001307479706500000000000000042071000000000000000120000000000000000432",
-          "digest": "sha256:7ac0fa10fce4bce66a2040e503bbda14ae6e081f7d58998f98b3b53080974de9",
-          "digest128": "sha256-128:7ac0fa10fce4bce66a2040e503bbda14",
-          "digest64": "sha256-64:7ac0fa10fce4bce6"
+          "encoding": "61736b65645f617400000000000000082017a6101701650000000000000000000810627269656600000000000000052062000000000000000120726f7773000000000000000420c3653d8edd1902dc145e06dcd4bc482ed76f81d5a7a2b374b4c5ba54a8ff850e227479706500000000000000042071000000000000000120000000000000000432",
+          "digest": "sha256:9b61732ed0c25a83c987bbaa6e002cad3f1dfb427c16efdf7a14a65f5326404d",
+          "digest128": "sha256-128:9b61732ed0c25a83c987bbaa6e002cad",
+          "digest64": "sha256-64:9b61732ed0c25a83"
         },
         {
           "source": {
@@ -4713,10 +4974,10 @@
             "kind": "q",
             "unlisted": 5
           },
-          "encoding": "61736b65645f617400000000000000082017a6101701650000000000000000000810627269656600000000000000052062000000000000000120726f77730000000000000004206c6162656c0000000000000005207800000000000000012076616c7565000000000000000520010000000000000001100000000000000002320000000000000001307479706500000000000000042071000000000000000120000000000000000432",
-          "digest": "sha256:7ac0fa10fce4bce66a2040e503bbda14ae6e081f7d58998f98b3b53080974de9",
-          "digest128": "sha256-128:7ac0fa10fce4bce66a2040e503bbda14",
-          "digest64": "sha256-64:7ac0fa10fce4bce6"
+          "encoding": "61736b65645f617400000000000000082017a6101701650000000000000000000810627269656600000000000000052062000000000000000120726f7773000000000000000420c3653d8edd1902dc145e06dcd4bc482ed76f81d5a7a2b374b4c5ba54a8ff850e227479706500000000000000042071000000000000000120000000000000000432",
+          "digest": "sha256:9b61732ed0c25a83c987bbaa6e002cad3f1dfb427c16efdf7a14a65f5326404d",
+          "digest128": "sha256-128:9b61732ed0c25a83c987bbaa6e002cad",
+          "digest64": "sha256-64:9b61732ed0c25a83"
         },
         {
           "source": {
@@ -4841,10 +5102,10 @@
               }
             }
           ],
-          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
-          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
-          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
-          "digest64": "sha256-64:21d1be7860ef6a3d"
+          "encoding": "46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde22000000000000000130",
+          "digest": "sha256:179dad14fc4d9cf79c2d942cc9711ea160f938cf8da606803420f73c623158df",
+          "digest128": "sha256-128:179dad14fc4d9cf79c2d942cc9711ea1",
+          "digest64": "sha256-64:179dad14fc4d9cf7"
         },
         {
           "source": [
@@ -4872,10 +5133,10 @@
               }
             }
           ],
-          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
-          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
-          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
-          "digest64": "sha256-64:21d1be7860ef6a3d"
+          "encoding": "46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde22000000000000000130",
+          "digest": "sha256:179dad14fc4d9cf79c2d942cc9711ea160f938cf8da606803420f73c623158df",
+          "digest128": "sha256-128:179dad14fc4d9cf79c2d942cc9711ea1",
+          "digest64": "sha256-64:179dad14fc4d9cf7"
         },
         {
           "source": [
@@ -4884,10 +5145,10 @@
               "printing": 3
             }
           ],
-          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
-          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
-          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
-          "digest64": "sha256-64:21d1be7860ef6a3d"
+          "encoding": "46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde22000000000000000130",
+          "digest": "sha256:179dad14fc4d9cf79c2d942cc9711ea160f938cf8da606803420f73c623158df",
+          "digest128": "sha256-128:179dad14fc4d9cf79c2d942cc9711ea1",
+          "digest64": "sha256-64:179dad14fc4d9cf7"
         }
       ]
     },
@@ -4928,10 +5189,10 @@
               }
             }
           },
-          "encoding": "610000000000000001206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000132",
-          "digest": "sha256:b5adea846404d283a00e08a0428f51fc33dd5f14aed1031601aa23b191e35341",
-          "digest128": "sha256-128:b5adea846404d283a00e08a0428f51fc",
-          "digest64": "sha256-64:b5adea846404d283"
+          "encoding": "6100000000000000012046ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde22000000000000000132",
+          "digest": "sha256:ffc02805dfaa60b1ba13963c110b42daec313b6c07ecfa16a39dcfe8cd3ab038",
+          "digest128": "sha256-128:ffc02805dfaa60b1ba13963c110b42da",
+          "digest64": "sha256-64:ffc02805dfaa60b1"
         },
         {
           "source": {
@@ -4940,10 +5201,10 @@
               "printing": 3
             }
           },
-          "encoding": "610000000000000001206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000132",
-          "digest": "sha256:b5adea846404d283a00e08a0428f51fc33dd5f14aed1031601aa23b191e35341",
-          "digest128": "sha256-128:b5adea846404d283a00e08a0428f51fc",
-          "digest64": "sha256-64:b5adea846404d283"
+          "encoding": "6100000000000000012046ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde22000000000000000132",
+          "digest": "sha256:ffc02805dfaa60b1ba13963c110b42daec313b6c07ecfa16a39dcfe8cd3ab038",
+          "digest128": "sha256-128:ffc02805dfaa60b1ba13963c110b42da",
+          "digest64": "sha256-64:ffc02805dfaa60b1"
         }
       ]
     },
@@ -4991,10 +5252,10 @@
               }
             }
           },
-          "encoding": "65646974696f6e0000000000000007206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e67000000000000000820030000000000000001100000000000000002327469746c6500000000000000052044756e65000000000000000420000000000000000232",
-          "digest": "sha256:ed80d2910951bcac0e9016e84b37b54e5d2983394dd32e5566b8c4f94189164f",
-          "digest128": "sha256-128:ed80d2910951bcac0e9016e84b37b54e",
-          "digest64": "sha256-64:ed80d2910951bcac"
+          "encoding": "65646974696f6e00000000000000072046ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde227469746c6500000000000000052044756e65000000000000000420000000000000000232",
+          "digest": "sha256:e0a44e851326f0b25c90c0d9ad3cc68b8348df73627b6516a4b76471cc580bb4",
+          "digest128": "sha256-128:e0a44e851326f0b25c90c0d9ad3cc68b",
+          "digest64": "sha256-64:e0a44e851326f0b2"
         },
         {
           "source": {
@@ -5004,10 +5265,10 @@
               "printing": 3
             }
           },
-          "encoding": "65646974696f6e0000000000000007206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e67000000000000000820030000000000000001100000000000000002327469746c6500000000000000052044756e65000000000000000420000000000000000232",
-          "digest": "sha256:ed80d2910951bcac0e9016e84b37b54e5d2983394dd32e5566b8c4f94189164f",
-          "digest128": "sha256-128:ed80d2910951bcac0e9016e84b37b54e",
-          "digest64": "sha256-64:ed80d2910951bcac"
+          "encoding": "65646974696f6e00000000000000072046ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde227469746c6500000000000000052044756e65000000000000000420000000000000000232",
+          "digest": "sha256:e0a44e851326f0b25c90c0d9ad3cc68b8348df73627b6516a4b76471cc580bb4",
+          "digest128": "sha256-128:e0a44e851326f0b25c90c0d9ad3cc68b",
+          "digest64": "sha256-64:e0a44e851326f0b2"
         }
       ]
     },
@@ -5908,7 +6169,7 @@
           }
         }
       ],
-      "identity_digest": "sha256:df705cc362965b47089ad7f667f5add7df29ce7317edcf25767ee8a6d390087d"
+      "identity_digest": "sha256:7f8257aaf70155850e888d8ce5860dfacec43fd6b6efa32a3dbd3b2abd0d8389"
     },
     {
       "name": "a union of one",
@@ -5954,7 +6215,7 @@
           }
         }
       ],
-      "identity_digest": "sha256:78a4325cfb32e19457a2d721314457e0c9e45af5c374da7081b4dfe6f0115075"
+      "identity_digest": "sha256:1316be5f77ef5027bb38c7ab24cb514f134cef9067e203ddf02b4cdc7eda2497"
     },
     {
       "name": "unreachable definitions",
@@ -5977,7 +6238,7 @@
           }
         }
       ],
-      "identity_digest": "sha256:f389665a89465fea37daf148b76d09a123a4ee7a4d4e50d9fcd5e371304e55b1"
+      "identity_digest": "sha256:00947f5a05399794f5f5938477ae518e171344f560e3c04227baa3319c037f58"
     }
   ],
   "text_forms": [

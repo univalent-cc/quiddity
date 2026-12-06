@@ -246,6 +246,23 @@ VALUES = [
         tags=set_(string("x"), string("y")),
         memo=null(),
     )),
+    # A container writes a child whose encoding is at most 32 bytes as it
+    # is, and a longer one as its digest (spec 3.6): a string of 23 bytes
+    # encodes to 32, one of 24 to 33.
+    ("list with a child of 32 bytes", list_(string("a" * 23))),
+    ("list with a child of 33 bytes", list_(string("a" * 24))),
+    ("list of long children", list_(string("x" * 40), string("y" * 100), int_(1))),
+    ("set of long members", set_(string("x" * 40), string("y" * 100), string("b"))),
+    ("set of equal long members", set_(string("x" * 40), string("x" * 40))),
+    ("map with a long key", map_((string("k" * 30), int_(1)), (string("a"), int_(2)))),
+    ("map with a long value", obj(title=string("t" * 50), id=int_(7))),
+    Tagged(("map duplicate key with long values",
+            map_((string("k"), string("v" * 50)), (string("k"), string("w" * 50)))), "multiset"),
+    ("map nested deeply", obj(
+        a=obj(b=obj(c=list_(string("deep" * 10), obj(d=string("e" * 33))))),
+        z=string("short"),
+    )),
+    ("map whose own encoding is long, in a list", list_(obj(name=string("n" * 10), note=string("m" * 10)))),
 ]
 
 DOMAINS = [

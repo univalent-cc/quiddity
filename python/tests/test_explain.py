@@ -33,6 +33,8 @@ def reencode(v: tuple[Any, ...]) -> bytes:
         return struct.pack(">d", v[1]) + b"\x11"
     if kind == "string":
         return v[1] + len(v[1]).to_bytes(8, "big") + b"\x20"
+    if kind == "digest":
+        return v[1] + b"\x22"
     if kind == "map":
         body = b"".join(reencode(k) + reencode(x) for k, x in v[1])
         return body + len(v[1]).to_bytes(8, "big") + b"\x32"
@@ -128,11 +130,24 @@ def test_every_kind_of_value_is_shown() -> None:
         "  set, empty",
         "  null",
         "  true",
-        "  map, 3 entries",
+        "  map, 3 entries (digest sha256:"
+        "a77aa576bd3f4a5a353d663f93609f9084ca9e89135b746d2c8833e43b9047e5)",
         '    integer 1: string "a"',
         "    key: list, 2 items",
         "        integer 1",
         "        integer 2",
         '    value: string "c"',
         '    string, 1 byte ff: string "b"',
+    ]
+    # The map is longer than 32 bytes, so the list holds its digest (spec
+    # 3.6), shown after it: the map's own digest.
+    assert q.explain(value[-1]).splitlines() == [
+        "digest: sha256:a77aa576bd3f4a5a353d663f93609f9084ca9e89135b746d2c8833e43b9047e5",
+        "map, 3 entries",
+        '  integer 1: string "a"',
+        "  key: list, 2 items",
+        "      integer 1",
+        "      integer 2",
+        '  value: string "c"',
+        '  string, 1 byte ff: string "b"',
     ]

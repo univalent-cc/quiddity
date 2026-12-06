@@ -21,6 +21,7 @@ defmodule Quiddity.Value do
   @t_int 0x10
   @t_float 0x11
   @t_string 0x20
+  @t_digest 0x22
   @t_list 0x30
   @t_set 0x31
   @t_map 0x32
@@ -58,23 +59,86 @@ defmodule Quiddity.Value do
 
   def string(s) when is_binary(s), do: [s, <<byte_size(s)::64, @t_string>>]
 
-  # A list's end, after its `count` items' encodings.
-  def list_end(count), do: <<count::64, @t_list>>
+  # A container writes a child whose encoding is at most this many bytes as
+  # it is, and a longer one as its digest (spec 3.6).
+  @inline_max 32
+  @value_prefix "quiddity/1/value"
 
-  # A set of encoded members, in canonical order (spec 2.5).
-  def set(members) do
-    sorted = members |> Enum.map(&IO.iodata_to_binary/1) |> Enum.sort()
+  # C(x) (spec 3.6): how a container writes a child whose encoding is
+  # `encoding`. Its encoding if that is at most 32 bytes, otherwise its
+  # digest and the tag 0x22. A container takes each child's contribution as
+  # soon as the child is encoded, so that it holds its children's
+  # contributions and nothing more. The child's encoding holds only its own
+  # children's contributions, and long scalars, which iodata refers to
+  # rather than copies.
+  #
+  # A list written as it comes (list_new/0) is given as its contribution
+  # already when it is long: 33 bytes ending with 0x22, which no encoding
+  # ends with (spec 3.1), so it is kept as it is.
+  def contribution(encoding) do
+    case IO.iodata_length(encoding) do
+      n when n <= @inline_max ->
+        IO.iodata_to_binary(encoding)
+
+      n when n == @inline_max + 1 ->
+        b = IO.iodata_to_binary(encoding)
+        if :binary.last(b) == @t_digest, do: b, else: hash_contribution(b)
+
+      _ ->
+        hash_contribution(encoding)
+    end
+  end
+
+  defp hash_contribution(encoding),
+    do: <<:crypto.hash(:sha256, [@value_prefix, encoding])::binary, @t_digest>>
+
+  # The digest S(v) (spec 4.1) of a value given as contribution/1 takes it:
+  # its encoding, or a list's contribution.
+  def digest_bytes(encoding) do
+    case contribution(encoding) do
+      <<digest::binary-32, @t_digest>> -> digest
+      short -> :crypto.hash(:sha256, [@value_prefix, short])
+    end
+  end
+
+  # A list of its items' contributions, in order, all given at once: for a
+  # list whose encoding is wanted whole.
+  def list(contributions), do: [contributions, <<length(contributions)::64, @t_list>>]
+
+  # A list written as its items come, holding at most 32 bytes of their
+  # contributions, and past that their running hash, so that nothing of the
+  # items is held (spec 3.6). list_push/2 adds an item's contribution, and
+  # list_close/2 gives the list's encoding, if it is at most 32 bytes, or
+  # else its contribution.
+  def list_new, do: {:short, [], 0}
+
+  def list_push({:short, acc, n}, c) when n + byte_size(c) <= @inline_max,
+    do: {:short, [acc, c], n + byte_size(c)}
+
+  def list_push({:short, acc, _n}, c),
+    do: {:hash, :crypto.hash_init(:sha256) |> :crypto.hash_update([@value_prefix, acc, c])}
+
+  def list_push({:hash, h}, c), do: {:hash, :crypto.hash_update(h, c)}
+
+  def list_close(state, count) do
+    tail = <<count::64, @t_list>>
+
+    case list_push(state, tail) do
+      {:short, acc, _n} -> IO.iodata_to_binary(acc)
+      {:hash, h} -> <<:crypto.hash_final(h)::binary, @t_digest>>
+    end
+  end
+
+  # A set of its members' contributions, in canonical order (spec 2.5).
+  def set(contributions) do
+    sorted = Enum.sort(contributions)
     [sorted, <<length(sorted)::64, @t_set>>]
   end
 
-  # A map of encoded entries, in canonical order: by key, then value (spec 2.5).
+  # A map of its entries' contributions, as {key, value}, in canonical order:
+  # by the key's, then the value's (spec 2.5).
   def map(entries) do
-    sorted =
-      entries
-      |> Enum.map(fn {k, v} -> {IO.iodata_to_binary(k), IO.iodata_to_binary(v)} end)
-      |> Enum.sort()
-      |> Enum.map(fn {k, v} -> [k, v] end)
-
+    sorted = entries |> Enum.sort() |> Enum.map(fn {k, v} -> [k, v] end)
     [sorted, <<length(sorted)::64, @t_map>>]
   end
 
@@ -88,15 +152,18 @@ defmodule Quiddity.Value do
   def scalar({:instant, n}) when is_integer(n), do: int(n)
   def scalar({:duration, n}) when is_integer(n), do: int(n)
 
-  # Whether an encoding is that of null.
-  def null?(encoding), do: IO.iodata_to_binary(encoding) == <<@t_null>>
+  # Whether an encoding is that of null. Its length is checked first, so
+  # that a long encoding is not copied to be looked at.
+  def null?(encoding),
+    do: IO.iodata_length(encoding) == 1 and IO.iodata_to_binary(encoding) == <<@t_null>>
 
   # Whether an encoding is that of an empty string, list, set or map.
   def empty?(encoding) do
-    case IO.iodata_to_binary(encoding) do
-      <<0::64, tag>> -> tag in [@t_string, @t_list, @t_set, @t_map]
-      _ -> false
-    end
+    IO.iodata_length(encoding) == 9 and
+      match?(
+        <<0::64, tag>> when tag in [@t_string, @t_list, @t_set, @t_map],
+        IO.iodata_to_binary(encoding)
+      )
   end
 
   # --- Reading encodings back ------------------------------------------------------
@@ -114,6 +181,8 @@ defmodule Quiddity.Value do
       <<0x7FF0000000000000::64, @t_float>> -> {:float, :infinity}
       <<0xFFF0000000000000::64, @t_float>> -> {:float, :neg_infinity}
       <<x::float-big-64, @t_float>> -> x
+      # A long list written as it came, given as its contribution (list_close/2).
+      <<_::binary-32, @t_digest>> -> {:container, :list}
       b -> scalar_tail(b)
     end
   end

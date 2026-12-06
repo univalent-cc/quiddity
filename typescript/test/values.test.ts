@@ -32,7 +32,7 @@ describe("values", () => {
       ["\ud800", "sha256:09909f4268716c49fb7346940132082a21c5ac92322badeefa123a2ebca9d8af"],
       [
         { shelf: [{ title: "Moby Dick", genres: new Set(["novel", "adventure"]) }], count: 1 },
-        "sha256:1f155e118562ffa477dc61daa0199edc45652015f208b2c0be33c76198c26ac1",
+        "sha256:e4f6d2b7f49076d9d4e299be8ee86fc3e8f508ff3fb9ac3c43d8c974a6d7a6cb",
       ],
       [3_600_000_005_000n, "sha256:c0ea30ddaa0a7306b6ae6760347d9f1a7ee65b6d4fa6a37a3c806a7cbbd0162e"],
     ];

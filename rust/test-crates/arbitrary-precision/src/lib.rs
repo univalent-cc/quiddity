@@ -13,6 +13,8 @@ mod tests {
     }
 
     /// The JSON vectors (spec 2.7) give the same digests with the feature.
+    /// Cases tagged `multiset` are passed over: a `Value` keeps only the
+    /// last member of a repeated name. `json_vectors_streamed` checks them.
     #[test]
     fn json_vectors() {
         let path = concat!(
@@ -22,10 +24,79 @@ mod tests {
         let text = std::fs::read_to_string(path).unwrap();
         let vectors: Value = serde_json::from_str(&text).unwrap();
         for case in vectors["json"].as_array().unwrap() {
+            let multiset = case["tags"]
+                .as_array()
+                .is_some_and(|tags| tags.iter().any(|t| t == "multiset"));
+            if multiset {
+                continue;
+            }
             let json = case["text"].as_str().unwrap();
             assert_eq!(
                 digest(json).to_string(),
                 case["digest"].as_str().unwrap(),
+                "{json}"
+            );
+        }
+    }
+
+    /// The JSON vectors' texts and digests (spec 2.7).
+    fn json_cases() -> Vec<(String, String)> {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../test-vectors/quiddity-v1.json"
+        );
+        let vectors: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        vectors["json"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|case| {
+                let field = |name: &str| case[name].as_str().unwrap().to_owned();
+                (field("text"), field("digest"))
+            })
+            .collect()
+    }
+
+    /// JSON text, streamed by serde_json's deserializer into a serializer.
+    /// With the feature, it gives each number as a map whose one member
+    /// holds the number's text.
+    struct Text<'a>(&'a str);
+
+    impl serde::Serialize for Text<'_> {
+        fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+            let mut de = serde_json::Deserializer::from_str(self.0);
+            serde_transcode::transcode(&mut de, s)
+        }
+    }
+
+    /// Streamed into `quiddity::serde`, and through an identity of kind
+    /// `any`, the JSON vectors give their digests: every member of a
+    /// repeated name is kept (spec 2.1), and every number is the one spec
+    /// 2.7 gives.
+    #[test]
+    fn json_vectors_streamed() {
+        use quiddity::identity::{Identity, Kind};
+        let any = Identity::new(Kind::Any).unwrap();
+        for (json, digest) in json_cases() {
+            let streamed = quiddity::serde::digest(&Text(&json)).unwrap();
+            assert_eq!(streamed.to_string(), digest, "{json}");
+            assert_eq!(
+                any.digest(&Text(&json)).unwrap().to_string(),
+                digest,
+                "{json}"
+            );
+        }
+    }
+
+    /// `quiddity::serde` reads a `Value`, whose numbers the feature
+    /// serializes as structs holding their text, as its `Quiddity` impl does.
+    #[test]
+    fn serde_digests_of_values() {
+        for (json, _) in json_cases() {
+            let value: Value = serde_json::from_str(&json).unwrap();
+            assert_eq!(
+                quiddity::serde::digest(&value).unwrap(),
+                value.quiddity(),
                 "{json}"
             );
         }

@@ -614,7 +614,9 @@ SHA-256 per entry; an additive hash is unusual and harder to specify.
 Consequences:
 
 - Sorting needs each entry encoded into a buffer (`alloc`), as before; only
-  the comparison is cheaper.
+  the comparison is cheaper. (Superseded by D24, which sorts by
+  contributions of at most 33 bytes, so that no entry's full encoding is
+  held.)
 - A `BTreeMap` cannot stream in its own order, because Rust's `Ord` almost
   never matches encoded-byte order (a negative integer's encoding starts
   with `0xFF`). Every map and set is sorted.
@@ -1067,6 +1069,18 @@ text instead. A repeated key keeps both values, as `quiddity::serde` does
 The tree is a copy, even of a `Value`: an identity needs lookahead (union
 alternatives, internal tags), and stable Rust cannot specialize on a
 `Value` input. `identity` requires `serde`.
+
+Changed 2026-12-06 (D24): `Identity::digest` builds no tree. The applier
+(`identity/apply.rs`) is a serde serializer that reads each value with its
+kind as serde gives it, in the same forms as before, and writes it at once,
+a container's children as their contributions: nothing of the input is
+held. A value is serialized exactly once, as a streaming source (JSON text
+through a transcoder) can only be; a member no field reads is serialized to
+nothing. The lookahead an identity needs (a union of object kinds told
+apart by their members, an internally or adjacently tagged union whose tag
+comes after other members) is met without a copy: each member is read
+under every candidate as it comes, and the others are dropped once the
+choice is known, which costs time for those values only.
 
 Changed 2026-10-14: `identity` no longer requires `serde_json`. `Identity`
 and its parts derive `Serialize` and `Deserialize`, whose shape is the
@@ -1689,6 +1703,36 @@ the test vectors' "custom_types" section checks them in each. Python read
 a declared class as its declared entries, and a class with `__quiddity__`
 as the value that method returns, under every kind, which broke rule 2; it
 now reads both as their attributes under any kind but `any`.
+
+## D24. Containers write long children as their digests
+
+Decided 2026-12-05; supersedes D13's order on full encodings. The analysis
+and measurements are in `proposal-bounded-entries-2026-12-05.md`.
+
+A list, set or map writes each child (item, member, key, value) as its
+contribution: its encoding if that is at most 32 bytes, otherwise its
+structural digest followed by the tag `0x22` (spec 3.6). Sets and maps are
+sorted by contributions (2.5).
+
+D13 ordered children by their full encodings and weighed per-entry hashing
+on CPU cost only. It did not weigh what that order forces: to hash a map,
+an implementation must hold its entries' full encodings, or encode them
+again for each comparison; as built, every implementation held them, and
+copied them again at each level of nesting. On a value holding 60 MB of
+text, the Python package held 65 MB while digesting it.
+
+With contributions, a container holds at most 33 bytes of each child, a
+list none; each value is encoded once, in one pass; and the work grows with
+the input's size, not its depth. A long child's contribution is its own
+digest, so a value can also be built from the inside out, as a JSON
+parser's hooks build it. Containers whose children all encode to 32 bytes
+or fewer encode as before, and keep their digests.
+
+The threshold is 32 so that a contribution is never larger than a digest:
+what a container holds is a table of digests and short values. A larger
+threshold would save a little hashing (on record-like data, 16% of children
+are hashed separately at 32, 4% at 128) but would let a container hold that
+much of each child.
 
 ## Features under consideration
 

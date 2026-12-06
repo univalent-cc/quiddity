@@ -153,24 +153,30 @@ identical byte strings.
 ### 2.5 Canonical order
 
 Sets and maps are unordered. Their encodings (3.6, 3.7) arrange members and
-entries in the **canonical order**, which is defined on encodings:
+entries in the **canonical order**, which is defined on contributions
+(3.6), the bytes by which a container writes each of its children:
 
 - Byte strings are compared lexicographically: at the first position where
   they differ, the one with the lesser byte, as an unsigned integer, is
   less; if one is a proper prefix of the other, the shorter is less.
-- Set members are arranged by their encodings `E(m)`.
-- Map entries are arranged by the encodings of their keys `E(k)`, and
-  entries whose keys have identical encodings by the encodings of their
-  values `E(v)`.
+- Set members are arranged by their contributions `C(m)`.
+- Map entries are arranged by the contributions of their keys `C(k)`, and
+  entries whose keys have identical contributions by the contributions of
+  their values `C(v)`.
 - Equal members, and entries equal in both key and value, are all retained;
   their relative order does not affect the encoding.
 
 The canonical order depends only on the values, never on the type of
 container holding them or its iteration order. It is not, in general,
 numeric or alphabetical order: `-1` follows `1`, because the encoding of
-`-1` begins with `0xFF`. (Informative: for strings that do not contain the
-byte `0x00`, it coincides with byte order, which for UTF-8 text is
-code-point order.)
+`-1` begins with `0xFF`, and a value whose encoding is longer than 32 bytes
+is placed by its digest. (Informative: for strings of at most 23 bytes that
+do not contain the byte `0x00`, it coincides with byte order, which for
+UTF-8 text is code-point order.)
+
+Because a child's contribution is at most 33 bytes, an implementation can
+sort a container's children without holding their encodings, and encode
+every value in one pass (informative).
 
 ### 2.6 Times and durations
 
@@ -248,7 +254,9 @@ size, by a length or count, followed by a one-byte **tag** identifying its
 kind. Because each encoding ends with its tag, and a variable-size encoding's
 extent is given by the fixed-width length or count before the tag, an
 encoding can be parsed unambiguously from its last byte backwards. This
-makes the encoding injective: distinct values have distinct encodings.
+makes the encoding injective: distinct values have distinct encodings,
+except where children of containers whose encodings are longer than 32
+bytes have the same digest (3.6), which would be a SHA-256 collision.
 
 ### 3.2 Tags
 
@@ -260,6 +268,7 @@ makes the encoding injective: distinct values have distinct encodings.
 | integer | `0x10` |
 | float | `0x11` |
 | string | `0x20` |
+| digest of a container's child (3.6) | `0x22` |
 | list | `0x30` |
 | set | `0x31` |
 | map | `0x32` |
@@ -307,16 +316,27 @@ stream) before its length is known; the length is written after it.
 
 ### 3.6 Lists and sets
 
+A container writes each of its children (a list's items, a set's members,
+a map's keys and values) as the child's **contribution**:
+
+```
+C(x) = E(x)              if E(x) is at most 32 bytes
+C(x) = S(x) ‖ [0x22]     otherwise
+```
+
+where `S(x)` is the structural digest of `x` (4.1). A contribution is
+therefore at most 33 bytes, and a long child's contribution is its digest.
+
 For a list `[v1, …, vn]`:
 
 ```
-E(list) = E(v1) ‖ … ‖ E(vn) ‖ u64be(n) ‖ [0x30]
+E(list) = C(v1) ‖ … ‖ C(vn) ‖ u64be(n) ‖ [0x30]
 ```
 
 For a set with members `m1, …, mn` arranged in canonical order (2.5):
 
 ```
-E(set) = E(m1) ‖ … ‖ E(mn) ‖ u64be(n) ‖ [0x31]
+E(set) = C(m1) ‖ … ‖ C(mn) ‖ u64be(n) ‖ [0x31]
 ```
 
 ### 3.7 Maps
@@ -325,7 +345,7 @@ For a map with entries `(k1, v1), …, (kn, vn)` arranged in canonical order
 (2.5):
 
 ```
-E(map) = E(k1) ‖ E(v1) ‖ … ‖ E(kn) ‖ E(vn) ‖ u64be(n) ‖ [0x32]
+E(map) = C(k1) ‖ C(v1) ‖ … ‖ C(kn) ‖ C(vn) ‖ u64be(n) ‖ [0x32]
 ```
 
 `n` is the number of entries.
@@ -1280,10 +1300,13 @@ digest `S(v)`.
 | `[1, "a"]` | `01 0000000000000001 10 61 0000000000000001 20 0000000000000002 30` | `6d359306fa0b11cbc527ad722b2ad1a84ee1ff8e8da24d442e1778271cd0bd5e` |
 | set `{2, 1}` | `01 0000000000000001 10 02 0000000000000001 10 0000000000000002 31` | `64406ae97b773d0d58df470287202a49cea075a3bd13fa3a7cd500b329d0bb08` |
 | `{"start": 10, "end": 15}` | `656e64 0000000000000003 20 0f 0000000000000001 10 7374617274 0000000000000005 20 0a 0000000000000001 10 0000000000000002 32` | `ce5c58de07557be10cb78541577e3812bdb0b96b8af3aa17c4224753841bd989` |
+| `["aaaaaaaaaaaaaaaaaaaaaaaa"]` (24 bytes) | `0d4a34c65e689825fd83503029a0bed9b4b5d8ea9b521592853af0bbef001952 22 0000000000000001 30` | `29d2d56e7ca72828c46ffea983c256f5a34e5d2c181cfc92ba4f253c4dee7f8f` |
 
 Spaces in `E(v)` separate fields for readability and are not part of the
 encoding. In the map example, the entry with key `"end"` precedes the entry
-with key `"start"` by canonical order.
+with key `"start"` by canonical order. In the last example, the string's
+encoding is 33 bytes, so the list holds its digest, `S("aaa…a")`, and the
+tag `0x22` (3.6).
 
 Domain example: for the map `{"to": "bob", "amount": 100}`,
 
@@ -1322,7 +1345,7 @@ rounds them to binary64.
 | Lone surrogates | An error | Encoded as WTF-8 (2.3) |
 | Binary data, sets, non-string keys | Not representable | A string of bytes (2.3), a set, keys of any kind |
 | Duplicate keys | An error | Kept: a map with an entry for each (2.1, 2.7); maps and sets are multisets |
-| Order of keys | By UTF-16 code units | By encoding (2.5); the orders differ between characters U+E000 to U+FFFF and characters above U+FFFF |
+| Order of keys | By UTF-16 code units | By contribution (2.5): for a short key, its encoding, whose order differs from UTF-16's between characters U+E000 to U+FFFF and characters above U+FFFF; for a long one, its digest |
 | Framing | JSON text, with escaping | A length or count and a tag after each value, without escaping (3.1) |
 | Floats | ECMAScript's shortest round-trip decimal text | The 8 bytes of binary64 (3.4) |
 | Hash input | Not specified | Prefixed and domain-separated (4.1, 4.2) |
