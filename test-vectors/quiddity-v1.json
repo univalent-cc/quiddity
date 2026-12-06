@@ -1317,6 +1317,16 @@
       "digest64": "sha256-64:c7b5dd5ba3d770f5"
     },
     {
+      "text": "-9223372036854775809",
+      "group": 7,
+      "digest": "sha256:c7b5dd5ba3d770f545dcc8f53aa006a546fa1a3643e2a95564acb5786759b1e9",
+      "digest128": "sha256-128:c7b5dd5ba3d770f545dcc8f53aa006a5",
+      "digest64": "sha256-64:c7b5dd5ba3d770f5",
+      "tags": [
+        "beyond-64-bit-int"
+      ]
+    },
+    {
       "text": "18446744073709551616",
       "group": 8,
       "digest": "sha256:ea68dd7237027dea9aa364321e866776f344a219dbc0d3eae2f1b03e0553d9a8",

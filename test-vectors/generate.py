@@ -269,7 +269,8 @@ JSON = [
     ("9007199254740992", "9007199254740993.0", "9007199254740992.0"),
     Tagged(("9007199254740993",), "inexact-in-float64"),
     Tagged(("18446744073709551615",), "inexact-in-float64"),
-    ("-9223372036854775808",),
+    # Just below −2^63, the nearest binary64 is −2^63 itself (spec 2.7).
+    ("-9223372036854775808", Tagged("-9223372036854775809", "beyond-64-bit-int")),
     # Beyond 64 bits, the nearest binary64.
     Tagged(("18446744073709551616", "18446744073709551617", "1.8446744073709552e19"), "beyond-64-bit-int"),
     # Beyond binary64: +∞ or −∞; just below the bound, the largest finite

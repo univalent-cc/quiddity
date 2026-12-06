@@ -227,7 +227,9 @@ it), and one of magnitude at most 2^−1075, half the smallest subnormal, is
 binary64 value 2^53, the integer 9007199254740992; `1e400` is +∞, and
 `1.7976931348623158e308` is the largest finite binary64 value, an integer.
 The bounds are those of 64-bit integers, which most JSON parsers represent
-exactly.
+exactly. Just outside them a number rounds to a boundary:
+`-9223372036854775809` is −2^63, the same as `-9223372036854775808`, and
+`18446744073709551617` is 2^64.
 
 An object with a repeated member name, names compared after escapes are
 decoded, is a map with an entry for each member (2.1), so `{"k":1,"k":2}`
@@ -450,6 +452,14 @@ to one of these source types. A value that is already a data-model value of
 a kind's result (such as bytes for `bytes`, or an instant for `instant`) is
 taken as it is.
 
+A value of a type that has digest rules of its own in the implementing
+language, such as a type with its own identity, is an object whose members
+are its fields, whatever its type: wherever an identity gives a kind other
+than `any`, the identity takes precedence over the type's rules. `any`
+specifies nothing about a value, so under it the value is digested by its
+type's own rules (5.4). An implementation that cannot see a value's type
+reads it as it otherwise would.
+
 ### 5.3 Identities
 
 An identity is a map with these members. In its JSON form it is a JSON
@@ -533,7 +543,7 @@ conversion** (5.5). A source value of any other type is an error.
 | union | `{"union": [k1, …, kn]}` | (5.7) | (5.7) | the chosen alternative's value |
 | tagged | `{"tagged": {…}}` | (5.8) | | (5.8) |
 | ref | `{"ref": "name"}` | as the definition | as the definition | as the definition |
-| any | `"any"` | every type | | the source value as it is: by 2.7 for JSON |
+| any | `"any"` | every type | | the source value as it is: by 2.7 for JSON, and by its type's own rules for a value that has them (5.2) |
 
 Options:
 
@@ -1226,7 +1236,7 @@ notation for values. The file has these sections:
   language, written in the generator's notation, which a harness makes a
   value of such a type. Under the kind `any` such a value is digested by its
   own identity; under any other kind its fields are read, as an object's
-  members are. It applies to implementations whose identities can see a
+  members are (5.2). It applies to implementations whose identities can see a
   value's type, which Rust's, reading values through serde, cannot.
 - `invalid_identities`: identities that MUST be rejected (5.9).
 - `same_identity`: pairs of identities with the same digest (5.10).
