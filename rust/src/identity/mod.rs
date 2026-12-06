@@ -733,7 +733,8 @@ impl Kind {
         Kind::Set(Box::new(member.into()))
     }
 
-    /// `kind` or null.
+    /// `kind` or null. `Kind::Any` and `Kind::Null` accept null already, so
+    /// for either, this is that kind itself.
     ///
     /// # Examples
     ///
@@ -749,7 +750,12 @@ impl Kind {
     /// # }
     /// ```
     pub fn optional(kind: impl Into<Kind>) -> Kind {
-        Kind::Union(alloc::vec![Kind::Null, kind.into()])
+        match kind.into() {
+            // `any` and `null` accept null already; a union of null with
+            // either would be invalid (spec 5.7).
+            kind @ (Kind::Any | Kind::Null) => kind,
+            kind => Kind::Union(alloc::vec![Kind::Null, kind]),
+        }
     }
 
     /// The identity this kind is placed in, for recursive types: a tree

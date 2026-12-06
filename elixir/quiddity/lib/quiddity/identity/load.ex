@@ -228,7 +228,9 @@ defmodule Quiddity.Identity.Load do
     out =
       case Map.fetch(f, "quantize") do
         {:ok, q} ->
-          unless integer?(q) and q >= 1, do: invalid!(path, "quantize must be a positive integer")
+          unless integer?(q) and q >= 1 and q <= 18_446_744_073_709_551_615,
+            do: invalid!(path, "quantize must be a positive integer at most 2^64 - 1")
+
           if q != 1, do: Map.put(out, "quantize", q), else: out
 
         :error ->

@@ -188,8 +188,8 @@ def _canonical_object(v: Any, path: str) -> dict[str, Any]:
             raise InvalidIdentity("a field has quantize or decimals, not both", fp)
         if "quantize" in f:
             q = f["quantize"]
-            if not _int(q) or q < 1:
-                raise InvalidIdentity("quantize is a positive integer", f"{fp}.quantize")
+            if not _int(q) or not 1 <= q <= 2**64 - 1:
+                raise InvalidIdentity("quantize is a positive integer at most 2^64 - 1", f"{fp}.quantize")
             if q != 1:
                 out["quantize"] = q
         if "decimals" in f:

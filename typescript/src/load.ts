@@ -193,7 +193,9 @@ function canonicalObject(v: unknown, where: string): Record<string, unknown> {
     }
     if (Object.hasOwn(f, "quantize")) {
       const q = integer(f["quantize"], `${fw}.quantize`);
-      if (q < 1n) throw new InvalidIdentity("quantize must be a positive integer", `${fw}.quantize`);
+      if (q < 1n || q > 2n ** 64n - 1n) {
+        throw new InvalidIdentity("quantize must be a positive integer at most 2^64 - 1", `${fw}.quantize`);
+      }
       if (q !== 1n) out["quantize"] = jsonInteger(q);
     }
     if (Object.hasOwn(f, "decimals")) {

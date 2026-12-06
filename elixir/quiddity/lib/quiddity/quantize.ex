@@ -14,7 +14,11 @@ defmodule Quiddity.Quantize do
   def quantize({:duration, n}, step), do: {:duration, quantize(n, step)}
 
   def quantize(other, _step),
-    do: raise(ArgumentError, "quantize applies to integers and times, not #{inspect(other)}")
+    do:
+      raise(%Quiddity.Error{
+        path: "$",
+        message: "quantize applies to integers and times, not #{inspect(other)}"
+      })
 
   @doc """
   `value` rounded down to `d` decimal places. A float is taken as the
@@ -34,7 +38,11 @@ defmodule Quiddity.Quantize do
   end
 
   def decimals(other, _d),
-    do: raise(ArgumentError, "decimals applies to numbers, not #{inspect(other)}")
+    do:
+      raise(%Quiddity.Error{
+        path: "$",
+        message: "decimals applies to numbers, not #{inspect(other)}"
+      })
 
   # mantissa × 10^exponent, rounded down to a multiple of 10^-d, as a
   # data-model number.

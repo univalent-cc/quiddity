@@ -78,6 +78,11 @@ defmodule Quiddity.Derive do
   end
 
   defp resolve!(module, fields, rule, selection, field_opts) do
+    for {_, names} <- selection,
+        name <- List.wrap(names),
+        name not in fields,
+        do: fail!(module, "#{inspect(name)} in `only` or `except` is not a field")
+
     selected =
       case selection do
         [only: only] -> Enum.filter(fields, &(&1 in only))
@@ -122,6 +127,16 @@ defmodule Quiddity.Derive do
     if (e = opts[:encode_as]) && e != :set,
       do: fail!(module, "a field's `encode_as` must be `:set`")
 
+    if opts[:encode_as] == :set and (opts[:quantize] || opts[:decimals]),
+      do:
+        fail!(
+          module,
+          "field #{inspect(field)}: a set cannot be rounded, so `encode_as: :set` " <>
+            "cannot be combined with `quantize` or `decimals`"
+        )
+
+    if (kind = opts[:kind]) && self_contained?(kind), do: check_kind!(module, field, kind, opts)
+
     if opts[:flatten] &&
          Enum.any?([:rename, :omit_nil, :omit_empty, :quantize, :decimals, :encode_as], &opts[&1]),
        do: fail!(module, "`flatten` cannot be combined with options for a field's key or value")
@@ -131,6 +146,33 @@ defmodule Quiddity.Derive do
 
     :ok
   end
+
+  # A declared kind that names no other module is checked when the struct is
+  # compiled, by the rules an exported identity is checked by (spec 5.9).
+  defp check_kind!(module, field, kind, opts) do
+    if opts[:encode_as] == :set and not match?({:list, _}, kind) and kind != :any do
+      fail!(
+        module,
+        "field #{inspect(field)}: `encode_as: :set` needs a list kind, not #{inspect(kind)}"
+      )
+    end
+
+    case Quiddity.Identity.new({:object, [{field, exported_field(kind, opts)}]}) do
+      {:ok, _} -> :ok
+      {:error, e} -> fail!(module, "field #{inspect(field)}: #{e.message}")
+    end
+  end
+
+  defp self_contained?(k)
+       when k in [:null, :bool, :integer, :number, :string, :uuid, :path, :any] or
+              k in [:bytes, :instant, :duration],
+       do: true
+
+  defp self_contained?({k, opts}) when k in [:bytes, :instant, :duration],
+    do: Keyword.keyword?(opts)
+
+  defp self_contained?({k, item}) when k in [:list, :set, :optional], do: self_contained?(item)
+  defp self_contained?(_), do: false
 
   defp check_fields!(module, fields, field_opts) do
     unless Keyword.keyword?(field_opts),
@@ -237,15 +279,25 @@ defmodule Quiddity.Derive do
     # A declared `kind:`, else the struct's typespec, else :any.
     kind = export_kind(opts[:kind] || Map.get(typespec_kinds, field, :any), opts)
 
+    if kind == :any and (opts[:quantize] || opts[:decimals]) do
+      raise %Quiddity.Error{
+        path: "$.#{key}",
+        message:
+          "#{inspect(module)}: the field #{inspect(field)} is rounded, so its kind cannot be " <>
+            "exported as any; declare it with `kind:` or in the struct's @type t"
+      }
+    end
+
+    {key, exported_field(kind, opts)}
+  end
+
+  # A field's exported form, from its kind and its options.
+  defp exported_field(kind, opts) do
     kind =
-      if opts[:encode_as] == :set do
-        case kind do
-          {:list, item} -> {:set, item}
-          :any -> {:set, :any}
-          other -> other
-        end
-      else
-        kind
+      case {opts[:encode_as], kind} do
+        {:set, {:list, item}} -> {:set, item}
+        {:set, :any} -> {:set, :any}
+        _ -> kind
       end
 
     field_opts =
@@ -257,7 +309,7 @@ defmodule Quiddity.Derive do
       ]
       |> Enum.reject(fn {_, v} -> v in [nil, false] end)
 
-    {key, Quiddity.Identity.field(kind, field_opts)}
+    Quiddity.Identity.field(kind, field_opts)
   end
 
   # A field's declared kind; a module deriving Quiddity.Digester stands for
@@ -320,12 +372,6 @@ defmodule Quiddity.Derive do
     cond do
       opts[:flatten] ->
         {:flatten, what}
-
-      opts[:encode_as] == :set and opts[:quantize] ->
-        raise ArgumentError, "quantize applies to integers and times, not a set"
-
-      opts[:encode_as] == :set and opts[:decimals] ->
-        raise ArgumentError, "decimals applies to numbers, not a set"
 
       opts[:encode_as] == :set ->
         :set

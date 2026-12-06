@@ -434,6 +434,14 @@ IDENTITIES = [
         ({"n": 12}, {"n": 19}),
         ({}, {"n": None}),
     ]),
+    # `any` accepts null itself, so a field of it is left out when null with
+    # no union (a union of null and any is invalid, 5.7).
+    ("any left out when null", doc({"object": {"fields": {
+        "a": {"kind": "any", "omit": ["none"]}, "b": {"kind": "integer"}}}}), [
+        ({"b": 1}, {"a": None, "b": 1}),
+        ({"a": 1, "b": 1}, {"a": 1.0, "b": 1}),
+        ({"a": [1, "x"], "b": 1},),
+    ]),
     ("bool or string", doc({"union": ["bool", "string"]}), [
         (True,), ("yes",), ("true",), ("TRUE",),
     ]),
@@ -518,17 +526,20 @@ INVALID_IDENTITIES = [
     ("duplicate label", doc({"tagged": {"variants": {"A": {}, "B": {"rename": "A"}}}})),
     ("missing discriminant", doc({"tagged": {"encode_as": "int", "variants": {"A": {}}}})),
     ("quantize a string", doc({"object": {"fields": {"s": {"kind": "string", "quantize": 10}}}})),
+    ("quantize a set", doc({"object": {"fields": {"s": {"kind": {"set": "integer"}, "quantize": 10}}}})),
     ("decimals on an integer", doc({"object": {"fields": {"n": {"kind": "integer", "decimals": 2}}}})),
     ("quantize written as a float", doc({"object": {"fields": {"n": {"kind": "integer", "quantize": 5.0}}}})),
     ("decimals written as a float", doc({"object": {"fields": {"x": {"kind": "number", "decimals": 2.0}}}})),
     ("quantize a string of digits", doc({"object": {"fields": {"n": {"kind": "integer", "quantize": "5"}}}})),
     ("discriminant written as a float", doc({"tagged": {"encode_as": "int", "variants": {"A": {"discriminant": 1.0}}}})),
     ("quantize zero", doc({"object": {"fields": {"n": {"kind": "integer", "quantize": 0}}}})),
+    ("quantize beyond 64 bits", doc({"object": {"fields": {"n": {"kind": "integer", "quantize": 2**64}}}})),
     ("decimals out of range", doc({"object": {"fields": {"x": {"kind": "number", "decimals": 301}}}})),
     ("quantize and decimals", doc({"object": {"fields": {"x": {"kind": "number", "quantize": 10, "decimals": 2}}}})),
     ("quantize a union of two kinds", doc({"object": {"fields": {
         "n": {"kind": {"union": ["integer", "string"]}, "quantize": 10}}}})),
     ("discriminant beyond 64 bits", doc({"tagged": {"encode_as": "int", "variants": {"A": {"discriminant": 2**64}}}})),
+    ("discriminant below 64 bits", doc({"tagged": {"encode_as": "int", "variants": {"A": {"discriminant": -2**63 - 1}}}})),
     ("discriminant without int", doc({"tagged": {"variants": {"A": {"discriminant": 1}}}})),
 ]
 

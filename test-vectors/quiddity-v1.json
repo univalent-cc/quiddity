@@ -4021,6 +4021,81 @@
       ]
     },
     {
+      "name": "any left out when null",
+      "identity": {
+        "root": {
+          "object": {
+            "fields": {
+              "a": {
+                "kind": "any",
+                "omit": [
+                  "none"
+                ]
+              },
+              "b": {
+                "kind": "integer"
+              }
+            }
+          }
+        }
+      },
+      "identity_digest": "sha256:39103741f610e4c0d8c765e0d2309d31a1c853fc99dadf060f7563a275b9db49",
+      "cases": [
+        {
+          "source": {
+            "b": 1
+          },
+          "encoding": "6200000000000000012001000000000000000110000000000000000132",
+          "digest": "sha256:b8948e807cfdcb1bbdec2fe64343e50b5d097ea7cab69ab385220b026015cf97",
+          "digest128": "sha256-128:b8948e807cfdcb1bbdec2fe64343e50b",
+          "digest64": "sha256-64:b8948e807cfdcb1b"
+        },
+        {
+          "source": {
+            "a": null,
+            "b": 1
+          },
+          "encoding": "6200000000000000012001000000000000000110000000000000000132",
+          "digest": "sha256:b8948e807cfdcb1bbdec2fe64343e50b5d097ea7cab69ab385220b026015cf97",
+          "digest128": "sha256-128:b8948e807cfdcb1bbdec2fe64343e50b",
+          "digest64": "sha256-64:b8948e807cfdcb1b"
+        },
+        {
+          "source": {
+            "a": 1,
+            "b": 1
+          },
+          "encoding": "61000000000000000120010000000000000001106200000000000000012001000000000000000110000000000000000232",
+          "digest": "sha256:1aa69250abc97d657afa984a86e38e0645e34707b2454723f8748e997fa6c562",
+          "digest128": "sha256-128:1aa69250abc97d657afa984a86e38e06",
+          "digest64": "sha256-64:1aa69250abc97d65"
+        },
+        {
+          "source": {
+            "a": 1.0,
+            "b": 1
+          },
+          "encoding": "61000000000000000120010000000000000001106200000000000000012001000000000000000110000000000000000232",
+          "digest": "sha256:1aa69250abc97d657afa984a86e38e0645e34707b2454723f8748e997fa6c562",
+          "digest128": "sha256-128:1aa69250abc97d657afa984a86e38e06",
+          "digest64": "sha256-64:1aa69250abc97d65"
+        },
+        {
+          "source": {
+            "a": [
+              1,
+              "x"
+            ],
+            "b": 1
+          },
+          "encoding": "6100000000000000012001000000000000000110780000000000000001200000000000000002306200000000000000012001000000000000000110000000000000000232",
+          "digest": "sha256:8d6af939064a9be58848a35cd36515b580ef8f5ed97007efe221cae1e90d17c3",
+          "digest128": "sha256-128:8d6af939064a9be58848a35cd36515b5",
+          "digest64": "sha256-64:8d6af939064a9be5"
+        }
+      ]
+    },
+    {
       "name": "bool or string",
       "identity": {
         "root": {
@@ -4960,6 +5035,23 @@
       }
     },
     {
+      "name": "quantize a set",
+      "identity": {
+        "root": {
+          "object": {
+            "fields": {
+              "s": {
+                "kind": {
+                  "set": "integer"
+                },
+                "quantize": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "decimals on an integer",
       "identity": {
         "root": {
@@ -5050,6 +5142,21 @@
       }
     },
     {
+      "name": "quantize beyond 64 bits",
+      "identity": {
+        "root": {
+          "object": {
+            "fields": {
+              "n": {
+                "kind": "integer",
+                "quantize": 18446744073709551616
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "decimals out of range",
       "identity": {
         "root": {
@@ -5109,6 +5216,21 @@
             "variants": {
               "A": {
                 "discriminant": 18446744073709551616
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "discriminant below 64 bits",
+      "identity": {
+        "root": {
+          "tagged": {
+            "encode_as": "int",
+            "variants": {
+              "A": {
+                "discriminant": -9223372036854775809
               }
             }
           }

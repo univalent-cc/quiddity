@@ -395,10 +395,15 @@ defmodule Quiddity.Identity do
   defp field_doc({:field, kind, opts}, path) do
     kind_doc = to_doc(kind, path)
 
+    # `any` and `null` accept null already; a union of null with either
+    # would be invalid (5.7).
+    nullable =
+      if kind_doc in ["any", "null"], do: kind_doc, else: %{"union" => ["null", kind_doc]}
+
     {kind_doc, omit} =
       cond do
-        Keyword.get(opts, :omit_empty) -> {%{"union" => ["null", kind_doc]}, ["empty", "none"]}
-        Keyword.get(opts, :optional) -> {%{"union" => ["null", kind_doc]}, ["none"]}
+        Keyword.get(opts, :omit_empty) -> {nullable, ["empty", "none"]}
+        Keyword.get(opts, :optional) -> {nullable, ["none"]}
         true -> {kind_doc, []}
       end
 

@@ -1,8 +1,9 @@
 defmodule AshQuiddity.Verifiers.VerifyFields do
   @moduledoc false
   # Checks the `quiddity` section against the resource once it is compiled:
-  # every field it names exists, identities have distinct names, and fields
-  # the followed encoder names are not renamed. Verifiers run after
+  # every field it names exists, identities have distinct names, fields the
+  # followed encoder names are not renamed, and no field has options that
+  # cannot work together. Verifiers run after
   # compilation, so they add no compile-time dependencies between resources.
   use Spark.Dsl.Verifier
 
@@ -72,6 +73,22 @@ defmodule AshQuiddity.Verifiers.VerifyFields do
 
         f.quantize != nil and f.decimals != nil ->
           {:halt, error(resource, "#{inspect(f.name)} has quantize or decimals, not both")}
+
+        f.encode_as == :set and (f.quantize != nil or f.decimals != nil) ->
+          {:halt,
+           error(
+             resource,
+             "#{inspect(f.name)}: a set cannot be rounded, so `encode_as: :set` cannot be " <>
+               "combined with `quantize` or `decimals`"
+           )}
+
+        f.flatten &&
+            Enum.any?([f.rename, f.omit_nil, f.omit_empty, f.quantize, f.decimals, f.encode_as]) ->
+          {:halt,
+           error(
+             resource,
+             "#{inspect(f.name)}: `flatten` cannot be combined with options for a field's key or value"
+           )}
 
         true ->
           {:cont, :ok}

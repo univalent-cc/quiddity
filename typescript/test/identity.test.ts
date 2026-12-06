@@ -199,4 +199,12 @@ describe("identities", () => {
     assert.ok(a.equals(b));
   });
 
+  test("an optional any or null needs no union: both accept null already", () => {
+    for (const kind of [q.any(), q.null()]) {
+      const book = q.object({ a: q.optional(kind).omit("none"), b: q.integer() });
+      assert.ok(book.digest({ b: 1 }).equals(book.digest({ a: null, b: 1 })));
+    }
+    const optional = q.object({ a: q.optional(q.any()) });
+    assert.ok(optional.digest({ a: [1, "x"] }).equals(q.object({ a: q.any() }).digest({ a: [1, "x"] })));
+  });
 });

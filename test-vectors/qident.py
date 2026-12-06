@@ -185,8 +185,8 @@ def canonical_object(v, where):
                 out["omit"] = sorted(omit)
         if "quantize" in f:
             q = f["quantize"]
-            if not isinstance(q, int) or isinstance(q, bool) or q < 1:
-                raise InvalidIdentity(f"{fw}: quantize must be a positive integer")
+            if not isinstance(q, int) or isinstance(q, bool) or not 1 <= q <= 2**64 - 1:
+                raise InvalidIdentity(f"{fw}: quantize must be a positive integer at most 2^64 - 1")
             if q != 1:
                 out["quantize"] = q
         if "decimals" in f:

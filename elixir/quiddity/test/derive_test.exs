@@ -188,4 +188,76 @@ defmodule Quiddity.DeriveTest do
     json = reading |> JSON.encode!() |> JSON.decode!()
     assert Quiddity.digest!(json, identity) == Quiddity.digest!(reading)
   end
+
+  test "options that cannot work together are refused when the struct is compiled" do
+    for {opts, message} <- [
+          {[fields: [a: [encode_as: :set, quantize: 10]]], "a set cannot be rounded"},
+          {[fields: [a: [encode_as: :set, decimals: 2]]], "a set cannot be rounded"},
+          {[only: [:c]], ":c in `only` or `except` is not a field"},
+          {[except: [:c]], ":c in `only` or `except` is not a field"},
+          {[identities: [short: [only: [:c]]]], ":c in `only` or `except` is not a field"},
+          {[fields: [a: [kind: :string, quantize: 10]]], "field :a: "},
+          {[fields: [a: [kind: :string, decimals: 2]]], "field :a: "},
+          {[fields: [a: [kind: :string, encode_as: :set]]], "needs a list kind, not :string"}
+        ] do
+      code = """
+      defmodule Bad#{System.unique_integer([:positive])} do
+        @derive {Quiddity.Digester, #{inspect(opts)}}
+        defstruct [:a, :b]
+      end
+      """
+
+      error = assert_raise ArgumentError, fn -> Code.eval_string(code) end
+      assert Exception.message(error) =~ message
+    end
+  end
+
+  test "declared kinds that agree with a field's options compile" do
+    for opts <- [
+          [fields: [a: [kind: :integer, quantize: 10]]],
+          [fields: [a: [kind: :number, decimals: 2]]],
+          [fields: [a: [kind: {:list, :string}, encode_as: :set]]],
+          [fields: [a: [kind: :any, omit_nil: true]]]
+        ] do
+      code = """
+      defmodule Good#{System.unique_integer([:positive])} do
+        @derive {Quiddity.Digester, #{inspect(opts)}}
+        defstruct [:a, :b]
+      end
+      """
+
+      assert {{:module, _, _, _}, _} = Code.eval_string(code)
+    end
+  end
+
+  defmodule Note do
+    @derive {Quiddity.Digester, fields: [text: [omit_nil: true]]}
+    defstruct [:text]
+  end
+
+  defmodule Count do
+    @derive {Quiddity.Digester, fields: [n: [quantize: 10]]}
+    defstruct [:n]
+  end
+
+  test "a field left out when nil, with no declared kind, exports as any" do
+    {:ok, identity} = Quiddity.identity(Note)
+
+    assert Identity.to_json(identity)["definitions"]["Note"] ==
+             %{"object" => %{"fields" => %{"text" => %{"kind" => "any", "omit" => ["none"]}}}}
+
+    assert Quiddity.digest!(%Note{text: "x"}) == Quiddity.digest!(%{"text" => "x"}, identity)
+  end
+
+  test "a rounded field with no declared kind cannot be exported" do
+    assert {:error, %Quiddity.Error{path: "$.n", message: message}} = Quiddity.identity(Count)
+    assert message =~ "declare it with `kind:`"
+  end
+
+  test "a value that cannot be rounded is an error that digest/2 returns" do
+    assert {:error, %Quiddity.Error{path: "$.n", message: message}} =
+             Quiddity.digest(%Count{n: "x"})
+
+    assert message =~ "quantize applies to integers and times, not a string"
+  end
 end

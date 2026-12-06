@@ -388,9 +388,17 @@ export function union<const K extends readonly KindLike[]>(...kinds: K): Kind<In
   return new Kind((ctx) => ({ union: kinds.map((k) => buildKind(k, ctx)) }));
 }
 
-/** A value of `kind`, or null: `union(null(), kind)`. A missing member reads as null. */
+/**
+ * A value of `kind`, or null: `union(null(), kind)`. A missing member reads as
+ * null. `any()` and `null()` accept null already, so for either this is that
+ * kind itself.
+ */
 export function optional<K extends KindLike>(kind: K): Kind<Infer<K> | null, Accepts<K> | null | undefined> {
-  return union(nullKind(), kind) as Kind<Infer<K> | null, Accepts<K> | null | undefined>;
+  return new Kind((ctx) => {
+    const built = buildKind(kind, ctx);
+    // A union of null with `any` or `null` would be invalid (spec 5.7).
+    return built === "any" || built === "null" ? built : { union: [buildKind(nullKind(), ctx), built] };
+  }) as Kind<Infer<K> | null, Accepts<K> | null | undefined>;
 }
 
 /** A variant of a tagged union, with options. */

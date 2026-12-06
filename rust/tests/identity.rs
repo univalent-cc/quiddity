@@ -501,3 +501,26 @@ fn a_member_written_twice_where_one_value_is_needed() {
     let err = adjacent.digest(&ContentTwice).unwrap_err();
     assert!(err.message.contains("more than once"), "{err}");
 }
+
+/// `any` and `null` accept null already, so an optional one is that kind
+/// itself: a union of null with either would be invalid (spec 5.7).
+#[test]
+fn optional_any_or_null_needs_no_union() {
+    for kind in [Kind::Any, Kind::Null] {
+        assert_eq!(Kind::optional(kind.clone()), kind);
+        Identity::new(Kind::optional(kind.clone())).unwrap();
+        Identity::new(Kind::object([("a", Field::optional(kind))]).unwrap()).unwrap();
+    }
+    let id = Identity::new(
+        Kind::object([
+            ("a", Field::optional(Kind::Any)),
+            ("b", Field::new(Kind::Integer)),
+        ])
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        id.digest(&json!({"b": 1})).unwrap(),
+        id.digest(&json!({"a": null, "b": 1})).unwrap()
+    );
+}

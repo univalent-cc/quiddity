@@ -326,15 +326,12 @@ defmodule Quiddity.EncoderTest do
                "encode_as: :set needs a list, not a Quiddity.EncoderTest.Custom, " <>
                  "which has its own Quiddity.Digester"
 
-      assert_raise ArgumentError,
-                   ~r/quantize applies to integers and times, not a .*Custom/,
-                   fn ->
-                     Quiddity.digest(%Holder{
-                       name: "n",
-                       tags: [],
-                       count: custom(&Encoder.int(&1, 17))
-                     })
-                   end
+      assert {:error, %Quiddity.Error{path: "$.count", message: message}} =
+               Quiddity.digest(%Holder{name: "n", tags: [], count: custom(&Encoder.int(&1, 17))})
+
+      assert message =~
+               "quantize applies to integers and times, not a Quiddity.EncoderTest.Custom, " <>
+                 "which has its own Quiddity.Digester"
     end
 
     test "field settings apply to plain values and derived structs" do

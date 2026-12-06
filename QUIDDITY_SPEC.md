@@ -625,7 +625,7 @@ A field has these members:
 | `kind` | yes | The field's kind. |
 | `rename` | no | The field's key in the result, if not its name. |
 | `omit` | no | An array of conditions, each `"none"` or `"empty"`, each at most once: the field's entry is left out when its value is null (`"none"`), or an empty string, list, set or map (`"empty"`). Its order does not matter. |
-| `quantize` | no | A positive integer `q`: the field's value, an integer, instant or duration, is quantized to a multiple of `q` (in nanoseconds for instants and durations); see below. `1` is the default. |
+| `quantize` | no | A positive integer `q`, at most 2^64 − 1: the field's value, an integer, instant or duration, is quantized to a multiple of `q` (in nanoseconds for instants and durations); see below. `1` is the default. |
 | `decimals` | no | An integer `d` from −300 to 300: the field's value, a number, is quantized to a multiple of `10^−d`; see below. |
 
 To apply an object kind to a source object:
@@ -791,7 +791,8 @@ When an implementation reads an identity, it MUST reject it if:
   strings (5.4);
 - two fields of an object have the same key, an object has both `order` and
   a field with `omit`, or `order` does not name every field exactly once;
-- a field has `quantize` that is not a positive integer, `decimals` that is
+- a field has `quantize` that is not a positive integer at most 2^64 − 1,
+  `decimals` that is
   not an integer from −300 to 300, both, or either on a kind it does not
   apply to (5.6);
 - two variants have the same label, `tag` or `content` is missing or given

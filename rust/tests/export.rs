@@ -501,3 +501,19 @@ fn chrono_kinds() {
     assert_eq!(fields["opens"]["kind"], duration);
     assert_eq!(fields["length"]["kind"], duration);
 }
+
+/// An optional dynamic value exports as `any` left out when null, not as a
+/// union of null and `any`, which would be invalid (spec 5.7).
+#[cfg(feature = "serde_json")]
+#[test]
+fn optional_dynamic_value() {
+    #[derive(Quiddity, Serialize)]
+    struct Note {
+        title: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[quiddity(omit_none)]
+        extra: Option<serde_json::Value>,
+    }
+    check::<_, Primary>(&Note { title: "t".into(), extra: None });
+    check::<_, Primary>(&Note { title: "t".into(), extra: Some(serde_json::json!({"a": [1]})) });
+}

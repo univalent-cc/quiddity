@@ -93,10 +93,13 @@ defmodule Quiddity.Encoding do
   def refuse(%Encoder{setting: setting}, what) do
     case setting do
       {:quantize, _} ->
-        raise ArgumentError, "quantize applies to integers and times, not #{what}"
+        raise %Quiddity.Error{
+          path: "$",
+          message: "quantize applies to integers and times, not #{what}"
+        }
 
       {:decimals, _} ->
-        raise ArgumentError, "decimals applies to numbers, not #{what}"
+        raise %Quiddity.Error{path: "$", message: "decimals applies to numbers, not #{what}"}
 
       :set ->
         raise %Quiddity.Error{path: "$", message: "encode_as: :set needs a list, not #{what}"}

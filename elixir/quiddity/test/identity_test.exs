@@ -323,4 +323,21 @@ defmodule Quiddity.IdentityTest do
 
     assert message =~ "more than once"
   end
+
+  test "a number beyond binary64 in an identity's JSON form is an error, not a crash" do
+    huge = "1" <> String.duplicate("0", 400)
+    text = ~s({"root": {"object": {"fields": {"a": {"kind": "integer", "quantize": #{huge}}}}}})
+
+    assert {:error, %Quiddity.InvalidIdentity{message: message}} = Identity.from_json(text)
+    assert message =~ "at most 2^64 - 1"
+  end
+
+  test "an optional any or null needs no union: both accept null already" do
+    for kind <- [:any, :null] do
+      book = Identity.new!({:object, a: Identity.field(kind, optional: true), b: :integer})
+
+      assert Quiddity.digest!(%{"b" => 1}, book) ==
+               Quiddity.digest!(%{"a" => nil, "b" => 1}, book)
+    end
+  end
 end
