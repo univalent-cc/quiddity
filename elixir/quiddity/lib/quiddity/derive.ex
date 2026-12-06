@@ -1,10 +1,10 @@
 defmodule Quiddity.Derive do
   @moduledoc false
-  # The derived implementation of Quiddity.Encoder: its options are checked
+  # The derived implementation of Quiddity.Digester: its options are checked
   # and resolved per identity when the struct is compiled, and encode/3 is
   # the shared code every derived implementation calls.
 
-  alias Quiddity.{Quantize, Value}
+  alias Quiddity.{Encoder, Encoding, Value}
 
   @type_options [:only, :except, :domain, :rename_all, :fields, :identities]
   @identity_options [:only, :except, :fields]
@@ -156,20 +156,29 @@ defmodule Quiddity.Derive do
 
   defp fail!(module, message),
     do:
-      raise(ArgumentError, "invalid @derive Quiddity.Encoder for #{inspect(module)}: #{message}")
+      raise(ArgumentError, "invalid @derive Quiddity.Digester for #{inspect(module)}: #{message}")
 
   @doc false
-  def encode(struct, identity, %{identities: identities, module: module}) do
+  def encode(struct, identity, %{identities: identities, module: module}, enc) do
     entries =
       case identities do
         %{^identity => entries} ->
           entries
 
         _ ->
-          raise Quiddity.Error.at("$", "#{inspect(module)} has no identity #{inspect(identity)}")
+          raise %Quiddity.Error{
+            path: "$",
+            message: "#{inspect(module)} has no identity #{inspect(identity)}"
+          }
       end
 
-    {:map, Enum.flat_map(entries, &field(struct, &1)) |> unique!(module)}
+    fields =
+      Enum.map(entries, fn %{field: name, key: key, opts: opts} ->
+        raw = Map.fetch!(struct, name)
+        {key, opts, &Encoder.value(&1, raw, opts[:identity] || :primary)}
+      end)
+
+    encode_fields(enc, module, fields, "struct")
   end
 
   @doc false
@@ -181,8 +190,14 @@ defmodule Quiddity.Derive do
 
     entries =
       case config.identities do
-        %{^name => entries} -> entries
-        _ -> raise Quiddity.Error.at("$", "#{inspect(module)} has no identity #{inspect(name)}")
+        %{^name => entries} ->
+          entries
+
+        _ ->
+          raise %Quiddity.Error{
+            path: "$",
+            message: "#{inspect(module)} has no identity #{inspect(name)}"
+          }
       end
 
     short = module |> Module.split() |> List.last()
@@ -204,18 +219,20 @@ defmodule Quiddity.Derive do
   defp config_of!(module) do
     if Code.ensure_loaded?(module) and function_exported?(module, :__quiddity__, 1),
       do: module.__quiddity__(:config),
-      else: raise(Quiddity.Error.at("$", "#{inspect(module)} does not derive Quiddity.Encoder"))
+      else:
+        raise(%Quiddity.Error{
+          path: "$",
+          message: "#{inspect(module)} does not derive Quiddity.Digester"
+        })
   end
 
   defp export_field!(module, %{field: field, key: key, opts: opts}, typespec_kinds) do
     if opts[:flatten],
       do:
-        raise(
-          Quiddity.Error.at(
-            "$.#{key}",
-            "#{inspect(module)}: a flattened field cannot be exported"
-          )
-        )
+        raise(%Quiddity.Error{
+          path: "$.#{key}",
+          message: "#{inspect(module)}: a flattened field cannot be exported"
+        })
 
     # A declared `kind:`, else the struct's typespec, else :any.
     kind = export_kind(opts[:kind] || Map.get(typespec_kinds, field, :any), opts)
@@ -243,7 +260,7 @@ defmodule Quiddity.Derive do
     {key, Quiddity.Identity.field(kind, field_opts)}
   end
 
-  # A field's declared kind; a module deriving Quiddity.Encoder stands for
+  # A field's declared kind; a module deriving Quiddity.Digester stands for
   # its own exported identity.
   defp export_kind(:recursive, _opts), do: :recursive
 
@@ -255,79 +272,74 @@ defmodule Quiddity.Derive do
 
   defp export_kind(kind, _opts), do: kind
 
-  defp field(struct, %{field: name, key: key, opts: opts}) do
+  @doc false
+  # Encodes a struct's map: each field is {key, opts, encode}, `encode`
+  # encoding the field's value with the encoder it is given, and `opts` its
+  # settings (omit_nil, omit_empty, quantize, decimals, encode_as, flatten).
+  # Shared with AshQuiddity, whose records are encoded alike; `what` names the
+  # kind of value a flattened field may also be.
+  def encode_fields(enc, module, fields, what) do
+    entries = Enum.flat_map(fields, &field(&1, what))
+    keys = Enum.map(entries, &elem(&1, 0))
+
+    case keys -- Enum.uniq(keys) do
+      [] ->
+        Encoding.put_map(enc, entries)
+
+      [dup | _] ->
+        raise %Quiddity.Error{
+          path: "$",
+          message:
+            "the key #{inspect(Value.decoded(dup))} appears twice while digesting " <>
+              "#{inspect(module)}: a flattened field has a member with the same name as " <>
+              "another field"
+        }
+    end
+  end
+
+  defp field({key, opts, encode}, what) do
     path = "$." <> key
-    raw = Map.fetch!(struct, name)
 
     try do
-      value = value(raw, opts) |> quantize(opts)
+      enc = Encoding.new("$", setting(opts, what)) |> encode.()
+      value = Encoding.encoding(enc)
 
       cond do
-        opts[:flatten] -> flatten(value, path)
-        opts[:omit_nil] && value == nil -> []
-        opts[:omit_empty] && empty?(value) -> []
-        true -> [{key, value}]
+        opts[:flatten] -> enc.entries
+        opts[:omit_nil] && Value.null?(value) -> []
+        opts[:omit_empty] && Value.empty?(value) -> []
+        true -> [{IO.iodata_to_binary(Value.string(key)), value}]
       end
     rescue
       e in Quiddity.Error -> reraise %{e | path: nest(path, e.path)}, __STACKTRACE__
     end
   end
 
-  defp value(raw, opts) do
-    value =
-      case {opts[:identity], raw} do
-        {nil, raw} -> Value.from(raw)
-        {id, %{__struct__: _} = struct} -> Quiddity.Encoder.encode(struct, id)
-        {_id, raw} -> Value.from(raw)
-      end
-
-    case {opts[:encode_as], value} do
-      {:set, {:list, items}} ->
-        {:set, items}
-
-      {:set, other} ->
-        raise Quiddity.Error.at("$", "encode_as: :set needs a list, not #{inspect(other)}")
-
-      _ ->
-        value
-    end
-  end
-
-  defp quantize(value, opts) do
+  # The setting a field's value is encoded under (Quiddity.Encoding.new/2).
+  defp setting(opts, what) do
     cond do
-      step = opts[:quantize] -> Quantize.quantize(value, step)
-      d = opts[:decimals] -> Quantize.decimals(value, d)
-      true -> value
+      opts[:flatten] ->
+        {:flatten, what}
+
+      opts[:encode_as] == :set and opts[:quantize] ->
+        raise ArgumentError, "quantize applies to integers and times, not a set"
+
+      opts[:encode_as] == :set and opts[:decimals] ->
+        raise ArgumentError, "decimals applies to numbers, not a set"
+
+      opts[:encode_as] == :set ->
+        :set
+
+      step = opts[:quantize] ->
+        {:quantize, step}
+
+      d = opts[:decimals] ->
+        {:decimals, d}
+
+      true ->
+        nil
     end
   end
-
-  defp flatten(nil, _path), do: []
-  defp flatten({:map, entries}, _path), do: entries
-
-  defp flatten(_other, path),
-    do: raise(Quiddity.Error.at(path, "a flattened field must be a map or a struct"))
-
-  defp unique!(entries, module) do
-    keys = Enum.map(entries, &elem(&1, 0))
-
-    case keys -- Enum.uniq(keys) do
-      [] ->
-        entries
-
-      [dup | _] ->
-        raise Quiddity.Error.at(
-                "$",
-                "the key #{inspect(dup)} is written twice while digesting #{inspect(module)}: " <>
-                  "a flattened field has a member with the same name as another field"
-              )
-    end
-  end
-
-  defp empty?(""), do: true
-  defp empty?({:list, []}), do: true
-  defp empty?({:set, []}), do: true
-  defp empty?({:map, []}), do: true
-  defp empty?(_), do: false
 
   defp nest(prefix, "$" <> rest), do: prefix <> rest
   defp nest(prefix, _), do: prefix

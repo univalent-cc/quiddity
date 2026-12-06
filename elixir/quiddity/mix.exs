@@ -11,7 +11,7 @@ defmodule Quiddity.MixProject do
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
       # Tests and the example scripts define structs that derive
-      # Quiddity.Encoder, which consolidated protocols would ignore.
+      # Quiddity.Digester, which consolidated protocols would ignore.
       consolidate_protocols: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),
       deps: deps(),
@@ -51,7 +51,7 @@ defmodule Quiddity.MixProject do
       source_ref: "v#{@version}",
       extras: ["README.md"],
       groups_for_modules: [
-        Digests: [Quiddity, Quiddity.Digest, Quiddity.Value, Quiddity.Encoder],
+        Digests: [Quiddity, Quiddity.Digest, Quiddity.Digester, Quiddity.Encoder],
         Identities: [Quiddity.Identity],
         Errors: [Quiddity.Error, Quiddity.InvalidIdentity]
       ]

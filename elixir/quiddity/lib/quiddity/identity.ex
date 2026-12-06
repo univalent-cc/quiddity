@@ -54,8 +54,8 @@ defmodule Quiddity.Identity do
   `:internal` or `:adjacent`), `tag`, `content`, and `encode_as: :int`.
   """
 
-  alias Quiddity.{InvalidIdentity, Value}
-  alias Quiddity.Identity.{Apply, Load, Meta}
+  alias Quiddity.InvalidIdentity
+  alias Quiddity.Identity.Load
 
   @enforce_keys [:root]
   defstruct domain: nil, root: nil, definitions: %{}
@@ -266,7 +266,7 @@ defmodule Quiddity.Identity do
   def from_json(text) when is_binary(text) do
     case Quiddity.JSON.decode(text) do
       {:ok, doc} -> from_json(doc)
-      {:error, message} -> {:error, InvalidIdentity.at("$", message)}
+      {:error, message} -> {:error, %InvalidIdentity{path: "$", message: message}}
     end
   end
 
@@ -297,30 +297,6 @@ defmodule Quiddity.Identity do
     if id.definitions == %{}, do: doc, else: Map.put(doc, "definitions", id.definitions)
   end
 
-  # --- Digests ----------------------------------------------------------------
-
-  @doc false
-  def digest!(%__MODULE__{} = id, value) do
-    source = Value.from(value)
-    result = Apply.apply!(id.root, id.definitions, source)
-    digest = Quiddity.hash(result)
-    if id.domain, do: Quiddity.Digest.in_domain(digest, id.domain), else: digest
-  end
-
-  @doc false
-  def value!(%__MODULE__{} = id, value) do
-    Apply.apply!(id.root, id.definitions, Value.from(value))
-  end
-
-  @doc false
-  def meta, do: :persistent_term.get({__MODULE__, :meta}, nil) || load_meta()
-
-  defp load_meta do
-    meta = from_json!(Meta.identity())
-    :persistent_term.put({__MODULE__, :meta}, meta)
-    meta
-  end
-
   # --- Internals ----------------------------------------------------------------
 
   defp catching(fun) do
@@ -329,7 +305,7 @@ defmodule Quiddity.Identity do
     e in InvalidIdentity -> {:error, e}
   end
 
-  defp invalid!(path, message), do: raise(InvalidIdentity.at(path, message))
+  defp invalid!(path, message), do: raise(%InvalidIdentity{path: path, message: message})
 
   defp build!(root, defs, domain) do
     root = Load.canonical!(root, "$.root")
@@ -616,20 +592,31 @@ defmodule Quiddity.Identity do
     {Map.put(fields, to_string(name), doc), defs}
   end
 
-  defimpl Quiddity.Encoder do
-    def encode(identity, :primary) do
-      meta = Quiddity.Identity.meta()
-      Quiddity.Identity.value!(meta, Quiddity.Identity.to_json(identity))
-    end
+  defimpl Quiddity.Digester do
+    # An identity is digested as its JSON form, under the identity of
+    # identities (spec 5.10).
+    def encode(identity, :primary, enc) do
+      meta = Quiddity.Identity.Meta.loaded()
+      json = Quiddity.Identity.to_json(identity)
 
-    def encode(_identity, name),
-      do: raise(Quiddity.Error.at("$", "an identity has no identity #{inspect(name)}"))
+      Quiddity.Encoding.put_encoded(
+        enc,
+        Quiddity.Identity.Apply.apply!(meta.root, meta.definitions, json)
+      )
+    end
   end
 
   # An identity's own digest is in the domain of identities (spec 5.10).
   @doc false
   def __quiddity__({:domain, :primary}), do: "quiddity.identity"
   def __quiddity__({:domain, _}), do: nil
+
+  def __quiddity__({:identity, _}),
+    do:
+      raise(%Quiddity.Error{
+        path: "$",
+        message: "Quiddity.Identity does not derive Quiddity.Digester"
+      })
 
   defimpl JSON.Encoder do
     def encode(identity, encoder), do: encoder.(Quiddity.Identity.to_json(identity), encoder)

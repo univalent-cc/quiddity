@@ -70,7 +70,7 @@ defmodule Quiddity.TypespecTest do
 
   defmodule Untyped do
     # Defined in a test file: no compiled module, so no typespec to read.
-    @derive Quiddity.Encoder
+    @derive Quiddity.Digester
     defstruct [:a]
     @type t :: %__MODULE__{a: integer()}
   end

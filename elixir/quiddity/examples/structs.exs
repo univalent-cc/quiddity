@@ -1,14 +1,14 @@
-# Digests of structs, with @derive Quiddity.Encoder.
+# Digests of structs, with @derive Quiddity.Digester.
 #
 #     mix run examples/structs.exs
 
 defmodule MyApp.Author do
-  @derive [Quiddity.Encoder, JSON.Encoder]
+  @derive [Quiddity.Digester, JSON.Encoder]
   defstruct [:name, :born]
 end
 
 defmodule MyApp.Book do
-  @derive {Quiddity.Encoder,
+  @derive {Quiddity.Digester,
            except: [:last_opened],
            domain: "example.book",
            fields: [

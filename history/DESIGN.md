@@ -1639,6 +1639,65 @@ structure, and describes its JSON form.
   from the spec, READMEs, documentation and error messages; `from_json`
   and `to_json` keep their names, which say what they do.
 
+## D23. Typed values inside dynamic identities
+
+Decided 2026-12-05; revised the same day.
+
+A dynamic identity decides only what it states. Wherever it says nothing,
+the value's own type decides; the default data mapping applies only where
+there is no type information.
+
+In Rust a dynamic identity reads a value through serde (`Identity::digest`
+takes any `Serialize` value), and serde erases the type: a `Picture` inside
+a value is only its serialized form by the time the identity sees it, and
+its `Quiddity` impl cannot be consulted. Static and dynamic digests meet
+through D19's invariant, `value.quiddity_as::<I>() == S.digest(to_json(value))`,
+not by mixing. That is a limitation of the serde path, not a principle. In
+Python, TypeScript and Elixir a value keeps its type while an identity is
+applied to it, and quiddity uses it.
+
+Example: a type `Picture` whose encoder digests an image for rough
+similarity rather than its exact bytes. A map of pictures digested without
+an identity uses `Picture`'s encoder for each value. So does a map of
+pictures under an identity that reads the map as a list (an object kind
+with `order`) and gives its values the kind `any`: the identity states the
+shape, and says nothing about the values, so the fact that they are
+pictures is not lost.
+
+The rules, when an identity reaches a value whose type has its own digest
+(a struct with a `Quiddity.Digester` implementation in Elixir, a declared
+class or `__quiddity__` in Python, a class with a static identity in
+TypeScript):
+
+1. Under `any`, at any depth, the value is digested by its own type.
+2. Under any other kind, the identity takes precedence: the value is read
+   as its plain data (in Elixir, a map of the struct's fields), as the
+   identity reads any source. An object kind reads its fields, whether it
+   was written inline or nested from another identity: once nested, an
+   identity is part of the outer identity's data, and the two cannot be
+   told apart. A kind that does not accept an object fails with its
+   ordinary error.
+
+The standard library's own types are not "typed values" in this sense:
+they are the source types of spec 5.2. A date-time is an instant, a set a
+set, a decimal a string, whether or not the language implements them
+through the same encoding interface, so a date-time under an `instant` kind
+is read as an instant.
+
+State on 2026-12-05: Elixir implements these rules. Python reads a
+declared class as its declared entries under every kind, and has to change
+for rule 2. TypeScript reads a class instance as its own properties under
+every kind, which is rule 2, but ignores its static identity under `any`,
+and has to change for rule 1.
+
+## Features under consideration
+
+### F1. Overriding a type's digest from a dynamic identity
+
+Adopted on 2026-12-05, without a flag, as D23's rule 2: an identity's
+explicit kind takes precedence over a type's own digest, and `any` defers
+to it.
+
 ## To revisit
 
 ### R4. Richer kinds

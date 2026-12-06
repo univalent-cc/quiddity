@@ -61,7 +61,10 @@ defmodule AshQuiddity.Info do
 
         name ->
           Enum.find(identities(resource), &(&1.name == name)) ||
-            raise Quiddity.Error.at("$", "#{inspect(resource)} has no identity #{inspect(name)}")
+            raise %Quiddity.Error{
+              path: "$",
+              message: "#{inspect(resource)} has no identity #{inspect(name)}"
+            }
       end
 
     section = fn opt -> Extension.get_opt(resource, [:quiddity], opt, nil) end
@@ -111,10 +114,10 @@ defmodule AshQuiddity.Info do
         entries
 
       [dup | _] ->
-        raise Quiddity.Error.at(
-                "$",
-                "#{inspect(resource)}: two fields have the key #{inspect(dup)}"
-              )
+        raise %Quiddity.Error{
+          path: "$",
+          message: "#{inspect(resource)}: two fields have the key #{inspect(dup)}"
+        }
     end
   end
 
@@ -171,10 +174,11 @@ defmodule AshQuiddity.Info do
   defp ensure_json_api!(resource) do
     unless Code.ensure_loaded?(AshJsonApi.Resource.Info) and
              AshJsonApi.Resource in Spark.extensions(resource) do
-      raise Quiddity.Error.at(
-              "$",
-              "#{inspect(resource)} follows :ash_json_api, but does not use AshJsonApi.Resource"
-            )
+      raise %Quiddity.Error{
+        path: "$",
+        message:
+          "#{inspect(resource)} follows :ash_json_api, but does not use AshJsonApi.Resource"
+      }
     end
   end
 
@@ -184,6 +188,9 @@ defmodule AshQuiddity.Info do
       Ash.Resource.Info.calculation(resource, name) ||
       Ash.Resource.Info.aggregate(resource, name) ||
       Ash.Resource.Info.relationship(resource, name) ||
-      raise Quiddity.Error.at("$", "#{inspect(resource)} has no field #{inspect(name)}")
+      raise %Quiddity.Error{
+        path: "$",
+        message: "#{inspect(resource)} has no field #{inspect(name)}"
+      }
   end
 end

@@ -99,18 +99,16 @@ defmodule Quiddity.Digest do
     end
   end
 
-  @doc false
-  def prefix(%__MODULE__{bytes: bytes}) do
-    case byte_size(bytes) do
-      32 -> "sha256:"
-      16 -> "sha256-128:"
-      8 -> "sha256-64:"
-    end
-  end
-
   defimpl String.Chars do
-    def to_string(digest),
-      do: Quiddity.Digest.prefix(digest) <> Base.encode16(digest.bytes, case: :lower)
+    def to_string(digest), do: prefix(digest) <> Base.encode16(digest.bytes, case: :lower)
+
+    defp prefix(%Quiddity.Digest{bytes: bytes}) do
+      case byte_size(bytes) do
+        32 -> "sha256:"
+        16 -> "sha256-128:"
+        8 -> "sha256-64:"
+      end
+    end
   end
 
   defimpl Inspect do

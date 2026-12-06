@@ -3,7 +3,7 @@ defmodule Quiddity.VectorsTest do
   # every implementation must reproduce.
   use ExUnit.Case, async: true
 
-  alias Quiddity.{Digest, Identity, Value}
+  alias Quiddity.{Digest, Encoder, Encoding, Identity}
 
   @path Path.expand("../../../test-vectors/quiddity-v1.json", __DIR__)
 
@@ -14,38 +14,58 @@ defmodule Quiddity.VectorsTest do
 
     defp vectors, do: @vectors
 
-    # The vectors' typed notation as data-model values.
-    defp value(%{"null" => nil}), do: nil
-    defp value(%{"bool" => b}), do: b
-    defp value(%{"int" => n}), do: String.to_integer(n)
-    defp value(%{"string" => s}), do: s
-    defp value(%{"code_points" => cps}), do: Identity.Text.wtf8(cps)
-    defp value(%{"bytes" => hex}), do: Base.decode16!(hex, case: :lower)
-    defp value(%{"list" => items}), do: {:list, Enum.map(items, &value/1)}
-    defp value(%{"set" => items}), do: {:set, Enum.map(items, &value/1)}
+    # The vectors' typed notation, encoded by Quiddity.Encoder calls.
+    defp encode(enc, %{"null" => nil}), do: Encoder.null(enc)
+    defp encode(enc, %{"bool" => b}), do: Encoder.bool(enc, b)
+    defp encode(enc, %{"int" => n}), do: Encoder.int(enc, String.to_integer(n))
+    defp encode(enc, %{"string" => s}), do: Encoder.string(enc, s)
+    defp encode(enc, %{"code_points" => cps}), do: Encoder.string(enc, Identity.Text.wtf8(cps))
 
-    defp value(%{"map" => entries}),
-      do: {:map, Enum.map(entries, fn [k, v] -> {value(k), value(v)} end)}
+    defp encode(enc, %{"bytes" => hex}),
+      do: Encoder.string(enc, Base.decode16!(hex, case: :lower))
 
-    defp value(%{"float" => hex}) do
+    defp encode(enc, %{"list" => items}),
+      do:
+        Encoder.list(enc, fn l ->
+          Enum.reduce(items, l, fn x, l -> Encoder.item_with(l, &encode(&1, x)) end)
+        end)
+
+    defp encode(enc, %{"set" => items}),
+      do:
+        Encoder.set(enc, fn s ->
+          Enum.reduce(items, s, fn x, s -> Encoder.member_with(s, &encode(&1, x)) end)
+        end)
+
+    defp encode(enc, %{"map" => entries}) do
+      Encoder.map(enc, fn m ->
+        Enum.reduce(entries, m, fn [k, v], m ->
+          Encoder.entry_with(m, &encode(&1, k), &encode(&1, v))
+        end)
+      end)
+    end
+
+    defp encode(enc, %{"float" => hex}) do
       <<bits::64>> = Base.decode16!(hex, case: :lower)
       <<sign::1, exp::11, frac::52>> = <<bits::64>>
 
       cond do
         exp == 0x7FF and frac != 0 ->
-          {:float, :nan}
+          Encoder.float(enc, :nan)
 
         exp == 0x7FF and sign == 0 ->
-          {:float, :infinity}
+          Encoder.float(enc, :infinity)
 
         exp == 0x7FF ->
-          {:float, :neg_infinity}
+          Encoder.float(enc, :neg_infinity)
 
         true ->
           <<x::float-64>> = <<bits::64>>
-          x
+          Encoder.float(enc, x)
       end
     end
+
+    # The encoding of a vector's value.
+    defp encoding(value), do: Encoding.new() |> encode(value) |> Encoding.encoding()
 
     defp hex(bin), do: Base.encode16(bin, case: :lower)
 
@@ -57,24 +77,34 @@ defmodule Quiddity.VectorsTest do
 
     test "values" do
       for c <- vectors()["values"] do
-        v = value(c["value"])
-        assert hex(Value.encode(v)) == c["encoding"], c["name"]
-        check_digests(Quiddity.hash(v), c)
+        e = encoding(c["value"])
+        assert hex(e) == c["encoding"], c["name"]
+        check_digests(Encoding.digest(e), c)
       end
     end
 
     test "domains" do
       for c <- vectors()["domains"] do
-        structural = Quiddity.hash(value(c["value"]))
+        structural = Encoding.digest(encoding(c["value"]))
         assert to_string(structural) == c["structural"]
         check_digests(Digest.in_domain(structural, c["label"]), c)
       end
     end
 
+    # JSON texts are read by Elixir's own JSON module, into the values a
+    # program works with, which are then digested. Those values cannot hold
+    # what some texts test:
+    #
+    #   * multiset: a map holds one entry per key, so an object with a
+    #     repeated member name loses all but one;
+    #   * beyond-64-bit-int: JSON.decode reads integers exactly, where spec
+    #     2.7 rounds those outside 64 bits to binary64.
+    @elixir_values_cannot ["multiset", "beyond-64-bit-int"]
+
     test "JSON texts" do
-      for c <- vectors()["json"] do
-        {:ok, value} = Quiddity.JSON.decode_value(c["text"])
-        check_digests(Quiddity.hash(value), c)
+      for c <- vectors()["json"],
+          not Enum.any?(Map.get(c, "tags", []), &(&1 in @elixir_values_cannot)) do
+        check_digests(Quiddity.digest!(JSON.decode!(c["text"])), c)
       end
     end
 
@@ -105,7 +135,9 @@ defmodule Quiddity.VectorsTest do
             {:ok, digest} ->
               refute case_["error"], "#{name}: #{inspect(source)} must fail"
 
-              assert hex(Value.encode(Identity.value!(id, source))) == case_["encoding"],
+              encoding = Identity.Apply.apply!(id.root, id.definitions, source)
+
+              assert hex(IO.iodata_to_binary(encoding)) == case_["encoding"],
                      "#{name}: #{inspect(source)}"
 
               check_digests(digest, case_)

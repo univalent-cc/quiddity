@@ -19,9 +19,6 @@ defmodule Quiddity.Error do
 
   @impl true
   def message(%__MODULE__{path: path, message: message}), do: "at #{path}: #{message}"
-
-  @doc false
-  def at(path, message), do: %__MODULE__{path: path, message: message}
 end
 
 defmodule Quiddity.InvalidIdentity do
@@ -41,7 +38,4 @@ defmodule Quiddity.InvalidIdentity do
   @impl true
   def message(%__MODULE__{path: path, message: message}),
     do: "invalid identity at #{path}: #{message}"
-
-  @doc false
-  def at(path, message), do: %__MODULE__{path: path, message: message}
 end

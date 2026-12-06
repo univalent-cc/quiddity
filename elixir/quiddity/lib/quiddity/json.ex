@@ -7,9 +7,7 @@ defmodule Quiddity.JSON do
   # used with these rules.
   #
   # `decode/1` gives Elixir terms, in which an object with a repeated member
-  # name is an error, as an identity's JSON form is read. `decode_value/1`
-  # gives data-model values, in which such an object keeps every member, as
-  # a map with equal keys (spec 2.1).
+  # name is an error, as an identity's JSON form is read.
 
   @min -Integer.pow(2, 63)
   @max Integer.pow(2, 64) - 1
@@ -18,22 +16,6 @@ defmodule Quiddity.JSON do
   def decode(text) when is_binary(text) do
     run(text, %{null: nil, integer: &integer/1, object_finish: &object_finish/2})
   end
-
-  @doc "Decodes JSON text as a data-model value; `{:ok, value}` or `{:error, message}`."
-  def decode_value(text) when is_binary(text) do
-    decoders = %{
-      null: nil,
-      integer: &integer/1,
-      object_finish: fn pairs, old_acc -> {{:object, pairs}, old_acc} end
-    }
-
-    with {:ok, term} <- run(text, decoders), do: {:ok, model(term)}
-  end
-
-  defp model({:object, pairs}), do: {:map, Enum.map(pairs, fn {k, v} -> {k, model(v)} end)}
-  defp model(list) when is_list(list), do: {:list, Enum.map(list, &model/1)}
-  defp model(x) when is_float(x), do: Quiddity.Value.normalize(x)
-  defp model(x), do: x
 
   defp run(text, decoders) do
     try do

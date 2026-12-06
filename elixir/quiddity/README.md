@@ -55,12 +55,13 @@ for an ETag, for example.
 
 ## Structs
 
-Derive `Quiddity.Encoder` to digest a struct's fields, as `JSON.Encoder` is
-derived:
+A struct is digested through its implementation of the `Quiddity.Digester`
+protocol, and a struct without one is an error. Derive it to digest a
+struct's fields, as `JSON.Encoder` is derived:
 
 ```elixir
 defmodule MyApp.Book do
-  @derive {Quiddity.Encoder,
+  @derive {Quiddity.Digester,
            except: [:last_opened],
            domain: "example.book",
            fields: [
@@ -82,7 +83,7 @@ with the same fields.
 A struct can have more than one identity, for different purposes:
 
 ```elixir
-@derive {Quiddity.Encoder,
+@derive {Quiddity.Digester,
          identities: [meaning: [fields: [pages: [skip: true]]]]}
 
 Quiddity.digest!(book)            # every field
@@ -92,9 +93,38 @@ Quiddity.digest!(book, :meaning)  # the work, whatever the edition: every field 
 ### Derive options
 
 The options for a struct and for its fields are listed in
-[`Quiddity.Encoder`](https://hexdocs.pm/quiddity/Quiddity.Encoder.html):
+[`Quiddity.Digester`](https://hexdocs.pm/quiddity/Quiddity.Digester.html):
 field selection, renaming, omitting `nil` and empty values, quantization,
 sets, flattening, nested identities, domains and additional identities.
+
+### Custom types
+
+A custom implementation of `Quiddity.Digester` defines how a type's values
+is digested. Here an ISBN is digested as its text without the hyphens:
+
+```elixir
+defmodule MyApp.Isbn do
+  defstruct [:text]
+end
+
+defimpl Quiddity.Digester, for: MyApp.Isbn do
+  def encode(%MyApp.Isbn{text: text}, _identity, encoder) do
+    Quiddity.Encoder.string(encoder, String.replace(text, "-", ""))
+  end
+end
+
+Quiddity.digest!(%MyApp.Isbn{text: "978-0-14-118280-3"}) ==
+  Quiddity.digest!(%MyApp.Isbn{text: "9780141182803"})
+#=> true
+```
+
+`encode/3` is given the value, the name of the identity being digested
+(`:primary` unless another was asked for), and a `Quiddity.Encoder`. It
+encodes exactly one value and returns the encoder.
+`Quiddity.Encoder.value/2` encodes any Elixir term as `Quiddity.digest/2`
+reads it, nested structs through their own implementations. The encoder's
+other functions encode values directly, including those no Elixir term
+represents, for example NaN, +/- infinity, a set with repeated members, etc..
 
 ## Domains
 
@@ -116,7 +146,7 @@ quantized; see [Times and durations](https://github.com/univalent-cc/quiddity#ti
 
 ```elixir
 defmodule Reading do
-  @derive {Quiddity.Encoder,
+  @derive {Quiddity.Digester,
            fields: [
              price: [decimals: 2],
              at: [quantize: 1_000_000_000]  # to the second
@@ -171,6 +201,40 @@ Quiddity.Identity.new!({:object, title: :string, pages: :integer, published: :in
 and nesting them. `Quiddity.Identity.to_json/1` writes its JSON form, and
 `Quiddity.identity/2` exports the identity of a derived struct, for other
 languages to apply to its JSON form.
+
+### Nested identities
+
+Identities can be composed by nesting other identities.
+
+```elixir
+author = Quiddity.Identity.new!({:object, name: :string, born: :integer})
+book = Quiddity.Identity.new!({:object, title: :string, author: author})
+
+Quiddity.digest!(%{title: "Dune", author: %{name: "Frank Herbert", born: 1920}}, book)
+```
+
+#### Encoders selected by type
+
+A dynamic identity's declarations extend only to objects it specifies explicitly.
+Where the identity specifies the `:any` kind, at any depth, the value's
+type decides how the value is digested.  This allows a dynamic identity to
+digest objects that include values of types that implement `Quiddity.Digester`.
+Calling back to the earlier example, this feature make it possible to embed
+ISBNs into a list and the digest logic will be able to run the correct Digester
+implementation and ignore the hyphens.
+
+```elixir
+book = Quiddity.Identity.new!({:object, title: :string, isbns: {:list, :any}})
+
+a = %{title: "Dune", isbns: [%MyApp.Isbn{text: "978-0-14-118280-3"}]}
+b = %{title: "Dune", isbns: [%MyApp.Isbn{text: "9780141182803"}]}
+Quiddity.digest!(a, book) == Quiddity.digest!(b, book)
+#=> true
+```
+
+Where an identity specifies anything other than `:any`, the identity takes
+precedence: a struct is read as a map of its fields, as the identity reads any
+map, and its `Quiddity.Digester` implementation is not used.
 
 ### Lists and unions
 

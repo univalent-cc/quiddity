@@ -10,7 +10,7 @@ defmodule AshQuiddity.MixProject do
       version: @version,
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
-      # Tests and the example scripts define resources, whose Quiddity.Encoder
+      # Tests and the example scripts define resources, whose Quiddity.Digester
       # implementations consolidated protocols would ignore.
       consolidate_protocols: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),

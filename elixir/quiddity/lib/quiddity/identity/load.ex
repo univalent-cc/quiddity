@@ -13,7 +13,7 @@ defmodule Quiddity.Identity.Load do
   @min_int -Integer.pow(2, 63)
   @max_int Integer.pow(2, 64) - 1
 
-  defp invalid!(path, message), do: raise(InvalidIdentity.at(path, message))
+  defp invalid!(path, message), do: raise(%InvalidIdentity{path: path, message: message})
 
   @doc "The canonical form of an identity's parts, checked: {domain, root, definitions}."
   def load!(doc) do
@@ -159,7 +159,7 @@ defmodule Quiddity.Identity.Load do
   end
 
   # A fixed order for union alternatives: by their encodings.
-  defp order_key(kind), do: kind |> Quiddity.Value.from() |> Quiddity.Value.encode()
+  defp order_key(kind), do: Quiddity.Encoding.encode(kind)
 
   defp canonical_object!(v, path) do
     members!(v, path, ["fields"], ["unlisted", "order"])

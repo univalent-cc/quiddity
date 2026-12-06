@@ -21,10 +21,10 @@ defmodule AshQuiddity.Export do
 
   defp field!(resource, %{key: key, field: field, settings: s} = entry) do
     if s[:flatten] do
-      raise Quiddity.Error.at(
-              "$.#{key}",
-              "#{inspect(resource)}: a flattened field cannot be exported"
-            )
+      raise %Quiddity.Error{
+        path: "$.#{key}",
+        message: "#{inspect(resource)}: a flattened field cannot be exported"
+      }
     end
 
     kind = kind(entry)

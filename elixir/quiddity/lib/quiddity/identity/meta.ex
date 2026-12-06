@@ -293,4 +293,17 @@ defmodule Quiddity.Identity.Meta do
   }
 
   def identity, do: @identity
+
+  # The identity of identities, loaded once.
+  def loaded do
+    case :persistent_term.get({__MODULE__, :loaded}, nil) do
+      nil ->
+        meta = Quiddity.Identity.from_json!(@identity)
+        :persistent_term.put({__MODULE__, :loaded}, meta)
+        meta
+
+      meta ->
+        meta
+    end
+  end
 end

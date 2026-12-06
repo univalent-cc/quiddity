@@ -1,6 +1,6 @@
 defmodule Quiddity.Test.Author do
   @moduledoc false
-  @derive [Quiddity.Encoder, JSON.Encoder]
+  @derive [Quiddity.Digester, JSON.Encoder]
   defstruct [:name]
   @type t :: %__MODULE__{name: String.t()}
 end
@@ -8,7 +8,7 @@ end
 defmodule Quiddity.Test.Typed do
   @moduledoc false
   @derive [
-    {Quiddity.Encoder,
+    {Quiddity.Digester,
      fields: [tags: [encode_as: :set], price: [decimals: 2], code: [kind: :string]]},
     JSON.Encoder
   ]
@@ -32,14 +32,14 @@ end
 
 defmodule Quiddity.Test.Shift do
   @moduledoc false
-  @derive Quiddity.Encoder
+  @derive Quiddity.Digester
   defstruct [:starts, :opens]
   @type t :: %__MODULE__{starts: NaiveDateTime.t(), opens: Time.t()}
 end
 
 defmodule Quiddity.Test.Rated do
   @moduledoc false
-  @derive Quiddity.Encoder
+  @derive Quiddity.Digester
   defstruct [:stars]
   @type t :: %__MODULE__{stars: 1..5}
 end

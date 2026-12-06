@@ -6,7 +6,14 @@ defmodule QuiddityTest do
   doctest Quiddity.Digest
   doctest Quiddity.Identity
 
-  alias Quiddity.{Digest, Value}
+  alias Quiddity.{Digest, Identity}
+
+  # A duration digests as its integer nanoseconds, and a duration kind reads
+  # it as a duration.
+  defp assert_duration(duration, ns) do
+    assert Quiddity.digest!(duration) == Quiddity.digest!(ns)
+    assert Quiddity.digest!(duration, Identity.new!(:duration)) == Quiddity.digest!(ns)
+  end
 
   describe "Elixir values" do
     test "map keys in any order, atoms or strings" do
@@ -27,39 +34,43 @@ defmodule QuiddityTest do
     test "a DateTime is an instant, whatever its time zone" do
       utc = ~U[2024-01-01 00:00:00Z]
       shifted = DateTime.add(utc, 0, :second) |> Map.put(:microsecond, {0, 6})
-      assert Value.from(utc) == {:instant, 1_704_067_200_000_000_000}
+
+      assert Quiddity.digest!(utc, Identity.new!(:instant)) ==
+               Quiddity.digest!(1_704_067_200_000_000_000)
+
       assert Quiddity.digest!(utc) == Quiddity.digest!(shifted)
       assert Quiddity.digest!(utc) == Quiddity.digest!(1_704_067_200_000_000_000)
     end
 
     test "dates as ISO 8601 text" do
-      assert Value.from(~D[2026-10-15]) == "2026-10-15"
+      assert Quiddity.digest!(~D[2026-10-15]) == Quiddity.digest!("2026-10-15")
     end
 
     test "a naive date-time as UTC, and a time of day as the time since midnight" do
       assert Quiddity.digest!(~N[2024-01-01 00:00:00.5]) ==
                Quiddity.digest!(~U[2024-01-01 00:00:00.5Z])
 
-      assert Value.from(~T[09:30:00.5]) == {:duration, 34_200_500_000_000}
+      assert Quiddity.digest!(~T[09:30:00.5]) == Quiddity.digest!(34_200_500_000_000)
+
+      assert Quiddity.digest!(~T[09:30:00.5], Identity.new!(:duration)) ==
+               Quiddity.digest!(34_200_500_000_000)
     end
 
     test "durations as integer nanoseconds, each field at a fixed length" do
-      assert Value.from(Duration.new!(second: 90)) == {:duration, 90_000_000_000}
+      assert_duration(Duration.new!(second: 90), 90_000_000_000)
 
       assert Quiddity.digest!(Duration.new!(minute: 1, second: 30)) ==
                Quiddity.digest!(90_000_000_000)
 
-      assert Value.from(Duration.new!(week: 1, day: -1)) == {:duration, 6 * 86_400_000_000_000}
+      assert_duration(Duration.new!(week: 1, day: -1), 6 * 86_400_000_000_000)
 
-      assert Value.from(Duration.new!(second: -1, microsecond: {-5, 6})) ==
-               {:duration, -1_000_005_000}
+      assert_duration(Duration.new!(second: -1, microsecond: {-5, 6}), -1_000_005_000)
 
       # The precision is how the microseconds are displayed, not their value.
-      assert Value.from(Duration.new!(second: 1, microsecond: {5, 3})) ==
-               {:duration, 1_000_005_000}
+      assert_duration(Duration.new!(second: 1, microsecond: {5, 3}), 1_000_005_000)
 
-      assert Value.from(Duration.new!(month: 1)) == {:duration, 2_629_746_000_000_000}
-      assert Value.from(Duration.new!(year: 1)) == {:duration, 31_556_952_000_000_000}
+      assert_duration(Duration.new!(month: 1), 2_629_746_000_000_000)
+      assert_duration(Duration.new!(year: 1), 31_556_952_000_000_000)
     end
 
     test "sets are unordered, and are not lists" do
@@ -71,7 +82,7 @@ defmodule QuiddityTest do
       assert {:error, %Quiddity.Error{message: "a tuple" <> _}} = Quiddity.digest({1, 2})
       assert {:error, %Quiddity.Error{path: "$[0]"}} = Quiddity.digest(a: 1)
       assert {:error, %Quiddity.Error{message: message}} = Quiddity.digest(URI.parse("x"))
-      assert message =~ "does not implement Quiddity.Encoder"
+      assert message =~ "does not implement Quiddity.Digester"
       assert_raise Quiddity.Error, fn -> Quiddity.digest!(%{a: [{1, 2}]}) end
     end
 

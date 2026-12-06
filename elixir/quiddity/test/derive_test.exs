@@ -4,12 +4,12 @@ defmodule Quiddity.DeriveTest do
   alias Quiddity.{Digest, Identity}
 
   defmodule Author do
-    @derive [Quiddity.Encoder, JSON.Encoder]
+    @derive [Quiddity.Digester, JSON.Encoder]
     defstruct [:name, :born]
   end
 
   defmodule Book do
-    @derive {Quiddity.Encoder,
+    @derive {Quiddity.Digester,
              except: [:last_opened],
              domain: "example.book",
              fields: [
@@ -85,35 +85,35 @@ defmodule Quiddity.DeriveTest do
   end
 
   defmodule Page do
-    @derive Quiddity.Encoder
+    @derive Quiddity.Digester
     defstruct [:number, :size]
   end
 
   defmodule Query do
-    @derive {Quiddity.Encoder, fields: [page: [flatten: true]]}
+    @derive {Quiddity.Digester, fields: [page: [flatten: true]]}
     defstruct [:term, :page]
   end
 
-  test "flatten writes a struct's members into the containing map" do
+  test "flatten digests a struct's members as members of the containing map" do
     q = %Query{term: "t", page: %Page{number: 2, size: 20}}
     assert Quiddity.digest!(q) == Quiddity.digest!(%{term: "t", number: 2, size: 20})
     assert Quiddity.digest!(%Query{term: "t", page: nil}) == Quiddity.digest!(%{term: "t"})
   end
 
   defmodule Clash do
-    @derive {Quiddity.Encoder, fields: [page: [flatten: true]]}
+    @derive {Quiddity.Digester, fields: [page: [flatten: true]]}
     defstruct [:number, :page]
   end
 
-  test "a key written twice by a flattened field is an error" do
+  test "a key that appears twice because of a flattened field is an error" do
     assert {:error, %Quiddity.Error{message: message}} =
              Quiddity.digest(%Clash{number: 1, page: %Page{number: 2, size: 3}})
 
-    assert message =~ ~s(the key "number" is written twice)
+    assert message =~ ~s(the key "number" appears twice)
   end
 
   defmodule Camel do
-    @derive {Quiddity.Encoder, rename_all: :camel_case}
+    @derive {Quiddity.Digester, rename_all: :camel_case}
     defstruct [:first_name, :last_name]
   end
 
@@ -134,7 +134,7 @@ defmodule Quiddity.DeriveTest do
         ] do
       code = """
       defmodule Bad#{System.unique_integer([:positive])} do
-        @derive {Quiddity.Encoder, #{inspect(opts)}}
+        @derive {Quiddity.Digester, #{inspect(opts)}}
         defstruct [:a, :b]
       end
       """
@@ -152,12 +152,12 @@ defmodule Quiddity.DeriveTest do
   end
 
   defmodule Meter do
-    @derive [Quiddity.Encoder, JSON.Encoder]
+    @derive [Quiddity.Digester, JSON.Encoder]
     defstruct [:label, :serial]
   end
 
   defmodule Reading do
-    @derive {Quiddity.Encoder,
+    @derive {Quiddity.Digester,
              domain: "example.reading",
              fields: [
                price: [kind: :number, decimals: 2],

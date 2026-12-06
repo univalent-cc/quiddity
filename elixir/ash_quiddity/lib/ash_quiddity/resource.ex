@@ -26,7 +26,8 @@ defmodule AshQuiddity.Resource do
     encode_as: [type: {:in, [:set]}, doc: "`:set`: the order of a list's items does not count."],
     flatten: [
       type: :boolean,
-      doc: "Write the members of a map or an embedded resource into the containing record's."
+      doc:
+        "Digest the members of a map or an embedded resource as members of the containing record."
     ],
     identity: [type: :atom, doc: "The identity a nested record is digested under."]
   ]
@@ -138,6 +139,6 @@ defmodule AshQuiddity.Resource do
 
   use Spark.Dsl.Extension,
     sections: [@quiddity],
-    transformers: [AshQuiddity.Transformers.AddEncoder],
+    transformers: [AshQuiddity.Transformers.AddDigester],
     verifiers: [AshQuiddity.Verifiers.VerifyFields]
 end

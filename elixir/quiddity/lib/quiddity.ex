@@ -15,8 +15,8 @@ defmodule Quiddity do
 
   Which fields count, and how each is read, is an *identity*:
 
-    * a struct's identity comes from its `Quiddity.Encoder` implementation,
-      usually derived (`@derive {Quiddity.Encoder, except: [:last_opened]}`),
+    * a struct's identity comes from its `Quiddity.Digester` implementation,
+      usually derived (`@derive {Quiddity.Digester, except: [:last_opened]}`),
       and a struct can declare further named identities;
     * a `Quiddity.Identity` is an identity as data, built in code or read
       from its JSON form, which every implementation of quiddity reads,
@@ -28,9 +28,7 @@ defmodule Quiddity do
   and their `!` variants raise the exception (`Quiddity.Error`).
   """
 
-  alias Quiddity.{Digest, Identity, Value}
-
-  @value_prefix "quiddity/1/value"
+  alias Quiddity.{Digest, Encoding, Identity}
 
   @doc """
   The digest of `value`, under an identity.
@@ -61,36 +59,27 @@ defmodule Quiddity do
   @spec digest!(term, atom | Identity.t()) :: Digest.t()
   def digest!(value, identity \\ :primary)
 
-  def digest!(value, %Identity{} = identity), do: Identity.digest!(identity, value)
+  def digest!(value, %Identity{} = identity), do: Identity.Apply.digest!(identity, value)
 
   def digest!(%{__struct__: module} = struct, name) when is_atom(name) do
-    {value, domain} =
-      case Quiddity.Encoder.impl_for(struct) do
-        nil ->
-          {Value.from(struct), nil}
+    domain =
+      if Quiddity.Digester.impl_for(struct) && function_exported?(module, :__quiddity__, 1),
+        do: module.__quiddity__({:domain, name})
 
-        _impl ->
-          domain =
-            if function_exported?(module, :__quiddity__, 1),
-              do: module.__quiddity__({:domain, name})
-
-          {Quiddity.Encoder.encode(struct, name), domain}
-      end
-
-    value |> hash() |> in_domain(domain)
+    struct |> Encoding.encode(name) |> Encoding.digest() |> in_domain(domain)
   end
 
-  def digest!(value, :primary), do: value |> Value.from() |> hash()
+  def digest!(value, :primary), do: value |> Encoding.encode() |> Encoding.digest()
 
   def digest!(value, name) when is_atom(name) do
-    raise Quiddity.Error.at(
-            "$",
-            "#{inspect(value)} is not a struct, so it has no identity #{inspect(name)}"
-          )
+    raise %Quiddity.Error{
+      path: "$",
+      message: "#{inspect(value)} is not a struct, so it has no identity #{inspect(name)}"
+    }
   end
 
   @doc """
-  The identity of a struct that derives `Quiddity.Encoder`, as data: the
+  The identity of a struct that derives `Quiddity.Digester`, as data: the
   identity, in its JSON form, that another language can apply to the
   struct's JSON form.
 
@@ -107,7 +96,7 @@ defmodule Quiddity do
   ## Examples
 
       iex> defmodule Example.Reading do
-      ...>   @derive {Quiddity.Encoder, fields: [price: [kind: :number, decimals: 2]]}
+      ...>   @derive {Quiddity.Digester, fields: [price: [kind: :number, decimals: 2]]}
       ...>   defstruct [:price]
       ...> end
       iex> {:ok, id} = Quiddity.identity(Example.Reading)
@@ -126,12 +115,11 @@ defmodule Quiddity do
   def identity!(module, name \\ :primary) do
     if Code.ensure_loaded?(module) and function_exported?(module, :__quiddity__, 1),
       do: module.__quiddity__({:identity, name}),
-      else: raise(Quiddity.Error.at("$", "#{inspect(module)} does not derive Quiddity.Encoder"))
-  end
-
-  @doc false
-  def hash(value) do
-    %Digest{bytes: :crypto.hash(:sha256, [@value_prefix, Value.encode(value)])}
+      else:
+        raise(%Quiddity.Error{
+          path: "$",
+          message: "#{inspect(module)} does not derive Quiddity.Digester"
+        })
   end
 
   defp in_domain(digest, nil), do: digest

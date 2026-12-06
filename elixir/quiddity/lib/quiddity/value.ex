@@ -1,48 +1,19 @@
 defmodule Quiddity.Value do
-  @moduledoc """
-  Values of quiddity's data model (spec section 2), and their encoding
-  (spec section 3).
-
-  A digest is the hash of a value's encoding. Elixir terms are first read
-  as values of the data model with `from/1`; implementations of
-  `Quiddity.Encoder` return values in this form.
-
-  ## The data model
-
-  | Value | Data model |
-  |---|---|
-  | `nil` | null |
-  | `true`, `false` | boolean |
-  | an integer | integer, of any size |
-  | a float | number; a float with an integer value is that integer (spec 2.2) |
-  | `{:float, :nan}`, `{:float, :infinity}`, `{:float, :neg_infinity}` | the floats the BEAM cannot represent |
-  | a binary | string: its bytes, text or not |
-  | `{:list, values}` | list, in order |
-  | `{:set, values}` | set: order does not count, repeated members do |
-  | `{:map, [{key, value}]}` | map: order does not count |
-  | `{:instant, nanoseconds}` | an instant, encoded as its integer nanoseconds since the Unix epoch (spec 2.6) |
-  | `{:duration, nanoseconds}` | a duration, encoded as its integer nanoseconds |
-
-  Instants and durations encode as integers. They are kept apart from
-  integers so that an identity's `instant` and `duration` kinds can accept
-  them as they are.
-  """
+  @moduledoc false
+  # The encoding of the data model (spec section 3), as iodata, and the one
+  # value of a scalar, which quantization and identities' conversions work
+  # on. Values are encoded as they are walked: no
+  # data-model value is built for a whole term. Only a map's entries and a
+  # set's members are held, as encodings, until they are sorted (spec 2.5).
+  #
+  # A scalar is nil, a boolean, an integer, a float (never one with an
+  # integer value), {:float, :nan | :infinity | :neg_infinity}, a binary,
+  # {:instant, nanoseconds} or {:duration, nanoseconds}. Instants and
+  # durations encode as integers; they are kept apart so that an identity's
+  # instant and duration kinds can accept them as they are.
 
   import Bitwise, only: [band: 2]
-
-  @typedoc "A value of the data model."
-  @type t ::
-          nil
-          | boolean
-          | integer
-          | float
-          | {:float, :nan | :infinity | :neg_infinity}
-          | binary
-          | {:list, [t]}
-          | {:set, [t]}
-          | {:map, [{t, t}]}
-          | {:instant, integer}
-          | {:duration, integer}
+  require Bitwise
 
   @t_null 0x01
   @t_false 0x02
@@ -54,39 +25,152 @@ defmodule Quiddity.Value do
   @t_set 0x31
   @t_map 0x32
 
-  @doc """
-  Reads an Elixir term as a value of the data model.
+  @epoch ~N[1970-01-01 00:00:00]
 
-  Values are read as Elixir's JSON encoders write them, except where the
-  data model can say more than JSON:
+  # --- Encodings ---------------------------------------------------------------
 
-    * atoms other than `nil`, `true` and `false` are strings of their
-      names, and map keys that are atoms are strings too;
-    * a `Date` is its ISO 8601 text, and a `Decimal` its decimal text
-      (`"12.50"`, `"1E+10"`), as Elixir's `JSON` writes it;
-    * a `DateTime` is an instant, a `NaiveDateTime` the instant it would be
-      in UTC, a `Duration` a duration (see `duration_ns/1`), a `Time` the
-      duration since midnight, and a `MapSet` a set;
-    * a `Quiddity.Digest` is the string of its text form (spec 6.2);
-    * a struct is read through its `Quiddity.Encoder` implementation.
+  def null, do: <<@t_null>>
+  def bool(true), do: <<@t_true>>
+  def bool(false), do: <<@t_false>>
 
-  A map with both `:a` and `"a"` as keys keeps both entries, under the key
-  `"a"` (spec 2.1). Tuples (and so keyword lists) and structs that do not
-  implement `Quiddity.Encoder` are errors, raised as `Quiddity.Error`.
+  # Minimal two's-complement big-endian bytes, then the length and tag
+  # (spec 3.4).
+  def int(n) when is_integer(n) do
+    magnitude = if n >= 0, do: n, else: -n - 1
+    bytes = :binary.encode_unsigned(magnitude)
 
-  ## Examples
+    size =
+      if band(:binary.first(bytes), 0x80) != 0, do: byte_size(bytes) + 1, else: byte_size(bytes)
 
-      iex> Quiddity.Value.from(%{name: "Ada", tags: [:math]})
-      {:map, [{"name", "Ada"}, {"tags", {:list, ["math"]}}]}
+    <<n::signed-big-size(size * 8), size::64, @t_int>>
+  end
 
-      iex> Quiddity.Value.from(1.0)
-      1
+  def float(x) when is_float(x) do
+    case normalize(x) do
+      n when is_integer(n) -> int(n)
+      x -> <<x::float-big-64, @t_float>>
+    end
+  end
 
-      iex> Quiddity.Value.from(MapSet.new([1]))
-      {:set, [1]}
-  """
-  @spec from(term) :: t
-  def from(term), do: from(term, "$")
+  def float(:nan), do: <<0x7FF8000000000000::64, @t_float>>
+  def float(:infinity), do: <<0x7FF0000000000000::64, @t_float>>
+  def float(:neg_infinity), do: <<0xFFF0000000000000::64, @t_float>>
+
+  def string(s) when is_binary(s), do: [s, <<byte_size(s)::64, @t_string>>]
+
+  # A list's end, after its `count` items' encodings.
+  def list_end(count), do: <<count::64, @t_list>>
+
+  # A set of encoded members, in canonical order (spec 2.5).
+  def set(members) do
+    sorted = members |> Enum.map(&IO.iodata_to_binary/1) |> Enum.sort()
+    [sorted, <<length(sorted)::64, @t_set>>]
+  end
+
+  # A map of encoded entries, in canonical order: by key, then value (spec 2.5).
+  def map(entries) do
+    sorted =
+      entries
+      |> Enum.map(fn {k, v} -> {IO.iodata_to_binary(k), IO.iodata_to_binary(v)} end)
+      |> Enum.sort()
+      |> Enum.map(fn {k, v} -> [k, v] end)
+
+    [sorted, <<length(sorted)::64, @t_map>>]
+  end
+
+  # The encoding of a scalar.
+  def scalar(nil), do: null()
+  def scalar(b) when is_boolean(b), do: bool(b)
+  def scalar(n) when is_integer(n), do: int(n)
+  def scalar(x) when is_float(x), do: float(x)
+  def scalar({:float, special}), do: float(special)
+  def scalar(s) when is_binary(s), do: string(s)
+  def scalar({:instant, n}) when is_integer(n), do: int(n)
+  def scalar({:duration, n}) when is_integer(n), do: int(n)
+
+  # Whether an encoding is that of null.
+  def null?(encoding), do: IO.iodata_to_binary(encoding) == <<@t_null>>
+
+  # Whether an encoding is that of an empty string, list, set or map.
+  def empty?(encoding) do
+    case IO.iodata_to_binary(encoding) do
+      <<0::64, tag>> -> tag in [@t_string, @t_list, @t_set, @t_map]
+      _ -> false
+    end
+  end
+
+  # --- Reading encodings back ------------------------------------------------------
+
+  # The value of a scalar's encoding: nil, a boolean, an integer, a float,
+  # {:float, special} or a binary. Identities use it to quantize the values
+  # their own integer, number and time kinds have just encoded; otherwise
+  # {:container, :list | :set | :map}.
+  def decoded(encoding) do
+    case IO.iodata_to_binary(encoding) do
+      <<@t_null>> -> nil
+      <<@t_false>> -> false
+      <<@t_true>> -> true
+      <<0x7FF8000000000000::64, @t_float>> -> {:float, :nan}
+      <<0x7FF0000000000000::64, @t_float>> -> {:float, :infinity}
+      <<0xFFF0000000000000::64, @t_float>> -> {:float, :neg_infinity}
+      <<x::float-big-64, @t_float>> -> x
+      b -> scalar_tail(b)
+    end
+  end
+
+  defp scalar_tail(b) do
+    size = byte_size(b) - 9
+    <<body::binary-size(size), _n::64, tag>> = b
+
+    case tag do
+      @t_int when size == 0 -> 0
+      @t_int -> :binary.decode_unsigned(body) |> signed(size)
+      @t_string -> body
+      @t_list -> {:container, :list}
+      @t_set -> {:container, :set}
+      @t_map -> {:container, :map}
+    end
+  end
+
+  defp signed(n, size) do
+    bits = size * 8
+    if n >= Bitwise.bsl(1, bits - 1), do: n - Bitwise.bsl(1, bits), else: n
+  end
+
+  # --- The one value of a scalar term --------------------------------------------
+
+  # The data-model value of `term` if it is a scalar (see the module
+  # comment); otherwise {:not_scalar, what}, `what` naming its kind for
+  # messages.
+  def scalar_of(nil), do: nil
+  def scalar_of(b) when is_boolean(b), do: b
+  def scalar_of(n) when is_integer(n), do: n
+  def scalar_of(x) when is_float(x), do: normalize(x)
+  def scalar_of(s) when is_binary(s), do: s
+  def scalar_of(a) when is_atom(a), do: Atom.to_string(a)
+  def scalar_of(%Quiddity.Digest{} = d), do: to_string(d)
+  def scalar_of(%DateTime{} = dt), do: {:instant, DateTime.to_unix(dt, :nanosecond)}
+  def scalar_of(%NaiveDateTime{} = dt), do: {:instant, naive_ns(dt)}
+  def scalar_of(%Time{} = t), do: {:duration, time_ns(t)}
+  def scalar_of(%Date{} = d), do: Date.to_iso8601(d)
+  def scalar_of(%Duration{} = d), do: {:duration, duration_ns(d)}
+  def scalar_of(%{__struct__: Decimal} = d), do: decimal_text(d)
+  def scalar_of(list) when is_list(list), do: {:not_scalar, "a list"}
+  def scalar_of(%MapSet{}), do: {:not_scalar, "a set"}
+  def scalar_of(%{__struct__: module}), do: {:not_scalar, "a #{inspect(module)}"}
+  def scalar_of(%{}), do: {:not_scalar, "a map"}
+  def scalar_of(t) when is_tuple(t), do: {:not_scalar, "a tuple"}
+  def scalar_of(other), do: {:not_scalar, inspect(other)}
+
+  # A naive date-time is the instant it would be in UTC, and a time of day
+  # the time since midnight (spec 2.6).
+  def naive_ns(%NaiveDateTime{} = dt), do: NaiveDateTime.diff(dt, @epoch, :nanosecond)
+  def time_ns(%Time{} = t), do: Time.diff(t, ~T[00:00:00], :nanosecond)
+
+  # The General Decimal Arithmetic "to-scientific-string", as Elixir's JSON
+  # writes it and as Python's str(Decimal) does, so that a decimal digests
+  # alike in both; see history/ELIXIR.md, P5.
+  def decimal_text(d), do: apply(Decimal, :to_string, [d])
 
   @doc """
   A `Duration` as integer nanoseconds (spec 2.6), each of its fields at a
@@ -106,7 +190,6 @@ defmodule Quiddity.Value do
       iex> Quiddity.Value.duration_ns(Duration.new!(month: 1))
       2_629_746_000_000_000
   """
-  @spec duration_ns(Duration.t()) :: integer
   def duration_ns(%Duration{} = d) do
     {us, _precision} = d.microsecond
 
@@ -116,100 +199,6 @@ defmodule Quiddity.Value do
 
     seconds * 1_000_000_000 + us * 1_000
   end
-
-  @doc false
-  def from(nil, _path), do: nil
-  def from(true, _path), do: true
-  def from(false, _path), do: false
-  def from(n, _path) when is_integer(n), do: n
-  def from(x, _path) when is_float(x), do: normalize(x)
-  def from(s, _path) when is_binary(s), do: s
-  def from(a, _path) when is_atom(a), do: Atom.to_string(a)
-
-  def from(list, path) when is_list(list) do
-    {:list, list_items(list, path, 0)}
-  end
-
-  def from(%MapSet{} = set, path) do
-    {:set, set |> MapSet.to_list() |> Enum.map(&from(&1, path <> "[]"))}
-  end
-
-  # A digest used as a value is the string of its text form (spec 6.2).
-  def from(%Quiddity.Digest{} = d, _path), do: to_string(d)
-  def from(%DateTime{} = dt, _path), do: {:instant, DateTime.to_unix(dt, :nanosecond)}
-
-  # A naive date-time is the instant it would be in UTC, and a time of day
-  # the time since midnight (spec 2.6).
-  def from(%NaiveDateTime{} = dt, _path),
-    do: {:instant, NaiveDateTime.diff(dt, ~N[1970-01-01 00:00:00], :nanosecond)}
-
-  def from(%Time{} = t, _path), do: {:duration, Time.diff(t, ~T[00:00:00], :nanosecond)}
-  def from(%Date{} = d, _path), do: Date.to_iso8601(d)
-  def from(%Duration{} = d, _path), do: {:duration, duration_ns(d)}
-
-  def from(%{__struct__: Decimal} = d, _path) do
-    # The General Decimal Arithmetic "to-scientific-string", as Elixir's
-    # JSON writes it and as Python's str(Decimal) does, so that a decimal
-    # digests alike in both; see history/ELIXIR.md, P5.
-    apply(Decimal, :to_string, [d])
-  end
-
-  def from(%{__struct__: module} = struct, path) do
-    if Quiddity.Encoder.impl_for(struct) do
-      try do
-        Quiddity.Encoder.encode(struct, :primary)
-      rescue
-        e in Quiddity.Error -> reraise %{e | path: nest(path, e.path)}, __STACKTRACE__
-      end
-    else
-      raise Quiddity.Error.at(
-              path,
-              "#{inspect(module)} does not implement Quiddity.Encoder; derive it with " <>
-                "@derive Quiddity.Encoder, or implement it"
-            )
-    end
-  end
-
-  # Keys that are distinct here but the same data-model value, as `:a` and
-  # `"a"` or `1` and `1.0` are, are kept as entries with equal keys (spec 2.1).
-  def from(%{} = map, path) do
-    entries =
-      Enum.map(map, fn {k, v} ->
-        key = key(k, path)
-        {key, from(v, path <> "." <> to_string(key_text(key)))}
-      end)
-
-    {:map, entries}
-  end
-
-  def from(t, path) when is_tuple(t) do
-    raise Quiddity.Error.at(
-            path,
-            "a tuple has no data-model value (a keyword list is a list of tuples); " <>
-              "use a list or a map"
-          )
-  end
-
-  def from(other, path) do
-    raise Quiddity.Error.at(path, "#{inspect(other)} has no data-model value")
-  end
-
-  defp nest(prefix, "$" <> rest), do: prefix <> rest
-  defp nest(prefix, _), do: prefix
-
-  defp list_items([], _path, _i), do: []
-
-  defp list_items([x | rest], path, i),
-    do: [from(x, "#{path}[#{i}]") | list_items(rest, path, i + 1)]
-
-  defp list_items(_improper, path, _i),
-    do: raise(Quiddity.Error.at(path, "an improper list has no data-model value"))
-
-  defp key(k, _path) when is_atom(k) and k not in [nil, true, false], do: Atom.to_string(k)
-  defp key(k, path), do: from(k, path)
-
-  defp key_text(k) when is_binary(k), do: k
-  defp key_text(k), do: inspect(k)
 
   @doc """
   A float as the data model holds it (spec 2.2): a finite float with an
@@ -223,76 +212,7 @@ defmodule Quiddity.Value do
       iex> Quiddity.Value.normalize(1.5)
       1.5
   """
-  @spec normalize(float) :: float | integer
   def normalize(x) when is_float(x) do
     if x == Float.floor(x), do: trunc(x), else: x
-  end
-
-  @doc """
-  The encoding of a value (spec section 3), the bytes a digest hashes.
-
-  ## Examples
-
-      iex> Quiddity.Value.encode(1) |> Base.encode16(case: :lower)
-      "01000000000000000110"
-
-      iex> Quiddity.Value.encode({:list, [true]}) |> Base.encode16(case: :lower)
-      "03000000000000000130"
-  """
-  @spec encode(t) :: binary
-  def encode(value), do: value |> encode_iodata() |> IO.iodata_to_binary()
-
-  defp encode_iodata(nil), do: <<@t_null>>
-  defp encode_iodata(false), do: <<@t_false>>
-  defp encode_iodata(true), do: <<@t_true>>
-  defp encode_iodata(n) when is_integer(n), do: int(n)
-  defp encode_iodata({:instant, n}) when is_integer(n), do: int(n)
-  defp encode_iodata({:duration, n}) when is_integer(n), do: int(n)
-
-  defp encode_iodata(x) when is_float(x) do
-    case normalize(x) do
-      n when is_integer(n) -> int(n)
-      x -> <<x::float-big-64, @t_float>>
-    end
-  end
-
-  defp encode_iodata({:float, :nan}), do: <<0x7FF8000000000000::64, @t_float>>
-  defp encode_iodata({:float, :infinity}), do: <<0x7FF0000000000000::64, @t_float>>
-  defp encode_iodata({:float, :neg_infinity}), do: <<0xFFF0000000000000::64, @t_float>>
-
-  defp encode_iodata(s) when is_binary(s), do: [s, <<byte_size(s)::64, @t_string>>]
-
-  defp encode_iodata({:list, items}),
-    do: [Enum.map(items, &encode_iodata/1), <<length(items)::64, @t_list>>]
-
-  defp encode_iodata({:set, members}) do
-    sorted = members |> Enum.map(&encode/1) |> Enum.sort()
-    [sorted, <<length(sorted)::64, @t_set>>]
-  end
-
-  defp encode_iodata({:map, entries}) do
-    sorted =
-      entries
-      |> Enum.map(fn {k, v} -> {encode(k), encode(v)} end)
-      |> Enum.sort()
-      |> Enum.map(fn {k, v} -> [k, v] end)
-
-    [sorted, <<length(sorted)::64, @t_map>>]
-  end
-
-  defp encode_iodata(other) do
-    raise ArgumentError, "not a value of the data model: #{inspect(other)}"
-  end
-
-  # Minimal two's-complement big-endian bytes, then the length and tag
-  # (spec 3.4).
-  defp int(n) do
-    magnitude = if n >= 0, do: n, else: -n - 1
-    bytes = :binary.encode_unsigned(magnitude)
-
-    size =
-      if band(:binary.first(bytes), 0x80) != 0, do: byte_size(bytes) + 1, else: byte_size(bytes)
-
-    <<n::signed-big-size(size * 8), size::64, @t_int>>
   end
 end

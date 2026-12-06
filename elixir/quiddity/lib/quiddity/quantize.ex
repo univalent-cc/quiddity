@@ -4,7 +4,10 @@ defmodule Quiddity.Quantize do
 
   alias Quiddity.Value
 
-  @doc "`value` rounded down to a multiple of `step`: integers, instants and durations."
+  @doc """
+  `value` rounded down to a multiple of `step`: integers, instants and
+  durations, as Quiddity.Value gives them.
+  """
   def quantize(nil, _step), do: nil
   def quantize(n, step) when is_integer(n), do: Integer.floor_div(n, step) * step
   def quantize({:instant, n}, step), do: {:instant, quantize(n, step)}
