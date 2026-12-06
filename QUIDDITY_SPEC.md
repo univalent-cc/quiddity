@@ -176,7 +176,7 @@ code-point order.)
 
 The data model has no kind for times or durations. So that digests agree
 across languages, an implementation that maps times or durations onto the
-data model SHOULD map them as follows:
+data model MUST map them as follows:
 
 - An **instant** is the integer number of nanoseconds since
   1970-01-01T00:00:00 UTC (the Unix epoch), negative for an instant before
@@ -204,8 +204,8 @@ without a date is mapped as a duration: the time since midnight.
 ### 2.7 JSON
 
 So that a JSON document has the same digest in every language, an
-implementation that maps JSON [RFC 8259] onto the data model SHOULD map it
-as follows:
+implementation that maps JSON text [RFC 8259] onto the data model itself
+MUST map it as follows:
 
 | JSON | Data-model value |
 |---|---|
@@ -232,6 +232,10 @@ exactly.
 An object with a repeated member name, names compared after escapes are
 decoded, is a map with an entry for each member (2.1), so `{"k":1,"k":2}`
 and `{"k":2,"k":1}` are the same map.
+
+A value that a host language's own JSON parser has produced is digested as
+that language's value, and differs where the parser reads the text
+differently, as one that keeps large integers exact does.
 
 ## 3. Encoding
 
@@ -328,7 +332,8 @@ E(map) = E(k1) ‖ E(v1) ‖ … ‖ E(kn) ‖ E(vn) ‖ u64be(n) ‖ [0x32]
 
 A length or count MUST be less than 2^64. An implementation MAY impose
 lower limits on the size of values it accepts, and MUST report a value it
-cannot encode rather than encode it differently.
+cannot encode rather than encode it differently. A number beyond the range
+of binary64 is not such a value: 2.7 gives it one, +∞ or −∞.
 
 ## 4. Digests
 
@@ -1216,6 +1221,13 @@ notation for values. The file has these sections:
 - `identities`: identities, each with its digest (5.10) and source
   values, given in their JSON forms. Each source has its encoding and digest under the
   identity, or `error: true` if applying the identity MUST fail.
+- `custom_types`: identities applied to source values that contain values
+  of a custom type: a type with its own identity in the implementing
+  language, written in the generator's notation, which a harness makes a
+  value of such a type. Under the kind `any` such a value is digested by its
+  own identity; under any other kind its fields are read, as an object's
+  members are. It applies to implementations whose identities can see a
+  value's type, which Rust's, reading values through serde, cannot.
 - `invalid_identities`: identities that MUST be rejected (5.9).
 - `same_identity`: pairs of identities with the same digest (5.10).
 - `identity_of_identities`: Appendix C's identity and its digest under
@@ -1223,6 +1235,11 @@ notation for values. The file has these sections:
 - `text_forms`: strings to be parsed as digest text, whether each is valid,
   and whether accepting or rejecting it is required (`MUST`) or recommended
   (`SHOULD`).
+
+A case may carry `tags`, naming something it tests that some interfaces
+cannot represent, such as a map with equal keys (`multiset`); the
+generator's header lists the tags and what each means. A harness for such an
+interface skips the cases with those tags, and states why.
 
 Where the vectors and the prose of sections 2 to 5 disagree, the prose is
 normative and the vectors are in error. The examples in Appendix A are
