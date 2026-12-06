@@ -401,9 +401,11 @@ def view(x: Any, path: str = "$") -> tuple[str, Any]:
         return view(x.value, path)
     if t is Encoded:
         raise TypeError("an encoded value is not a source value")
-    d = _declared.declared(x, _declared.PRIMARY, path)
-    if d is not _declared.NOT_DECLARED:
-        return _view_declared(d, path)
+    if _declared._is_declared(x):
+        # A value of a type with its own digest rules (a declared class, or
+        # one with __quiddity__) is digested by them only under `any`; any
+        # other kind reads its fields, as it reads any object.
+        return "object", Members(_pairs(_attributes(x), path))
     if isinstance(x, Enum):
         return view(x.value, path)
     if isinstance(x, int):
@@ -437,6 +439,18 @@ def view(x: Any, path: str = "$") -> tuple[str, Any]:
         except UnicodeDecodeError:
             return "bytes", b
     raise QuiddityError(f"a {t.__qualname__} has no data-model value", path)
+
+
+def _attributes(x: Any) -> dict[str, Any]:
+    """An object's attributes, by name: its instance dictionary, or its slots."""
+    d = getattr(x, "__dict__", None)
+    if d is not None:
+        return dict(d)
+    names: list[str] = []
+    for c in type(x).__mro__:
+        slots = getattr(c, "__slots__", ())
+        names.extend([slots] if isinstance(slots, str) else slots)
+    return {n: getattr(x, n) for n in names if not n.startswith("__") and hasattr(x, n)}
 
 
 def _view_declared(d: Any, path: str) -> tuple[str, Any]:

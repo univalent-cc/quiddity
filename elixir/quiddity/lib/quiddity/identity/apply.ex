@@ -8,8 +8,8 @@ defmodule Quiddity.Identity.Apply do
   #
   # A struct is digested by its own Quiddity.Digester implementation under
   # `any`; under any other kind the identity takes precedence, and the
-  # struct is read as a map of its fields (history/DESIGN.md, D23). The
-  # standard library's types are source values, read as what they represent.
+  # struct is read as a map of its fields. The standard library's types are
+  # source values, read as what they represent.
 
   alias Quiddity.Identity.{Load, Text}
   alias Quiddity.{Encoding, Quantize, Value}
@@ -279,7 +279,7 @@ defmodule Quiddity.Identity.Apply do
   defp article(<<c, _::binary>> = type) when c in ~c"aeiou", do: "an " <> type
   defp article(type), do: "a " <> type
 
-  # --- Structs (history/DESIGN.md, D23) -------------------------------------------
+  # --- Structs: their own digest under `any`, their fields otherwise ---------------
 
   defp typed(k, s, defs, path) do
     case resolve(k, defs) do

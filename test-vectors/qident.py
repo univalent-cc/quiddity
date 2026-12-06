@@ -672,8 +672,27 @@ def is_empty(v):
     return False
 
 
+class Custom:
+    """A value of a custom type: one that has its own identity, as a Python
+    class with `__quiddity__`, a TypeScript class with a static identity or an
+    Elixir struct with a `Quiddity.Digester` implementation has. An identity
+    that gives it the kind `any` digests it by its own identity; any other
+    kind reads its fields, as it reads any object."""
+
+    def __init__(self, identity, fields):
+        self.identity = load(identity)
+        self.fields = fields
+
+    def own(self):
+        return apply(self.identity, self.fields)
+
+
 def apply_kind(k, s, defs):
     """The data-model value of source value s read with kind k."""
+    if isinstance(s, Custom):
+        if resolve(k, defs) == "any":
+            return s.own()
+        s = s.fields
     name = kind_name(k)
     t = source_type(s)
     if name == "ref":
@@ -862,6 +881,8 @@ def apply_tagged(t, s, defs):
 
 def as_is(s):
     """A source value as the data-model value spec 2.7 gives it."""
+    if isinstance(s, Custom):
+        return s.own()
     if isinstance(s, list):
         return [as_is(x) for x in s]
     if isinstance(s, dict):

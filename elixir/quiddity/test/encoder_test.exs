@@ -1,8 +1,9 @@
 defmodule Quiddity.EncoderTest do
   # Custom Quiddity.Digester implementations, through Quiddity.Encoder: each
-  # function of the encoder, its misuse, and typed values under identities
-  # (history/DESIGN.md, D23). Every value vector is encoded by encoder calls
-  # in vectors_test.exs.
+  # function of the encoder, its misuse, and custom types under identities
+  # (digested by their own rules under `any`, read as their fields under any
+  # other kind). Every value vector is encoded by encoder calls in
+  # vectors_test.exs.
   use ExUnit.Case, async: true
 
   alias Quiddity.{Encoder, Identity}
@@ -355,7 +356,7 @@ defmodule Quiddity.EncoderTest do
     end
   end
 
-  describe "typed values under an identity (D23)" do
+  describe "custom types under an identity" do
     # A picture is digested by its rough shape, not its exact bytes.
     defmodule Picture do
       defstruct [:pixels]

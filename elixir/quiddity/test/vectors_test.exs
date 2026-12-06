@@ -149,6 +149,64 @@ defmodule Quiddity.VectorsTest do
       end
     end
 
+    # A value of a custom type: a struct with the vector's fields, whose
+    # Quiddity.Digester implementation digests it by the vector's identity.
+    # See generate.py, "custom_types".
+    defp customs(%{"custom" => %{"identity" => doc, "fields" => fields}}) do
+      keys = fields |> Map.keys() |> Enum.sort() |> Enum.map(&String.to_atom/1)
+      module = Module.concat(__MODULE__.Custom, "T#{:erlang.phash2({doc, keys})}")
+
+      unless Code.ensure_loaded?(module) do
+        body =
+          quote do
+            defstruct unquote(keys)
+
+            defimpl Quiddity.Digester do
+              def encode(value, :primary, enc) do
+                own = Quiddity.Identity.from_json!(unquote(Macro.escape(doc)))
+                fields = Map.from_struct(value)
+                encoding = Quiddity.Identity.Apply.apply!(own.root, own.definitions, fields)
+                Quiddity.Encoding.put_encoded(enc, encoding)
+              end
+            end
+          end
+
+        Module.create(module, body, Macro.Env.location(__ENV__))
+      end
+
+      struct(module, Enum.map(fields, fn {k, v} -> {String.to_atom(k), customs(v)} end))
+    end
+
+    defp customs(%{} = map), do: Map.new(map, fn {k, v} -> {k, customs(v)} end)
+    defp customs(list) when is_list(list), do: Enum.map(list, &customs/1)
+    defp customs(other), do: other
+
+    test "custom types" do
+      for c <- vectors()["custom_types"] do
+        name = c["name"]
+        {:ok, id} = Identity.from_json(c["identity"])
+
+        for case_ <- c["cases"] do
+          source = customs(case_["source"])
+
+          case Quiddity.digest(source, id) do
+            {:ok, digest} ->
+              refute case_["error"], "#{name}: #{inspect(source)} must fail"
+
+              encoding = Identity.Apply.apply!(id.root, id.definitions, source)
+
+              assert hex(IO.iodata_to_binary(encoding)) == case_["encoding"],
+                     "#{name}: #{inspect(source)}"
+
+              check_digests(digest, case_)
+
+            {:error, e} ->
+              assert case_["error"], "#{name}: #{inspect(source)} failed: #{Exception.message(e)}"
+          end
+        end
+      end
+    end
+
     test "invalid identities" do
       for c <- vectors()["invalid_identities"] do
         assert {:error, %Quiddity.InvalidIdentity{}} = Identity.from_json(c["identity"]),

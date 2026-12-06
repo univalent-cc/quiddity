@@ -117,6 +117,39 @@ describe("test vectors", { skip: VECTORS === undefined ? "the test vectors are n
     }
   });
 
+  // A source from the "custom_types" section, each custom value made an
+  // instance of a class of its own (see generate.py): the class's static
+  // identity is the vector's identity, and the fields are its own properties.
+  function customs(s: unknown): unknown {
+    if (Array.isArray(s)) return s.map(customs);
+    if (s === null || typeof s !== "object") return s;
+    const o = s as Record<string, unknown>;
+    if (Object.keys(o).length === 1 && "custom" in o) {
+      const { identity, fields } = o["custom"] as { identity: unknown; fields: Record<string, unknown> };
+      const Custom = class {};
+      (Custom as unknown as Record<symbol, unknown>)[q.identity] = q.Identity.fromJson(JSON.stringify(identity));
+      return Object.assign(new Custom(), Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, customs(v)])));
+    }
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, customs(v)]));
+  }
+
+  test("custom types", () => {
+    for (const c of cases("custom_types")) {
+      const name = c["name"] as string;
+      const identity = q.Identity.fromJson(jsonText(c["identity"]));
+      for (const s of c["cases"] as Case[]) {
+        const source = customs(JSON.parse(jsonText(s["source"])));
+        const where = `${name}: ${jsonText(s["source"])}`;
+        if (s["error"] === true) {
+          assert.throws(() => identity.digest(source), q.QuiddityError, where);
+          continue;
+        }
+        assert.equal(hex(identity.encoding(source)), s["encoding"], where);
+        checkDigests(identity.digest(source), s);
+      }
+    }
+  });
+
   test("invalid identities", () => {
     for (const c of cases("invalid_identities")) {
       assert.throws(() => q.Identity.fromJson(jsonText(c["identity"])), q.InvalidIdentity, c["name"] as string);

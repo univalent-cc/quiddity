@@ -1684,11 +1684,11 @@ set, a decimal a string, whether or not the language implements them
 through the same encoding interface, so a date-time under an `instant` kind
 is read as an instant.
 
-State on 2026-12-05: Elixir implements these rules. Python reads a
-declared class as its declared entries under every kind, and has to change
-for rule 2. TypeScript reads a class instance as its own properties under
-every kind, which is rule 2, but ignores its static identity under `any`,
-and has to change for rule 1.
+State on 2026-12-05: Elixir, TypeScript and Python follow both rules, and
+the test vectors' "custom_types" section checks them in each. Python read
+a declared class as its declared entries, and a class with `__quiddity__`
+as the value that method returns, under every kind, which broke rule 2; it
+now reads both as their attributes under any kind but `any`.
 
 ## Features under consideration
 

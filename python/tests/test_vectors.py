@@ -12,6 +12,7 @@ import pytest
 
 import quiddity as q
 from quiddity._model import Map, Set
+from quiddity._value import Encoded
 
 PATH = pathlib.Path(__file__).resolve().parents[2] / "test-vectors" / "quiddity-v1.json"
 
@@ -112,6 +113,42 @@ def test_identities(case: dict[str, Any]) -> None:
         assert q.encoding(source, identity).hex() == c["encoding"], c["source"]
         check_digests(identity.digest(source), c)
         check_digests(q.digest_json(text, identity), c)
+
+
+def customs(s: Any) -> Any:
+    """A source from the "custom_types" section, each custom value made an
+    instance of a class of its own (see generate.py). The class's
+    ``__quiddity__`` digests it by the vector's identity: it encodes the
+    instance's fields under that identity."""
+    if isinstance(s, dict) and set(s) == {"custom"}:
+        own = q.Identity.from_json(s["custom"]["identity"])
+
+        class Custom:
+            def __quiddity__(self, identity: str) -> object:
+                return Encoded(q.encoding(dict(vars(self)), own))
+
+        instance = Custom()
+        for name, v in s["custom"]["fields"].items():
+            setattr(instance, name, customs(v))
+        return instance
+    if isinstance(s, dict):
+        return {k: customs(v) for k, v in s.items()}
+    if isinstance(s, list):
+        return [customs(v) for v in s]
+    return s
+
+
+@pytest.mark.parametrize("case", VECTORS["custom_types"], ids=lambda c: c["name"])
+def test_custom_types(case: dict[str, Any]) -> None:
+    identity = q.Identity.from_json(case["identity"])
+    for c in case["cases"]:
+        source = customs(c["source"])
+        if c.get("error"):
+            with pytest.raises(q.QuiddityError):
+                identity.digest(source)
+            continue
+        assert q.encoding(source, identity).hex() == c["encoding"], c["source"]
+        check_digests(identity.digest(source), c)
 
 
 @pytest.mark.parametrize("case", VECTORS["invalid_identities"], ids=lambda c: c["name"])

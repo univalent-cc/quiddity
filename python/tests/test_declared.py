@@ -219,6 +219,26 @@ def test_hand_written() -> None:
     assert q.digest([Interval(1, 2)]) == q.digest([{"start": 1, "end": 3}])
 
 
+def test_under_an_identity() -> None:
+    @dataclass
+    class Author:
+        name: Annotated[str, q.Rename("fullName")]
+        born: Annotated[int, q.Skip()]
+
+    author = Author("Frank Herbert", 1920)
+    # Under `any`, at any depth, by its own declaration.
+    anything = q.Identity.from_json('{"root": {"list": "any"}}')
+    assert q.digest([author], anything) == q.digest([{"fullName": "Frank Herbert"}], anything)
+    # Under any other kind, by its own fields: their names, none skipped.
+    fields = q.Identity.from_json(
+        '{"root": {"object": {"fields": '
+        '{"name": {"kind": "string"}, "born": {"kind": "integer"}}}}}'
+    )
+    assert q.digest(author, fields) == q.digest({"name": "Frank Herbert", "born": 1920}, fields)
+    with pytest.raises(q.QuiddityError, match="string does not accept an object"):
+        q.digest(author, q.Identity.from_json('{"root": "string"}'))
+
+
 def test_local_forward_references() -> None:
     @dataclass
     class Node:

@@ -321,6 +321,11 @@ fn from_json(doc: &serde_json::Value) -> Result<crate::identity::Identity, serde
 /// Identities (spec 5): each identity's digest, which is computed with
 /// `Identity`'s `Quiddity` impl (spec 5.10), and each source value's
 /// encoding, digest or error.
+///
+/// The "custom_types" section is not read: its sources contain values of
+/// types with their own identities, and a dynamic identity reads a Rust
+/// value through serde, which does not carry the value's type (see
+/// test-vectors/generate.py).
 #[cfg(feature = "identity")]
 #[test]
 fn identities() {

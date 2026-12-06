@@ -514,6 +514,12 @@ fn optional_dynamic_value() {
         #[quiddity(omit_none)]
         extra: Option<serde_json::Value>,
     }
-    check::<_, Primary>(&Note { title: "t".into(), extra: None });
-    check::<_, Primary>(&Note { title: "t".into(), extra: Some(serde_json::json!({"a": [1]})) });
+    check::<_, Primary>(&Note {
+        title: "t".into(),
+        extra: None,
+    });
+    check::<_, Primary>(&Note {
+        title: "t".into(),
+        extra: Some(serde_json::json!({"a": [1]})),
+    });
 }

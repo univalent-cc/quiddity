@@ -33,6 +33,21 @@ harness can tell which cases an interface it tests cannot represent. Tags:
                         cannot hold exactly, which spec 2.7 reads as that exact
                         integer; a parser that reads every number as binary64,
                         as JavaScript's JSON.parse does, rounds it
+
+The "custom_types" section is laid out as "identities" is, but its sources
+may contain values of a custom type: a type with its own identity, as a
+Python class with __quiddity__, a TypeScript class with a static identity
+or an Elixir struct with a Quiddity.Digester implementation has. Such a
+value is written
+
+    {"custom": {"identity": <identity>, "fields": {<name>: <value>, ...}}}
+
+and a harness makes it a value of a type of its own whose identity is
+<identity> and whose fields are <fields>. An identity that gives it the
+kind "any", at any depth, digests it by its own identity; any other kind
+reads its fields, as it reads any object. Rust's dynamic identities read
+values through serde, which does not carry a value's type, so this section
+does not apply to Rust.
 """
 
 import json
@@ -486,6 +501,42 @@ IDENTITIES = [
 ]
 
 # Identities that MUST be rejected (spec 5.9).
+# An edition of a book: its own identity counts its ISBN and printing, and
+# not the shelf it is on.
+EDITION = doc({"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}}}})
+
+
+def edition(shelf):
+    return {"custom": {"identity": EDITION,
+                       "fields": {"isbn": "978-0141182803", "printing": 3, "shelf": shelf}}}
+
+
+EDITION_DIGESTED = {"isbn": "978-0141182803", "printing": 3}
+
+CUSTOM_TYPES = [
+    ("any digests a custom value by its own identity", doc("any"), [
+        (edition("B4"), edition("C1"), EDITION_DIGESTED),
+    ]),
+    ("any at any depth", doc({"list": "any"}), [
+        ([edition("B4")], [edition("C1")], [EDITION_DIGESTED]),
+    ]),
+    ("a map's values of any", doc({"map": {"key": "string", "value": "any"}}), [
+        ({"a": edition("B4")}, {"a": EDITION_DIGESTED}),
+    ]),
+    ("an object field of any", doc({"object": {"fields": {
+        "title": {"kind": "string"}, "edition": {"kind": "any"}}}}), [
+        ({"title": "Dune", "edition": edition("B4")}, {"title": "Dune", "edition": EDITION_DIGESTED}),
+    ]),
+    ("an object kind reads a custom value's fields", doc({"object": {"fields": {
+        "isbn": {"kind": "string"}, "shelf": {"kind": "string"}}}}), [
+        (edition("B4"), {"isbn": "978-0141182803", "shelf": "B4"}),
+        (edition("C1"), {"isbn": "978-0141182803", "shelf": "C1"}),
+    ]),
+    ("a kind that does not accept an object refuses a custom value", doc({"list": "string"}), [
+        ([edition("B4")], ERR),
+    ]),
+]
+
 INVALID_IDENTITIES = [
     ("unknown member", {"root": "string", "extra": 1}),
     ("a version member", {"quiddity": 1, "root": "string"}),
@@ -631,6 +682,42 @@ def build():
             "identity_digest": text(qident.identity_digest(form, META)),
             "cases": cases,
         })
+    custom_types = []
+    for name, form, groups in CUSTOM_TYPES:
+        identity = qident.load(form)
+        cases, seen = [], {}
+
+        def read_custom(source):
+            # As read for "identities", with each custom value made one.
+            def customs(s):
+                if isinstance(s, dict) and set(s) == {"custom"}:
+                    c = s["custom"]
+                    return qident.Custom(c["identity"], customs(c["fields"]))
+                if isinstance(s, dict):
+                    return {k: customs(v) for k, v in s.items()}
+                if isinstance(s, list):
+                    return [customs(v) for v in s]
+                return s
+            return customs(qident.parse_json(json.dumps(source)))
+
+        for g, group in enumerate(groups):
+            for source in group:
+                if source is ERR:
+                    continue
+                if ERR in group:
+                    try:
+                        qident.apply(identity, read_custom(source))
+                    except qident.ApplyError:
+                        cases.append({"source": source, "error": True})
+                        continue
+                    raise AssertionError(f"{name}: {source!r} must fail")
+                value = qident.apply(identity, read_custom(source))
+                d = qident.digest(identity, read_custom(source))
+                assert seen.setdefault(d, g) == g, f"{name}: {source!r} collides with group {seen[d]}"
+                first = qident.digest(identity, read_custom(group[0]))
+                assert d == first, f"{name}: {source!r} differs from {group[0]!r}"
+                cases.append({"source": source, "encoding": enc(value).hex(), **digests(d)})
+        custom_types.append({"name": name, "identity": form, "cases": cases})
     invalid_identities = []
     for name, form in INVALID_IDENTITIES:
         try:
@@ -662,6 +749,7 @@ def build():
         "json": json_cases,
         "identity_of_identities": {"identity": META, "identity_digest": meta_digest},
         "identities": identities,
+        "custom_types": custom_types,
         "invalid_identities": invalid_identities,
         "same_identity": same_identity,
         "text_forms": texts,

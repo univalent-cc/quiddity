@@ -4556,6 +4556,423 @@
       ]
     }
   ],
+  "custom_types": [
+    {
+      "name": "any digests a custom value by its own identity",
+      "identity": {
+        "root": "any"
+      },
+      "cases": [
+        {
+          "source": {
+            "custom": {
+              "identity": {
+                "root": {
+                  "object": {
+                    "fields": {
+                      "isbn": {
+                        "kind": "string"
+                      },
+                      "printing": {
+                        "kind": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "fields": {
+                "isbn": "978-0141182803",
+                "printing": 3,
+                "shelf": "B4"
+              }
+            }
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232",
+          "digest": "sha256:46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde",
+          "digest128": "sha256-128:46ca0d7a6cf41b7c3f44876f395e6a89",
+          "digest64": "sha256-64:46ca0d7a6cf41b7c"
+        },
+        {
+          "source": {
+            "custom": {
+              "identity": {
+                "root": {
+                  "object": {
+                    "fields": {
+                      "isbn": {
+                        "kind": "string"
+                      },
+                      "printing": {
+                        "kind": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "fields": {
+                "isbn": "978-0141182803",
+                "printing": 3,
+                "shelf": "C1"
+              }
+            }
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232",
+          "digest": "sha256:46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde",
+          "digest128": "sha256-128:46ca0d7a6cf41b7c3f44876f395e6a89",
+          "digest64": "sha256-64:46ca0d7a6cf41b7c"
+        },
+        {
+          "source": {
+            "isbn": "978-0141182803",
+            "printing": 3
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232",
+          "digest": "sha256:46ca0d7a6cf41b7c3f44876f395e6a897a5faf8fb3d93f79c8cd446922f89cde",
+          "digest128": "sha256-128:46ca0d7a6cf41b7c3f44876f395e6a89",
+          "digest64": "sha256-64:46ca0d7a6cf41b7c"
+        }
+      ]
+    },
+    {
+      "name": "any at any depth",
+      "identity": {
+        "root": {
+          "list": "any"
+        }
+      },
+      "cases": [
+        {
+          "source": [
+            {
+              "custom": {
+                "identity": {
+                  "root": {
+                    "object": {
+                      "fields": {
+                        "isbn": {
+                          "kind": "string"
+                        },
+                        "printing": {
+                          "kind": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "fields": {
+                  "isbn": "978-0141182803",
+                  "printing": 3,
+                  "shelf": "B4"
+                }
+              }
+            }
+          ],
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
+          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
+          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
+          "digest64": "sha256-64:21d1be7860ef6a3d"
+        },
+        {
+          "source": [
+            {
+              "custom": {
+                "identity": {
+                  "root": {
+                    "object": {
+                      "fields": {
+                        "isbn": {
+                          "kind": "string"
+                        },
+                        "printing": {
+                          "kind": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "fields": {
+                  "isbn": "978-0141182803",
+                  "printing": 3,
+                  "shelf": "C1"
+                }
+              }
+            }
+          ],
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
+          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
+          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
+          "digest64": "sha256-64:21d1be7860ef6a3d"
+        },
+        {
+          "source": [
+            {
+              "isbn": "978-0141182803",
+              "printing": 3
+            }
+          ],
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000130",
+          "digest": "sha256:21d1be7860ef6a3d6c80b7db241ec7a67854b39ca3b566ebd45bef4f8f8069aa",
+          "digest128": "sha256-128:21d1be7860ef6a3d6c80b7db241ec7a6",
+          "digest64": "sha256-64:21d1be7860ef6a3d"
+        }
+      ]
+    },
+    {
+      "name": "a map's values of any",
+      "identity": {
+        "root": {
+          "map": {
+            "key": "string",
+            "value": "any"
+          }
+        }
+      },
+      "cases": [
+        {
+          "source": {
+            "a": {
+              "custom": {
+                "identity": {
+                  "root": {
+                    "object": {
+                      "fields": {
+                        "isbn": {
+                          "kind": "string"
+                        },
+                        "printing": {
+                          "kind": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "fields": {
+                  "isbn": "978-0141182803",
+                  "printing": 3,
+                  "shelf": "B4"
+                }
+              }
+            }
+          },
+          "encoding": "610000000000000001206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000132",
+          "digest": "sha256:b5adea846404d283a00e08a0428f51fc33dd5f14aed1031601aa23b191e35341",
+          "digest128": "sha256-128:b5adea846404d283a00e08a0428f51fc",
+          "digest64": "sha256-64:b5adea846404d283"
+        },
+        {
+          "source": {
+            "a": {
+              "isbn": "978-0141182803",
+              "printing": 3
+            }
+          },
+          "encoding": "610000000000000001206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e6700000000000000082003000000000000000110000000000000000232000000000000000132",
+          "digest": "sha256:b5adea846404d283a00e08a0428f51fc33dd5f14aed1031601aa23b191e35341",
+          "digest128": "sha256-128:b5adea846404d283a00e08a0428f51fc",
+          "digest64": "sha256-64:b5adea846404d283"
+        }
+      ]
+    },
+    {
+      "name": "an object field of any",
+      "identity": {
+        "root": {
+          "object": {
+            "fields": {
+              "title": {
+                "kind": "string"
+              },
+              "edition": {
+                "kind": "any"
+              }
+            }
+          }
+        }
+      },
+      "cases": [
+        {
+          "source": {
+            "title": "Dune",
+            "edition": {
+              "custom": {
+                "identity": {
+                  "root": {
+                    "object": {
+                      "fields": {
+                        "isbn": {
+                          "kind": "string"
+                        },
+                        "printing": {
+                          "kind": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "fields": {
+                  "isbn": "978-0141182803",
+                  "printing": 3,
+                  "shelf": "B4"
+                }
+              }
+            }
+          },
+          "encoding": "65646974696f6e0000000000000007206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e67000000000000000820030000000000000001100000000000000002327469746c6500000000000000052044756e65000000000000000420000000000000000232",
+          "digest": "sha256:ed80d2910951bcac0e9016e84b37b54e5d2983394dd32e5566b8c4f94189164f",
+          "digest128": "sha256-128:ed80d2910951bcac0e9016e84b37b54e",
+          "digest64": "sha256-64:ed80d2910951bcac"
+        },
+        {
+          "source": {
+            "title": "Dune",
+            "edition": {
+              "isbn": "978-0141182803",
+              "printing": 3
+            }
+          },
+          "encoding": "65646974696f6e0000000000000007206973626e0000000000000004203937382d30313431313832383033000000000000000e207072696e74696e67000000000000000820030000000000000001100000000000000002327469746c6500000000000000052044756e65000000000000000420000000000000000232",
+          "digest": "sha256:ed80d2910951bcac0e9016e84b37b54e5d2983394dd32e5566b8c4f94189164f",
+          "digest128": "sha256-128:ed80d2910951bcac0e9016e84b37b54e",
+          "digest64": "sha256-64:ed80d2910951bcac"
+        }
+      ]
+    },
+    {
+      "name": "an object kind reads a custom value's fields",
+      "identity": {
+        "root": {
+          "object": {
+            "fields": {
+              "isbn": {
+                "kind": "string"
+              },
+              "shelf": {
+                "kind": "string"
+              }
+            }
+          }
+        }
+      },
+      "cases": [
+        {
+          "source": {
+            "custom": {
+              "identity": {
+                "root": {
+                  "object": {
+                    "fields": {
+                      "isbn": {
+                        "kind": "string"
+                      },
+                      "printing": {
+                        "kind": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "fields": {
+                "isbn": "978-0141182803",
+                "printing": 3,
+                "shelf": "B4"
+              }
+            }
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207368656c660000000000000005204234000000000000000220000000000000000232",
+          "digest": "sha256:4d8a5c7d5a78135ab4e3811f79e1dce08253a9f19fd70d4bc8cb417530c591e5",
+          "digest128": "sha256-128:4d8a5c7d5a78135ab4e3811f79e1dce0",
+          "digest64": "sha256-64:4d8a5c7d5a78135a"
+        },
+        {
+          "source": {
+            "isbn": "978-0141182803",
+            "shelf": "B4"
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207368656c660000000000000005204234000000000000000220000000000000000232",
+          "digest": "sha256:4d8a5c7d5a78135ab4e3811f79e1dce08253a9f19fd70d4bc8cb417530c591e5",
+          "digest128": "sha256-128:4d8a5c7d5a78135ab4e3811f79e1dce0",
+          "digest64": "sha256-64:4d8a5c7d5a78135a"
+        },
+        {
+          "source": {
+            "custom": {
+              "identity": {
+                "root": {
+                  "object": {
+                    "fields": {
+                      "isbn": {
+                        "kind": "string"
+                      },
+                      "printing": {
+                        "kind": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "fields": {
+                "isbn": "978-0141182803",
+                "printing": 3,
+                "shelf": "C1"
+              }
+            }
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207368656c660000000000000005204331000000000000000220000000000000000232",
+          "digest": "sha256:833bca15449818d487d3a82317e2dac275b587c88a8be3f15182ad086666e5d9",
+          "digest128": "sha256-128:833bca15449818d487d3a82317e2dac2",
+          "digest64": "sha256-64:833bca15449818d4"
+        },
+        {
+          "source": {
+            "isbn": "978-0141182803",
+            "shelf": "C1"
+          },
+          "encoding": "6973626e0000000000000004203937382d30313431313832383033000000000000000e207368656c660000000000000005204331000000000000000220000000000000000232",
+          "digest": "sha256:833bca15449818d487d3a82317e2dac275b587c88a8be3f15182ad086666e5d9",
+          "digest128": "sha256-128:833bca15449818d487d3a82317e2dac2",
+          "digest64": "sha256-64:833bca15449818d4"
+        }
+      ]
+    },
+    {
+      "name": "a kind that does not accept an object refuses a custom value",
+      "identity": {
+        "root": {
+          "list": "string"
+        }
+      },
+      "cases": [
+        {
+          "source": [
+            {
+              "custom": {
+                "identity": {
+                  "root": {
+                    "object": {
+                      "fields": {
+                        "isbn": {
+                          "kind": "string"
+                        },
+                        "printing": {
+                          "kind": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "fields": {
+                  "isbn": "978-0141182803",
+                  "printing": 3,
+                  "shelf": "B4"
+                }
+              }
+            }
+          ],
+          "error": true
+        }
+      ]
+    }
+  ],
   "invalid_identities": [
     {
       "name": "unknown member",
