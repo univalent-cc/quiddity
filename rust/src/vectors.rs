@@ -235,12 +235,16 @@ fn domains() {
 /// 2.1), and it has already dropped a member before quiddity sees it. Those
 /// cases are checked by `json_streamed`, which reads the text with no
 /// intermediate value.
+///
+/// Cases tagged `beyond-binary64` are skipped: serde_json refuses a number
+/// beyond the largest finite `f64` ("number out of range") unless its
+/// `arbitrary_precision` feature is on, which these tests do not enable.
 #[cfg(feature = "serde_json")]
 #[test]
 fn json() {
     let Some(vectors) = vectors() else { return };
     for case in vectors["json"].as_array().unwrap() {
-        if tagged(case, "multiset") {
+        if tagged(case, "multiset") || tagged(case, "beyond-binary64") {
             continue;
         }
         let text = str_of(case, "text");
@@ -254,7 +258,7 @@ fn json() {
 }
 
 /// Whether a vector case carries `tag` (see `test-vectors/generate.py`).
-#[cfg(feature = "serde_json")]
+#[cfg(any(feature = "serde_json", feature = "serde"))]
 fn tagged(case: &Json, tag: &str) -> bool {
     case["tags"]
         .as_array()
@@ -263,6 +267,8 @@ fn tagged(case: &Json, tag: &str) -> bool {
 
 /// JSON texts streamed through serde into `quiddity::serde`, with no
 /// intermediate value: a repeated member name keeps every member (spec 2.1).
+/// Cases tagged `beyond-binary64` are skipped, as in `json`: serde_json
+/// refuses those numbers.
 #[cfg(feature = "serde")]
 #[test]
 fn json_streamed() {
@@ -275,6 +281,9 @@ fn json_streamed() {
     }
     let Some(vectors) = vectors() else { return };
     for case in vectors["json"].as_array().unwrap() {
+        if tagged(case, "beyond-binary64") {
+            continue;
+        }
         let text = str_of(case, "text");
         let digest = crate::serde::digest(&Text(text)).expect("valid JSON");
         assert_eq!(digest.to_string(), str_of(case, "digest"), "{text}");

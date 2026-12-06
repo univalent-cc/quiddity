@@ -98,8 +98,10 @@ defmodule Quiddity.VectorsTest do
     #   * multiset: a map holds one entry per key, so an object with a
     #     repeated member name loses all but one;
     #   * beyond-64-bit-int: JSON.decode reads integers exactly, where spec
-    #     2.7 rounds those outside 64 bits to binary64.
-    @elixir_values_cannot ["multiset", "beyond-64-bit-int"]
+    #     2.7 rounds those outside 64 bits to binary64;
+    #   * beyond-binary64: the BEAM has no float for +∞ or −∞, so JSON.decode
+    #     refuses a number beyond the largest finite binary64 value.
+    @elixir_values_cannot ["multiset", "beyond-64-bit-int", "beyond-binary64"]
 
     test "JSON texts" do
       for c <- vectors()["json"],

@@ -218,11 +218,16 @@ as follows:
 
 A number whose text has no fraction and no exponent, and whose value is
 from −2^63 to 2^64 − 1, is that integer. Any other number is converted to
-the nearest binary64 value (ties to even) and normalized by 2.2. So `1`,
-`1.0` and `1e0` are the integer 1, and `9007199254740993` is that integer,
-while `9007199254740993.0` is the binary64 value 2^53, the integer
-9007199254740992. The bounds are those of 64-bit integers, which most JSON
-parsers represent exactly.
+binary64 by IEEE 754's roundTiesToEven [IEEE 754] and normalized by 2.2.
+A number of magnitude 2^1024 − 2^970 or more is therefore +∞ or −∞ (one
+just above the largest finite value, but below that bound, rounds down to
+it), and one of magnitude at most 2^−1075, half the smallest subnormal, is
+±0, the integer 0. For example, `1`, `1.0` and `1e0` are the integer 1, and
+`9007199254740993` is that integer, while `9007199254740993.0` is the
+binary64 value 2^53, the integer 9007199254740992; `1e400` is +∞, and
+`1.7976931348623158e308` is the largest finite binary64 value, an integer.
+The bounds are those of 64-bit integers, which most JSON parsers represent
+exactly.
 
 An object with a repeated member name, names compared after escapes are
 decoded, is a map with an entry for each member (2.1), so `{"k":1,"k":2}`

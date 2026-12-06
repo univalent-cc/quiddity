@@ -33,6 +33,11 @@ harness can tell which cases an interface it tests cannot represent. Tags:
                         cannot hold exactly, which spec 2.7 reads as that exact
                         integer; a parser that reads every number as binary64,
                         as JavaScript's JSON.parse does, rounds it
+    beyond-binary64     a JSON number beyond the largest finite binary64 value,
+                        which spec 2.7 reads as +∞ or −∞; a parser with no value
+                        for it, as Elixir's JSON (the BEAM has no infinities),
+                        or one that refuses it, as serde_json without its
+                        arbitrary_precision feature, cannot read it
 
 The "custom_types" section is laid out as "identities" is, but its sources
 may contain values of a custom type: a type with its own identity, as a
@@ -255,7 +260,10 @@ DOMAINS = [
 JSON = [
     # Numbers by binary64 value (JCS agrees).
     ("1", "1.0", "1e0", "10e-1", "0.1e1"),
-    ("0", "-0", "-0.0", "0e5"),
+    # Too small for the smallest subnormal: ±0, the integer 0 (spec 2.7).
+    ("0", "-0", "-0.0", "0e5", "1e-400", "-1e-400", "2.4703282292062327e-324"),
+    # The smallest subnormal.
+    ("2.4703282292062328e-324", "5e-324"),
     ("1.5", "15e-1"),
     # Integers are exact within 64 bits (JCS rounds above 2^53).
     ("9007199254740992", "9007199254740993.0", "9007199254740992.0"),
@@ -264,6 +272,12 @@ JSON = [
     ("-9223372036854775808",),
     # Beyond 64 bits, the nearest binary64.
     Tagged(("18446744073709551616", "18446744073709551617", "1.8446744073709552e19"), "beyond-64-bit-int"),
+    # Beyond binary64: +∞ or −∞; just below the bound, the largest finite
+    # value, an integer (spec 2.7).
+    Tagged(("1e400", "1.7976931348623159e308", Tagged("1" + "0" * 400, "beyond-64-bit-int")),
+           "beyond-binary64"),
+    Tagged(("-1e400", Tagged("-1" + "0" * 400, "beyond-64-bit-int")), "beyond-binary64"),
+    ("1.7976931348623158e308",),
     # Member order does not matter; item order does (JCS agrees).
     ('{"a":1,"b":[true,null]}', '{ "b" : [ true , null ] , "a" : 1 }'),
     ('[1,2]',),
@@ -301,8 +315,12 @@ IDENTITIES = [
         (1.5, "1.5", "15e-1"),
         (1, 1.0, "1"),
         ("nan", "NaN", "-NAN"),
-        ("inf", "+Infinity", "\u221e"),
-        ("-inf", "-\u221e", "\u2212\u221e", "\u2212INF"),
+        # Decimal text beyond binary64 is +∞ or −∞ (spec 2.7, 5.5): checked here
+        # as text, which no JSON reader has to hold as a number.
+        ("inf", "+Infinity", "\u221e", "1e400", "1.7976931348623159e308", "1" + "0" * 400),
+        ("-inf", "-\u221e", "\u2212\u221e", "\u2212INF", "-1e400", "-1" + "0" * 400),
+        ("1.7976931348623158e308",),
+        (0, "1e-400", "-1e-400", "2.4703282292062327e-324"),
         ("abc", ERR), (True, ERR),
     ]),
     ("bool", doc("bool"), [
@@ -736,11 +754,14 @@ def build():
     seen = {}
     for group, tagged in enumerate(JSON):
         members, tags = untag(tagged)
-        for t in members:
+        first, _ = untag(members[0])
+        for member in members:
+            # A text may carry tags of its own, besides its group's.
+            t, own = untag(member)
             d = digest(from_json(t))
             assert seen.setdefault(d, group) == group, f"{t} collides with group {seen[d]}"
-            assert d == digest(from_json(members[0])), f"{t} differs from {members[0]}"
-            json_cases.append({"text": t, "group": group, **digests(d), **tags_field(tags)})
+            assert d == digest(from_json(first)), f"{t} differs from {first}"
+            json_cases.append({"text": t, "group": group, **digests(d), **tags_field(tags + own)})
     return {
         "spec": "QUIDDITY_SPEC.md, version 1 (draft)",
         "generator": "test-vectors/generate.py",
