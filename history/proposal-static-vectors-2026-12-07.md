@@ -2,10 +2,12 @@
 
 Status: proposed. The Rust harness is implemented (2026-12-07) as
 `test-vectors/rust_static.py`, which generates
-`rust/test-crates/static-vectors/tests/generated.rs`: in Python rather than
-in a `build.rs`, since building each native value uses the reference to
-read leaves and to choose union alternatives and variants, and with no
-change to the vector file. The other languages are not done.
+`rust/tests/static_vectors/generated.rs`, an integration test of the crate
+that `cargo test --all-features` runs: in Python rather than in a
+`build.rs`, since building each native value uses the reference to read
+leaves and to choose union alternatives and variants, and with no change to
+the vector file. The generated file records the vector file's SHA-256, and
+the tests fail when it is stale. The other languages are not done.
 
 ## Goal
 

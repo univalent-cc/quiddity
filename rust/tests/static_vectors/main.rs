@@ -1,5 +1,42 @@
-//! Checks for the generated tests in `tests/generated.rs`: the identity
-//! vectors translated into derived types (test-vectors/rust_static.py).
+//! The identity vectors translated into derived types, so that the derive
+//! agrees with dynamic identities: the tests are in `generated.rs`, which
+//! `test-vectors/rust_static.py` writes from the vectors; this file has the
+//! checks they make.
+
+#![cfg(all(
+    feature = "derive",
+    feature = "identity",
+    feature = "serde_json",
+    feature = "uuid",
+    feature = "bytes",
+    feature = "chrono"
+))]
+
+mod generated;
+
+/// The generated tests follow the vector file: `python3
+/// test-vectors/generate.py` writes both.
+#[test]
+fn generated_from_the_current_vectors() {
+    use sha2::{Digest, Sha256};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let path = root.join("../test-vectors/quiddity-v1.json");
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        // The vectors are not part of the published crate.
+        Err(_) if root.join(".cargo_vcs_info.json").exists() => return,
+        Err(err) => panic!("cannot read {}: {err}", path.display()),
+    };
+    let hex: String = Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(
+        hex,
+        generated::VECTORS_SHA256,
+        "tests/static_vectors/generated.rs is stale: run python3 test-vectors/generate.py"
+    );
+}
 
 use quiddity::identity::Identity;
 use quiddity::{Quiddity, QuiddityExt};
@@ -132,7 +169,7 @@ fn omit_empty_as_exported(field: &mut Value) {
 
 /// The type's exported identity (spec 6.8) means what the vector's identity
 /// means.
-pub fn check_export<T: Quiddity>(vector: &str) {
+pub(crate) fn check_export<T: Quiddity>(vector: &str) {
     let exported = T::construct_identity().unwrap_or_else(|e| panic!("not exported: {e}"));
     let expected = Identity::from_json(&serde_json::from_str(vector).unwrap()).unwrap();
     assert_eq!(
@@ -143,7 +180,7 @@ pub fn check_export<T: Quiddity>(vector: &str) {
 }
 
 /// Each native value's derived digest is the vector's.
-pub fn check_digest<T: Quiddity>(cases: Vec<(&str, T, &str)>) {
+pub(crate) fn check_digest<T: Quiddity>(cases: Vec<(&str, T, &str)>) {
     let failures: Vec<String> = cases
         .iter()
         .filter(|(_, v, d)| v.quiddity().to_string() != *d)

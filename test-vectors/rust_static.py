@@ -18,10 +18,17 @@ says. Two tests per vector:
   alternatives and variants; quantization and omission are left to the
   derive, so values off the grid are checked too.
 
-A vector that cannot be translated, or a value that cannot be built
-natively, is listed in the generated file with the reason, and counted.
+A vector that cannot be translated, a value that cannot be built
+natively, or an export that cannot be compared is listed in the generated
+file with the reason, and MUST be one of the exceptions in APPROVED, each
+decided to be a limit of Rust's static API rather than a bug: the generator
+fails on any other, and on an approval that no longer applies, so that a
+new vector Rust's derive cannot express is looked at.
+
+`generate.py` runs this after writing the vectors.
 """
 
+import hashlib
 import json
 import pathlib
 import re
@@ -34,9 +41,50 @@ import qref
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 VECTORS = ROOT / "test-vectors" / "quiddity-v1.json"
-OUT = ROOT / "rust" / "test-crates" / "static-vectors" / "tests" / "generated.rs"
+OUT = ROOT / "rust" / "tests" / "static_vectors" / "generated.rs"
 
 I128 = (-(2**127), 2**127 - 1)
+
+# The exceptions, each decided to be a limit of Rust's static API: by
+# vector, and by source for a value.
+READING_OPTION = ("export not compared: a unit or hex text is a reading option (5.5), which a "
+                  "static type does not have; the digests are checked")
+SERDE_NAMES = ("export not compared: Rust's export takes a field's serde name to be its key (6.8), "
+               "so it cannot tell apart objects whose renames give them the same keys; the digests "
+               "are checked")
+EQUAL_KEYS = "value not built: map keys that become equal (2.1), which a Rust map holds once"
+NUMBER = ("value not built: no Rust number type holds every number: f64 cannot hold this integer "
+          "exactly, and serde_json::Number, which can, holds no NaN or infinity, which the same "
+          "vector needs")
+NEGATIVE_QUANTIZED = ("value not built: Duration cannot be negative, and chrono's TimeDelta, which "
+                      "can, cannot be quantized")
+BIG_ANY = "value not built: serde_json::Value holds no integer beyond 64 bits"
+APPROVED = {
+    ("export", "bytes as hex"): READING_OPTION,
+    ("export", "bytes from hex forms"): READING_OPTION,
+    ("export", "instant in milliseconds"): READING_OPTION,
+    ("export", "instant in seconds: exact arithmetic"): READING_OPTION,
+    ("export", "instant in microseconds"): READING_OPTION,
+    ("export", "instant in nanoseconds"): READING_OPTION,
+    ("export", "duration in seconds"): READING_OPTION,
+    ("export", "duration in milliseconds"): READING_OPTION,
+    ("export", "duration in nanoseconds"): READING_OPTION,
+    ("export", "map with instant keys in seconds"): READING_OPTION,
+    ("export", "union: null and instant in milliseconds"): READING_OPTION,
+    ("export", "quantize an instant given in milliseconds"): READING_OPTION,
+    ("export", "union: objects told apart by member name, not by key"): SERDE_NAMES,
+    ("value", "map with integer keys", '{"1": "a", "1.0": "b"}'): EQUAL_KEYS,
+    ("value", "map with integer keys", '{"1.0": "a", "1": "b"}'): EQUAL_KEYS,
+    ("value", "map with bool keys", '{"true": 1, "yes": 1}'): EQUAL_KEYS,
+    ("value", "map with uuid keys",
+     '{"67e55044-10b1-426f-9247-bb680e5fe0c8": 1, "67E55044-10B1-426F-9247-BB680E5FE0C8": 1}'): EQUAL_KEYS,
+    ("value", "number from decimal text", '"9007199254740993"'): NUMBER,
+    ("value", "number from decimal text", '"18446744073709551615"'): NUMBER,
+    ("value", "decimals 2: the shortest decimal, exactly", '{"x": "18446744073709551615"}'): NUMBER,
+    ("value", "quantize a negative duration", '{"d": "-PT0.5S"}'): NEGATIVE_QUANTIZED,
+    ("value", "quantize a negative duration", '{"d": "-PT1S"}'): NEGATIVE_QUANTIZED,
+    ("value", "any normalizes numbers", "1e+300"): BIG_ANY,
+}
 
 # Kinds whose values are never an empty string, list, set or map.
 NEVER_EMPTY = ("null", "bool", "integer", "number", "uuid", "instant", "duration")
@@ -486,7 +534,7 @@ def translate(identity, case, flags):
             expr = types.value(root, identity["root"], qident.parse_json(json.dumps(c["source"])))
             values.append((json.dumps(c["source"]), expr, c["digest"]))
         except Untranslatable as e:
-            skipped.append(f"{json.dumps(c['source'])[:60]}: {e}")
+            skipped.append((json.dumps(c["source"]), str(e)))
     return types, root, values, skipped
 
 
@@ -544,9 +592,13 @@ def generate():
            "#![allow(dead_code, clippy::all, unused_parens)]",
            "",
            "use quiddity::Quiddity;",
-           "use quiddity_test_static_vectors::{check_digest, check_export};",
+           "use crate::{check_digest, check_export};",
+           "",
+           "/// The SHA-256 of the vector file these tests were generated from.",
+           f"pub(crate) const VECTORS_SHA256: &str = \"{hashlib.sha256(VECTORS.read_bytes()).hexdigest()}\";",
            ""]
     report = []
+    exceptions = {}
     seen = set()
     for i, case in enumerate(vectors["identities"]):
         name = case["name"]
@@ -569,6 +621,7 @@ def generate():
                 best = r
         if best is None:
             report.append(f"// {name}: not translated: {first_error}")
+            exceptions[("vector", name)] = str(first_error)
             continue
         types, root, values, skipped = best
         export_note = None
@@ -580,8 +633,9 @@ def generate():
                 if len(objs) > 1 and renamed:
                     export_note = ("MODEL: Rust's export takes a field's serde name to be its key (6.8), so it "
                                    "cannot tell apart objects whose renames give them the same keys")
-        for s in skipped:
-            report.append(f"// {name}: value not built: {s}")
+        for source, reason in skipped:
+            report.append(f"// {name}: value not built: {source[:60]}: {reason}")
+            exceptions[("value", name, source)] = reason
         out.append(f"/// {name}")
         out.append(f"mod {fn} {{\n    use super::*;\n")
         for item in types.items:
@@ -593,6 +647,7 @@ def generate():
         export_note = export_note or types.export_note
         if export_note:
             report.append(f"// {name}: export not compared: {export_note}")
+            exceptions[("export", name)] = export_note
         else:
             out.append("    #[test]")
             out.append("    fn export() {")
@@ -608,25 +663,41 @@ def generate():
         out.append("    }\n}\n")
     out.append("// Not translated, or not built natively:")
     out.extend(report)
-    return "\n".join(out) + "\n"
+    return "\n".join(out) + "\n", exceptions
 
 
-def main():
+def unapproved(exceptions):
+    """What is wrong with the exceptions: those not approved, and approvals
+    that no longer apply."""
+    problems = [f"not approved: {k}: {exceptions[k]}" for k in exceptions if k not in APPROVED]
+    problems += [f"approved, but no longer an exception: {k}" for k in APPROVED if k not in exceptions]
+    return problems
+
+
+def run(check):
+    """Writes the generated tests, or with `check` fails if they are stale;
+    either way fails if an exception is not approved."""
+    source, exceptions = generate()
+    problems = unapproved(exceptions)
+    if problems:
+        sys.exit("Rust's static API cannot express these vectors, and APPROVED in "
+                 "test-vectors/rust_static.py does not list them (or lists what no longer "
+                 "applies). Decide whether each is a bug or a limit of the API:\n  "
+                 + "\n  ".join(problems))
     # Formatted as the workspace's other sources are, so `cargo fmt --check`
     # passes.
-    text = subprocess.run(["rustfmt", "--edition", "2024", "--emit", "stdout"], input=generate(),
+    text = subprocess.run(["rustfmt", "--edition", "2024", "--emit", "stdout"], input=source,
                           capture_output=True, text=True, check=True).stdout
-    if "--check" in sys.argv:
+    if check:
         if not OUT.exists() or OUT.read_text() != text:
-            sys.exit(f"{OUT} is stale: run python3 test-vectors/rust_static.py")
+            sys.exit(f"{OUT} is stale: run python3 test-vectors/generate.py")
         return
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text)
     n = text.count("fn export() {")
-    print(f"{text.count('mod v')} identities translated, {n} with exports compared, "
-          f"{text.count('check_digest(cases)')} digest tests")
-    print(f"wrote {OUT}: {n} identities translated; {text.count('// ') - 1} lines of report")
+    print(f"wrote {OUT.relative_to(ROOT)}: {text.count('mod v')} identities translated, {n} with "
+          f"exports compared, {len(exceptions)} approved exceptions")
 
 
 if __name__ == "__main__":
-    main()
+    run("--check" in sys.argv[1:])

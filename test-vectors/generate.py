@@ -1,7 +1,9 @@
-"""Generate quiddity-v1.json, the test vectors, using qref.py.
+"""Generate quiddity-v1.json, the test vectors, using qref.py, and from it the
+identity vectors translated into Rust's derive, which rust_static.py writes
+to rust/tests/static_vectors/generated.rs (formatted with rustfmt).
 
-    python3 test-vectors/generate.py          # rewrite the file
-    python3 test-vectors/generate.py --check  # fail if the file is stale
+    python3 test-vectors/generate.py          # rewrite the files
+    python3 test-vectors/generate.py --check  # fail if a file is stale
 
 Values are written in a typed JSON notation, since JSON alone cannot express
 binary strings, text with surrogates, sets, non-string map keys, or a float
@@ -62,6 +64,7 @@ import struct
 import sys
 
 import qident
+import rust_static
 from qref import Map, Set, digest, enc, from_json, in_domain, text
 
 OUT = pathlib.Path(__file__).resolve().parent / "quiddity-v1.json"
@@ -1888,11 +1891,15 @@ def build():
 
 def main():
     out = json.dumps(build(), indent=2, ensure_ascii=True) + "\n"
-    if "--check" in sys.argv[1:]:
+    check = "--check" in sys.argv[1:]
+    if check:
         if not OUT.exists() or OUT.read_text() != out:
             sys.exit(f"{OUT.name} is out of date; run {sys.argv[0]}")
-        return
-    OUT.write_text(out)
+    else:
+        OUT.write_text(out)
+    # The identity vectors translated into Rust's derive, from the file just
+    # written (rust/tests/static_vectors).
+    rust_static.run(check)
 
 
 if __name__ == "__main__":
