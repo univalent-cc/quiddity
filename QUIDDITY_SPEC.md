@@ -803,7 +803,7 @@ A variant has these members:
 | Member | Required | Value |
 |---|---|---|
 | `kind` | no | The variant's kind. A variant without one is a unit variant. |
-| `rename` | no | A non-empty string: the variant's name in the result, if not its name. |
+| `rename` | no | A non-empty string: the variant's name in the result, if not its name. Not with `"int"`, under which the result identifies a variant by its discriminant, so a rename would do nothing. |
 | `discriminant` | with `"int"` only | An integer from −2^63 to 2^64 − 1, different for every variant. |
 
 In the source, a variant is always identified by its name. In the result,
@@ -852,7 +852,8 @@ When an implementation reads an identity, it MUST reject it if:
   `decimals` that is
   not an integer from −300 to 300, both, or either on a kind it does not
   apply to (5.6);
-- a field's `rename`, a variant's `rename`, `tag` or `content` is empty;
+- a field's `rename`, a variant's `rename`, `tag` or `content` is empty, or
+  a variant has a `rename` other than its name with `encode_as` `"int"`;
 - two variants have the same label, `tag` or `content` is missing or given
   where not allowed, `discriminant` is missing or given where not allowed,
   or an internally tagged variant's kind is not as 5.8 requires.
@@ -1004,8 +1005,10 @@ field is a `PhantomData<T>` has the value null.
 
 It is a compile error if two participating fields have the same key under
 the same identity. A newtype struct whose field is skipped under an
-identity is null under that identity. A unit struct, and a struct with no
-fields, is null.
+identity is null under that identity. A struct with named fields but none
+of them (`struct S {}`) is an empty map, as an object kind with no fields is
+(5.6), or with `encode_as = list` an empty list. A unit struct (`struct S;`)
+and a tuple struct with no fields (`struct S();`) are null.
 
 ### 6.4 Derived implementations: enums
 
@@ -1084,11 +1087,11 @@ Field attributes:
 | `identity = J` | The field's value is encoded under the field type's identity `J`. Without it, a field's value is encoded under the field type's primary identity, whatever identity the enclosing type is being encoded under. |
 | `with = path` | The field's value is encoded by calling `path(&field, &mut Encoder)`. |
 | `omit_none` | When the field is null, the field's entry is omitted: `None`, `()`, a `serde_json::Value` that is `Null`, or such a value behind a reference or smart pointer. `Some(x)` is not omitted, even when `x` is null. The field's type MUST be one of these; otherwise compile error. |
-| `omit_empty` | When the field's value is an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `Some` of such a value. The field's type MUST be one that encodes as a string, list, set or map, or an `Option` of one; otherwise compile error. |
+| `omit_empty` | When the field's value, under the identity it is written with, is an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `Some` of such a value. A derived struct's value is empty when it has no fields, or when all of them are omitted. The field's type MUST be one that can be empty: one that encodes as a string, list, set or map, a derived struct or enum, or an `Option` of one; otherwise compile error (an integer or a bool is never empty). |
 | `omit_if = path` | When `path(&field)` returns `true`, the field's entry is omitted. |
 | `quantize = q` | The field's value is quantized to a multiple of `q` (5.6). The field's type MUST be an integer type, `Duration` or `SystemTime` (in nanoseconds), or an `Option` of one; otherwise compile error. |
 | `decimals = d` | The field's value is quantized to a multiple of `10^−d` (5.6), `d` from −300 to 300. The field's type MUST be `f32`, `f64` or an `Option` of one; otherwise compile error. An `f32` stands for the shortest decimal that rounds to it as a binary32. |
-| `encode_as = set` | The field's value is a set of the items of the sequence it holds, each encoded under its primary identity. The field's type MUST be one whose shared reference iterates over references to items (`Vec<T>`, `[T]`, `[T; N]`, `VecDeque<T>`, …); otherwise compile error. |
+| `encode_as = set` | The field's value is a set of the items of the sequence it holds, each encoded under its primary identity. The field's type MUST be a sequence or a set (`Vec<T>`, `VecDeque<T>`, `LinkedList<T>`, `[T]`, `[T; N]`, `BTreeSet<T>`, `HashSet<T>`, `IndexSet<T>`, or a reference or `Box` of one); otherwise compile error. Other types that can be iterated, such as `Option<T>`, `Result<T, E>` and `Bytes`, are not sequences: their items would be zero or one value, or byte integers. |
 | `encode_as = display` | As the type attribute, for the field's value. |
 | `encode_as = serde` | As the type attribute, for the field's value. |
 

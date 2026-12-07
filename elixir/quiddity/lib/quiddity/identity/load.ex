@@ -296,6 +296,13 @@ defmodule Quiddity.Identity.Load do
               out
           end
 
+        if encode_as == "int" and Map.has_key?(out, "rename"),
+          do:
+            invalid!(
+              "#{vpath}.rename",
+              "rename is not allowed with encode_as int, under which a variant's label is its discriminant"
+            )
+
         {out, label} =
           if encode_as == "int" do
             d = var["discriminant"]

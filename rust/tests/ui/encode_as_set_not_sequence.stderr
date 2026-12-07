@@ -1,0 +1,57 @@
+error[E0277]: `encode_as = set` applies only to sequences and sets, not `Option<Vec<String>>`
+ --> tests/ui/encode_as_set_not_sequence.rs:6:10
+  |
+6 | #[derive(Quiddity)]
+  |          ^^^^^^^^
+  |          |
+  |          not a sequence
+  |          required by a bound introduced by this call
+  |
+  = help: the trait `quiddity::impls::alloc_impls::SetItems` is not implemented for `Option<Vec<String>>`
+  = help: the following other types implement trait `quiddity::impls::alloc_impls::SetItems`:
+            &C
+            BTreeSet<T>
+            Box<C>
+            HashSet<T, S>
+            LinkedList<T>
+            Vec<T>
+            VecDeque<T>
+            [T; N]
+            [T]
+note: required by a bound in `quiddity::__private::encode_set`
+ --> src/impls.rs
+  |
+  |     pub fn encode_set<C>(items: &C, e: &mut Encoder)
+  |     where
+  |         C: SetItems + ?Sized,
+  |            ^^^^^^^^ required by this bound in `encode_set`
+  = note: this error originates in the derive macro `Quiddity` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0277]: `encode_as = set` applies only to sequences and sets, not `Result<String, String>`
+ --> tests/ui/encode_as_set_not_sequence.rs:6:10
+  |
+6 | #[derive(Quiddity)]
+  |          ^^^^^^^^
+  |          |
+  |          not a sequence
+  |          required by a bound introduced by this call
+  |
+  = help: the trait `quiddity::impls::alloc_impls::SetItems` is not implemented for `Result<String, String>`
+  = help: the following other types implement trait `quiddity::impls::alloc_impls::SetItems`:
+            &C
+            BTreeSet<T>
+            Box<C>
+            HashSet<T, S>
+            LinkedList<T>
+            Vec<T>
+            VecDeque<T>
+            [T; N]
+            [T]
+note: required by a bound in `quiddity::__private::encode_set`
+ --> src/impls.rs
+  |
+  |     pub fn encode_set<C>(items: &C, e: &mut Encoder)
+  |     where
+  |         C: SetItems + ?Sized,
+  |            ^^^^^^^^ required by this bound in `encode_set`
+  = note: this error originates in the derive macro `Quiddity` (in Nightly builds, run with -Z macro-backtrace for more info)

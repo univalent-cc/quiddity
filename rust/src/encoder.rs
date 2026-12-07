@@ -51,6 +51,12 @@ impl Contribution {
     pub(crate) fn as_bytes(&self) -> &[u8] {
         &self.bytes[..usize::from(self.len)]
     }
+
+    /// Whether this is the encoding of an empty string, list, set or map
+    /// (spec 5.6): a count of 0, then the tag.
+    pub(crate) fn is_empty_value(&self) -> bool {
+        matches!(self.as_bytes(), [0, 0, 0, 0, 0, 0, 0, 0, t] if matches!(*t, tag::STRING | tag::LIST | 0x31 | tag::MAP))
+    }
 }
 
 impl PartialEq for Contribution {
@@ -602,13 +608,19 @@ impl Entries {
 
     /// Adds the value of the entry whose key was just added.
     pub(crate) fn value_with<R>(&mut self, f: impl FnOnce(&mut Encoder) -> R) -> R {
+        let (c, r) = contribution_of(f);
+        self.value(c);
+        r
+    }
+
+    /// Adds the value of the entry whose key was just added, from its
+    /// contribution.
+    pub(crate) fn value(&mut self, c: Contribution) {
         let key = self
             .pending
             .take()
             .expect("quiddity: a map value was added without a key");
-        let (c, r) = contribution_of(f);
         self.entries.push((key, c));
-        r
     }
 
     /// Writes the map as [`Entries::write_sorted`] does, calling
@@ -659,6 +671,22 @@ impl FieldsEncoder<'_> {
 
     /// Adds the field `name`, whose value is the one value `f` writes.
     pub fn field_with(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
+        let (value, ()) = contribution_of(f);
+        self.field_contribution(name, &value);
+    }
+
+    /// Adds the field `name`, whose value is the one value `f` writes,
+    /// unless that value is an empty string, list, set or map: the derive's
+    /// `omit_empty` (spec 5.6). The value is written once, whatever its type.
+    #[doc(hidden)]
+    pub fn field_with_unless_empty(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
+        let (value, ()) = contribution_of(f);
+        if !value.is_empty_value() {
+            self.field_contribution(name, &value);
+        }
+    }
+
+    fn field_contribution(&mut self, name: &'static str, value: &Contribution) {
         let key = key_contribution(name);
         #[cfg(debug_assertions)]
         {
@@ -671,9 +699,8 @@ impl FieldsEncoder<'_> {
             }
             self.last = Some(name);
         }
-        let (value, ()) = contribution_of(f);
         self.e.write_contribution(&key);
-        self.e.write_contribution(&value);
+        self.e.write_contribution(value);
         self.count += 1;
     }
 

@@ -251,6 +251,8 @@ def canonical_tagged(v, where):
             nonempty_str(var["rename"], vw)
             if var["rename"] != vname:
                 out["rename"] = var["rename"]
+        if encode_as == "int" and "rename" in out:
+            raise InvalidIdentity(f"{vw}: rename is not allowed with encode_as int, under which a variant's label is its discriminant")
         if encode_as == "int":
             d = var.get("discriminant")
             if not isinstance(d, int) or isinstance(d, bool):

@@ -265,6 +265,9 @@ function canonicalTagged(v: unknown, where: string): Record<string, unknown> {
       const rename = nonEmptyString(variant["rename"], `${vw}.rename`);
       if (rename !== vname) out["rename"] = rename;
     }
+    if (encodeAs === "int" && Object.hasOwn(out, "rename")) {
+      throw new InvalidIdentity("rename is not allowed with encode_as int, under which a variant's label is its discriminant", `${vw}.rename`);
+    }
     let label: string;
     if (encodeAs === "int") {
       if (!Object.hasOwn(variant, "discriminant")) {

@@ -516,15 +516,68 @@ pub(crate) mod alloc_impls {
         }
     }
 
+    /// A sequence or set whose items the derive's `encode_as = set` writes
+    /// as a set's members. Implemented for the sequences and the sets only,
+    /// so that the attribute on any other type fails to compile: an
+    /// `Option`, a `Result` or bytes can be iterated too, and would be
+    /// written as a set of zero or one value, or of byte integers.
+    #[diagnostic::on_unimplemented(
+        message = "`encode_as = set` applies only to sequences and sets, not `{Self}`",
+        label = "not a sequence"
+    )]
+    pub trait SetItems {
+        /// The type of the items.
+        type Item;
+
+        /// The items, in any order.
+        fn set_items(&self) -> impl Iterator<Item = &Self::Item>;
+    }
+
+    macro_rules! set_items {
+        ($([$($g:tt)*] $ty:ty;)*) => {$(
+            impl<$($g)*> SetItems for $ty {
+                type Item = T;
+
+                fn set_items(&self) -> impl Iterator<Item = &T> {
+                    self.iter()
+                }
+            }
+        )*};
+    }
+
+    set_items! {
+        [T] [T];
+        [T, const N: usize] [T; N];
+        [T] Vec<T>;
+        [T] VecDeque<T>;
+        [T] LinkedList<T>;
+        [T] BTreeSet<T>;
+    }
+
+    impl<C: SetItems + ?Sized> SetItems for &C {
+        type Item = C::Item;
+
+        fn set_items(&self) -> impl Iterator<Item = &C::Item> {
+            (**self).set_items()
+        }
+    }
+
+    impl<C: SetItems + ?Sized> SetItems for alloc::boxed::Box<C> {
+        type Item = C::Item;
+
+        fn set_items(&self) -> impl Iterator<Item = &C::Item> {
+            (**self).set_items()
+        }
+    }
+
     /// Encodes the items of a sequence as a set, under their primary
     /// identity: the derive's `encode_as = set`.
-    pub fn encode_set<'a, C, T>(items: &'a C, e: &mut Encoder)
+    pub fn encode_set<C>(items: &C, e: &mut Encoder)
     where
-        C: ?Sized,
-        &'a C: IntoIterator<Item = &'a T>,
-        T: Quiddity + 'a,
+        C: SetItems + ?Sized,
+        C::Item: Quiddity,
     {
-        set::<crate::Primary, T>(e, items);
+        set::<crate::Primary, C::Item>(e, items.set_items());
     }
 
     /// Encodes `entries` as a map, under identity `I`.
@@ -552,6 +605,14 @@ mod std_impls {
 
     use super::alloc_impls::{map, set};
     use crate::{Encoder, IdentityMarker, Quiddity};
+
+    impl<T, S> super::alloc_impls::SetItems for HashSet<T, S> {
+        type Item = T;
+
+        fn set_items(&self) -> impl Iterator<Item = &T> {
+            self.iter()
+        }
+    }
 
     impl<I: IdentityMarker, T: Quiddity<I>, S> Quiddity<I> for HashSet<T, S> {
         describe!(|cx| Kd::set(cx.describe::<T, I>()?));

@@ -297,6 +297,13 @@ fn canonical_tagged(t: TaggedKind, path: &str) -> Result<TaggedKind> {
             return Err(invalid(&vp, "a discriminant is a 64-bit integer"));
         }
         let rename = v.rename.filter(|r| *r != name);
+        if int && rename.is_some() {
+            return Err(invalid(
+                &format!("{vp}.rename"),
+                "rename is not allowed with encode_as int, under which a variant's label is its \
+                 discriminant",
+            ));
+        }
         let label = match v.discriminant {
             Some(d) => format!("#{d}"),
             None => format!("${}", rename.as_deref().unwrap_or(&name)),

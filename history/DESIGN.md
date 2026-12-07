@@ -316,6 +316,24 @@ Open questions:
 - `none_as_missing` and `omit_if` under `encode_as = list` have no meaning
   (a position cannot be missing). Proposed: a compile error.
 
+Changed 2026-12-07, from translating the identity vectors into derived
+types (history/proposal-static-vectors-2026-12-07.md): `encode_as = set`
+takes only sequences and sets (a sealed trait, `SetItems`). It took any
+type whose reference iterates, so an `Option`, a `Result` or `Bytes`
+compiled and was written as a set of zero or one value, or of byte
+integers, while its export refused it; an optional set is a `Vec` with
+`omit_empty`. And a struct with named fields but none of them, with
+`encode_as = list`, is the empty list its export describes, not null;
+spec 6.3 said such a struct is null, though the derive wrote `struct S {}`
+as an empty map, as every other implementation writes a declared type with
+no fields. And `omit_empty` applies to a field of a derived type: whether
+the value is empty is decided by its encoding, from the contribution the
+field is written as (an empty string, list, set or map), so it is written
+once, under the identity it is digested with; `IsEmpty` only marks the
+types that can be empty, so that `omit_empty` on an integer or a bool
+still fails to compile. Python, TypeScript and Elixir already allowed it,
+as spec 5.6 does.
+
 ## D7. Trait structure
 
 The primary identity, the one `quiddity()` uses, is a marker type like any
@@ -1064,6 +1082,13 @@ in times, through Python's `\d`; and Rust accepted `null` for an optional
 member of an identity (serde reads it into an `Option` as absent; 5.9
 rejects it) and refused `97.0` where an integer was needed (2.7 makes it
 97). Each was fixed to the prose.
+
+Changed 2026-12-07: with `encode_as` `"int"` a variant may not have a
+`rename` (other than its name). The result identifies a variant by its
+discriminant and the source by its name, so a rename did nothing, and two
+variants renamed alike were accepted; Rust's derive already refused the
+latter. In Rust a variant's `rename` is still allowed with `int`: it is the
+name the exported identity reads, as serde names it (6.8).
 
 ### Rust implementation (first part)
 

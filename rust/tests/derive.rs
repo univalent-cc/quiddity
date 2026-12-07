@@ -59,6 +59,150 @@ fn struct_is_a_map() {
 }
 
 #[derive(Quiddity)]
+struct NoFields {}
+
+#[derive(Quiddity)]
+#[quiddity(encode_as = list)]
+struct NoFieldsAsList {}
+
+#[derive(Quiddity)]
+struct UnitStruct;
+
+#[derive(Quiddity)]
+struct EmptyTuple();
+
+/// A struct with named fields but none of them is an empty map, or with
+/// `encode_as = list` an empty list, as its exported object kind describes;
+/// a unit struct and a tuple struct without fields are null (spec 6.3).
+#[test]
+fn structs_without_fields() {
+    assert_eq!(
+        NoFields {}.quiddity(),
+        BTreeMap::<String, u8>::new().quiddity()
+    );
+    assert_eq!(NoFieldsAsList {}.quiddity(), Vec::<u8>::new().quiddity());
+    assert_eq!(UnitStruct.quiddity(), ().quiddity());
+    assert_eq!(EmptyTuple().quiddity(), ().quiddity());
+}
+
+#[derive(Quiddity)]
+#[quiddity(identities(Meaning))]
+struct Edition {
+    #[quiddity(omit_none)]
+    note: Option<&'static str>,
+    #[quiddity(skip(Meaning))]
+    printing: u8,
+}
+
+#[derive(Quiddity)]
+#[quiddity(identities(Meaning))]
+struct Shelved {
+    title: &'static str,
+    #[quiddity(omit_empty, identity(Meaning) = Meaning)]
+    edition: Edition,
+    #[quiddity(omit_empty)]
+    subtitle: Option<&'static str>,
+}
+
+#[derive(Quiddity)]
+struct Note {
+    #[quiddity(omit_none)]
+    text: Option<&'static str>,
+}
+
+#[derive(Quiddity)]
+struct WithFlattened {
+    #[quiddity(flatten)]
+    rest: BTreeMap<&'static str, u8>,
+    #[quiddity(omit_empty)]
+    note: Note,
+}
+
+/// `omit_empty` on a field of a derived type: the field is left out when
+/// its value, under the identity it is written with, is an empty map, as
+/// when all its fields are omitted (spec 5.6). An `Option` is empty when it
+/// is `Some` of an empty value.
+#[test]
+fn omit_empty_on_derived_types() {
+    let book = |edition, subtitle| Shelved {
+        title: "Dune",
+        edition,
+        subtitle,
+    };
+    // Under the primary identity, `printing` keeps an edition from being
+    // empty; under `Meaning` it is skipped, so an edition without a note is
+    // left out.
+    assert_eq!(
+        book(
+            Edition {
+                note: None,
+                printing: 3
+            },
+            Some("")
+        )
+        .quiddity(),
+        Map::new()
+            .with("title", "Dune")
+            .with("edition", Map::new().with("printing", 3u8))
+            .quiddity()
+    );
+    assert_eq!(
+        book(
+            Edition {
+                note: None,
+                printing: 3
+            },
+            None
+        )
+        .quiddity_as::<Meaning>(),
+        Map::new()
+            .with("title", "Dune")
+            .with("subtitle", ())
+            .quiddity()
+    );
+    assert_eq!(
+        book(
+            Edition {
+                note: Some("x"),
+                printing: 3
+            },
+            None
+        )
+        .quiddity_as::<Meaning>(),
+        Map::new()
+            .with("title", "Dune")
+            .with("edition", Map::new().with("note", "x"))
+            .with("subtitle", ())
+            .quiddity()
+    );
+}
+
+/// The same through the writer of a struct with flattened members.
+#[test]
+fn omit_empty_with_flattened_members() {
+    let rest = || BTreeMap::from([("a", 1)]);
+    assert_eq!(
+        WithFlattened {
+            rest: rest(),
+            note: Note { text: None }
+        }
+        .quiddity(),
+        Map::new().with("a", 1u8).quiddity()
+    );
+    assert_eq!(
+        WithFlattened {
+            rest: rest(),
+            note: Note { text: Some("x") }
+        }
+        .quiddity(),
+        Map::new()
+            .with("a", 1u8)
+            .with("note", Map::new().with("text", "x"))
+            .quiddity()
+    );
+}
+
+#[derive(Quiddity)]
 #[quiddity(identities(Meaning, Routing))]
 struct Book {
     title: String,

@@ -116,6 +116,14 @@ pub fn derive(input: DeriveInput) -> syn::Result<TokenStream> {
     for id in &identities {
         impls.extend(implement(&input, &attrs, &body, id)?);
     }
+    // A derived type can be empty, as a struct whose fields were all omitted
+    // is, so `omit_empty` applies to a field of its type (spec 5.6).
+    let name = &input.ident;
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+    impls.extend(quote! {
+        #[automatically_derived]
+        impl #impl_generics ::quiddity::__private::IsEmpty for #name #ty_generics #where_clause {}
+    });
     Ok(impls)
 }
 
@@ -178,7 +186,15 @@ fn implement(
             let shape = struct_shape(attrs, key, form, type_shape)?;
             let rename_all = attrs.rename_all.get(key).copied();
             let extra = struct_tag(attrs, key, shape)?;
-            let write = write_fields(fields, shape, key, rename_all, extra, &mut bounds)?;
+            let write =
+                if fields.is_empty() && shape == Shape::List && matches!(form, Fields::Named(_)) {
+                    // A struct with named fields, none of them, encoded as a
+                    // list: the empty list its export describes. A unit or tuple
+                    // struct without fields is null.
+                    quote!(__e.list().finish();)
+                } else {
+                    write_fields(fields, shape, key, rename_all, extra, &mut bounds)?
+                };
             let pattern = pattern(quote!(Self), fields, form);
             quote! {
                 let #pattern = self;
@@ -567,8 +583,11 @@ impl Field {
             );
         }
         if empty {
+            // Only a check that the type can be empty: whether the value is
+            // empty is decided by its encoding, when the field is written
+            // (`field_with_unless_empty`).
             cond.extend(
-                quote_spanned!(ty.span()=> && !::quiddity::__private::IsEmpty::is_empty(#b)),
+                quote_spanned!(ty.span()=> && ::quiddity::__private::IsEmpty::may_be_empty(#b)),
             );
         }
         if let Some(path) = omit_if {
@@ -742,10 +761,12 @@ fn map_writes(
         let cond = f.condition(key, Shape::Map)?;
         let value = f.write_value(key, bounds)?;
         let lit = LitStr::new(&name, Span::call_site());
-        writes.push((
-            name,
-            quote!(if #cond { __m.field_with(#lit, |__e| { #value }); }),
-        ));
+        let write = if f.attrs.omit_empty.get(key).copied().unwrap_or(false) {
+            quote!(__m.field_with_unless_empty(#lit, |__e| { #value });)
+        } else {
+            quote!(__m.field_with(#lit, |__e| { #value });)
+        };
+        writes.push((name, quote!(if #cond { #write })));
     }
     if let Some((tag, value)) = extra {
         if writes.iter().any(|(n, _)| *n == tag) {

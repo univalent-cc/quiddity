@@ -42,6 +42,21 @@ impl Flattened<'_> {
         self.entries.value_with(f);
     }
 
+    /// Adds the member `name`, whose value is the one value `f` writes,
+    /// unless that value is an empty string, list, set or map: the derive's
+    /// `omit_empty` (spec 5.6).
+    pub fn field_with_unless_empty(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
+        let (value, ()) = crate::encoder::contribution_of(f);
+        if value.is_empty_value() {
+            return;
+        }
+        if name.len() >= 24 {
+            self.long_names.push(name);
+        }
+        self.entries.key_with(|e| e.str(name));
+        self.entries.value(value);
+    }
+
     /// Adds an entry with key and value under identity `I`.
     pub fn entry_as<I, K, V>(&mut self, key: &K, value: &V)
     where

@@ -1193,10 +1193,6 @@ IDENTITIES += [
         "Zero": {"discriminant": 0}}}}), [
         ("Min",), ({"Max": "x"},), ("Zero",),
     ]),
-    ("by discriminant, renames may repeat", doc({"tagged": {"encode_as": "int", "variants": {
-        "A": {"rename": "X", "discriminant": 0}, "B": {"rename": "X", "discriminant": 1}}}}), [
-        ("A",), ("B",), ("X", ERR),
-    ]),
     ("internally tagged: more", doc({"tagged": {"style": "internal", "tag": "kind", "variants": {
         "Unit": {},
         "Pt": {"kind": object_(x=field("integer"), y=field(OPT_INT, omit=["none"])), "rename": "point"},
@@ -1632,6 +1628,12 @@ INVALID_IDENTITIES += [
 ]
 
 INVALID_IDENTITIES += [
+    # With encode_as int a variant's label is its discriminant, so a rename
+    # would do nothing (spec 5.8, 5.9).
+    ("variants renamed alike under encode_as int", doc({"tagged": {"encode_as": "int", "variants": {
+        "A": {"rename": "X", "discriminant": 0}, "B": {"rename": "X", "discriminant": 1}}}})),
+    ("a variant renamed under encode_as int", doc({"tagged": {"encode_as": "int", "variants": {
+        "A": {"rename": "X", "discriminant": 0}, "B": {"discriminant": 1}}}})),
     # Names in the result are non-empty strings (spec 5.6, 5.8, 5.9).
     ("field rename empty", doc(object_(a=field("string", rename="")))),
     ("variant rename empty", doc({"tagged": {"variants": {"A": {"rename": ""}}}})),

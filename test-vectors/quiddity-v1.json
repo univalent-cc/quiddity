@@ -14176,47 +14176,6 @@
       ]
     },
     {
-      "name": "by discriminant, renames may repeat",
-      "identity": {
-        "root": {
-          "tagged": {
-            "encode_as": "int",
-            "variants": {
-              "A": {
-                "rename": "X",
-                "discriminant": 0
-              },
-              "B": {
-                "rename": "X",
-                "discriminant": 1
-              }
-            }
-          }
-        }
-      },
-      "identity_digest": "sha256:5e6f2e073f78d235db26209f0876251d375d3f1f17b048403bf3684a8d9368e4",
-      "cases": [
-        {
-          "source": "A",
-          "encoding": "00000000000000000110",
-          "digest": "sha256:1c6e2c7c95d2fd9b5bb439aac67a11822e9f3b28ee12899bf743818a389672c7",
-          "digest128": "sha256-128:1c6e2c7c95d2fd9b5bb439aac67a1182",
-          "digest64": "sha256-64:1c6e2c7c95d2fd9b"
-        },
-        {
-          "source": "B",
-          "encoding": "01000000000000000110",
-          "digest": "sha256:2703bfd3b50d7dd6522d108837053d9af4e32055e94d0f69e63ca983bfac4f8c",
-          "digest128": "sha256-128:2703bfd3b50d7dd6522d108837053d9a",
-          "digest64": "sha256-64:2703bfd3b50d7dd6"
-        },
-        {
-          "source": "X",
-          "error": true
-        }
-      ]
-    },
-    {
       "name": "internally tagged: more",
       "identity": {
         "root": {
@@ -19407,6 +19366,45 @@
                 "t": {
                   "kind": "string"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "variants renamed alike under encode_as int",
+      "identity": {
+        "root": {
+          "tagged": {
+            "encode_as": "int",
+            "variants": {
+              "A": {
+                "rename": "X",
+                "discriminant": 0
+              },
+              "B": {
+                "rename": "X",
+                "discriminant": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a variant renamed under encode_as int",
+      "identity": {
+        "root": {
+          "tagged": {
+            "encode_as": "int",
+            "variants": {
+              "A": {
+                "rename": "X",
+                "discriminant": 0
+              },
+              "B": {
+                "discriminant": 1
               }
             }
           }

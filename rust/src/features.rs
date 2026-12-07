@@ -76,6 +76,14 @@ mod indexmap_impls {
         }
     }
 
+    impl<T, S> crate::impls::alloc_impls::SetItems for IndexSet<T, S> {
+        type Item = T;
+
+        fn set_items(&self) -> impl Iterator<Item = &T> {
+            self.iter()
+        }
+    }
+
     impl<I: IdentityMarker, T: Quiddity<I>, S> Quiddity<I> for IndexSet<T, S> {
         describe!(|cx| Kd::set(cx.describe::<T, I>()?));
 

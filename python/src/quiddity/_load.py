@@ -252,6 +252,12 @@ def _canonical_tagged(v: Any, path: str) -> dict[str, Any]:
             _nonempty(var["rename"], f"{vp}.rename")
             if var["rename"] != vname:
                 out["rename"] = var["rename"]
+        if encode_as == "int" and "rename" in out:
+            raise InvalidIdentity(
+                "rename is not allowed with encode_as int, under which a variant's label is its "
+                "discriminant",
+                f"{vp}.rename",
+            )
         label: tuple[str, Any]
         if encode_as == "int":
             d = var.get("discriminant")
