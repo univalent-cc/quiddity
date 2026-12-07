@@ -42,6 +42,7 @@ function text(c: string, n: number): string {
 test("digesting holds nothing of the value", () => {
   let base = 0;
   let peak = 0;
+  let reads = 0;
   const records = Array.from({ length: 40 }, (_, i) => {
     const body = text("x", 100_000);
     const record = {
@@ -53,6 +54,7 @@ test("digesting holds nothing of the value", () => {
     return Object.defineProperty(record, "body", {
       enumerable: true,
       get() {
+        reads++;
         peak = Math.max(peak, inUse() - base);
         return body;
       },
@@ -75,8 +77,9 @@ test("digesting holds nothing of the value", () => {
   ] as const) {
     base = inUse();
     peak = 0;
+    reads = 0;
     f();
-    assert.ok(peak > 0, `${what} read no body`);
+    assert.ok(reads > 0, `${what} read no body`);
     assert.ok(peak < BOUND, `${what} held ${peak} bytes`);
   }
 });

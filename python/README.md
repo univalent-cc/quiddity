@@ -129,7 +129,7 @@ given identity names applies under those identities only:
 | `OmitNone()` | Leave it out when it is `None`, so that a field added later does not change the digests of existing values. |
 | `OmitEmpty()` | Leave it out when it is `None`, or an empty string, list, set or dict. |
 | `Quantize(n)` | Round an integer, a `datetime` or a `timedelta` down to a multiple of `n`, in nanoseconds for times (`1_000_000_000` is to the second). |
-| `Decimals(d)` | Round a number down to `d` decimal places (to hundreds with `-2`), taking a float as the shortest decimal that reads back as it. |
+| `Decimals(d)` | Round a number down to `d` decimal places (to hundreds with `-2`), taking a float as the shortest decimal that reads back as it, and one equal to an integer as that integer. |
 | `AsSet()` | Digest a list as a set: the order of its items does not count. Repeated items are kept. |
 | `Flatten()` | Write the members of a nested class or dict into the containing class's map. |
 | `Nested("name")` | Digest a nested declared class under its identity `name`. |

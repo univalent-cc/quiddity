@@ -160,7 +160,7 @@ def test_errors_in_declarations() -> None:
 
         q.digest(Clash(1, 2))
     with pytest.raises(TypeError, match="above @dataclass"):
-        q.digestible(Plain.__init__)  # type: ignore[arg-type]
+        q.digestible(Plain.__init__)  # type: ignore[call-overload]
     with pytest.raises(TypeError):
         q.Quantize(0)
     with pytest.raises(TypeError):

@@ -245,7 +245,7 @@ different digests, however close they are.
 | `omit_empty` | When the field is an empty string, sequence, set or map, omit it. On an `Option`, `Some` of an empty value is omitted, and `None` is not (combine with `omit_none` to omit both). |
 | `omit_if = path` | Omit the field when `path(&value)` returns `true`, for conditions the two above do not cover. The cost of the check is the caller's. |
 | `quantize = n` | Round the field's value down to a multiple of `n`, so that smaller differences do not change the digest. For integers, and for `Duration` and `SystemTime` in nanoseconds (`quantize = 1_000_000_000` is to the second), or an `Option` of one. |
-| `decimals = d` | Round the field's value down to `d` decimal places (to hundreds with `d = -2`). For `f32` and `f64`, or an `Option` of one. A float is taken as the decimal it is written as, so `2.67` stays `2.67`. |
+| `decimals = d` | Round the field's value down to `d` decimal places (to hundreds with `d = -2`). For `f32` and `f64`, or an `Option` of one. A float is taken as the decimal it is written as, so `2.67` stays `2.67`; an `f64` equal to an integer is that integer. |
 
 Omitting a field lets it be added to a type without changing the digests of
 existing values, as long as the new field is omitted in them.

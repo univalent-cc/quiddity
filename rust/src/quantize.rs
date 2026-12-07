@@ -4,7 +4,7 @@
 use core::fmt::Write as _;
 
 use crate::Encoder;
-use crate::number::negate;
+use crate::number::{FLOAT_INT_BUF, Integral, negate};
 
 /// The bytes needed for any integer this module produces: an `i128` or
 /// `u128` quantized, or a float's quantized value (at most about 10^317).
@@ -76,6 +76,8 @@ pub(crate) enum Decimal {
     Float(f64),
     /// The integer `n × 10^zeros`.
     Int { n: i128, zeros: u32 },
+    /// An integer, as big-endian two's-complement bytes.
+    Bytes([u8; INT_BUF]),
 }
 
 /// A writer into a fixed buffer.
@@ -159,10 +161,21 @@ fn mantissa_digits(m: &str) -> u64 {
         .fold(0u64, |acc, c| acc * 10 + u64::from(c - b'0'))
 }
 
-/// An `f64` quantized to `d` decimals.
+/// An `f64` quantized to `d` decimals. A float equal to an integer is that
+/// integer (spec 2.2), quantized on its own value (5.6).
 pub(crate) fn f64(x: f64, d: i32) -> Decimal {
     if !x.is_finite() {
         return Decimal::Float(x);
+    }
+    if let Some(int) = Integral::of(x) {
+        if d >= 0 {
+            // An integer is a multiple of 10^−d.
+            return Decimal::Float(x);
+        }
+        let mut buf = [0u8; FLOAT_INT_BUF];
+        let mut out = [0u8; INT_BUF];
+        floor_pow10(int.twos_complement(&mut buf), d.unsigned_abs(), &mut out);
+        return Decimal::Bytes(out);
     }
     let mut b = Buf::<40>::new();
     write!(b, "{x:e}").unwrap();
@@ -186,10 +199,52 @@ pub(crate) fn f32(x: f32, d: i32) -> Decimal {
     decimal(s, on_grid, d)
 }
 
+/// `v`, an integer as big-endian two's-complement bytes of at most
+/// `FLOAT_INT_BUF` bytes, rounded down to a multiple of `10^k`, written
+/// into `out` as two's-complement bytes. The result is less than 10^k
+/// beyond `v`, so it fits.
+fn floor_pow10(v: &[u8], k: u32, out: &mut [u8; INT_BUF]) {
+    let negative = v.first().is_some_and(|b| b & 0x80 != 0);
+    let split = INT_BUF - v.len();
+    out[..split].fill(if negative { 0xFF } else { 0x00 });
+    out[split..].copy_from_slice(v);
+    // The magnitude, unsigned.
+    if negative {
+        negate(out);
+    }
+    // Divided by 10^k, noting whether anything was dropped.
+    let mut inexact = false;
+    for _ in 0..k {
+        let mut r = 0u16;
+        for b in out.iter_mut() {
+            let cur = r * 256 + u16::from(*b);
+            *b = (cur / 10) as u8;
+            r = cur % 10;
+        }
+        inexact |= r != 0;
+    }
+    // Toward negative infinity: a larger magnitude.
+    if negative && inexact {
+        add(out, 1);
+    }
+    for _ in 0..k {
+        let mut carry = 0u16;
+        for b in out.iter_mut().rev() {
+            let cur = u16::from(*b) * 10 + carry;
+            *b = cur as u8;
+            carry = cur >> 8;
+        }
+    }
+    if negative {
+        negate(out);
+    }
+}
+
 /// Writes a quantized float's value.
 pub(crate) fn encode_decimal(v: Decimal, e: &mut Encoder) {
     match v {
         Decimal::Float(x) => e.float(x),
+        Decimal::Bytes(b) => e.int_twos_complement(&b),
         Decimal::Int { n, zeros } => {
             let mut bytes = [0u8; INT_BUF];
             e.int_twos_complement(scaled(n, zeros, &mut bytes));
@@ -367,7 +422,48 @@ mod tests {
         assert_eq!(f64(0.1 + 0.2, 2), Decimal::Float(0.3));
         assert_eq!(f64(1234.5, -2), Decimal::Int { n: 12, zeros: 2 });
         assert_eq!(f64(-0.5, -2), Decimal::Int { n: -1, zeros: 2 });
-        assert_eq!(f64(1e300, -2), Decimal::Float(1e300));
         assert_eq!(f32(0.7, 1), Decimal::Float(0.7));
+    }
+
+    /// A quantized value's integer, as minimal two's-complement bytes.
+    fn int_bytes(d: Decimal, buf: &mut [u8; INT_BUF]) -> &[u8] {
+        match d {
+            Decimal::Bytes(b) => {
+                *buf = b;
+                crate::number::minimal(buf)
+            }
+            Decimal::Int { n, zeros } => crate::number::minimal(scaled(n, zeros, buf)),
+            Decimal::Float(x) => panic!("expected an integer, got the float {x}"),
+        }
+    }
+
+    /// A float equal to an integer is that integer (spec 2.2), quantized on
+    /// its own value (5.6), not on its shortest decimal.
+    #[test]
+    fn integral_floats() {
+        let (mut a, mut b) = ([0u8; INT_BUF], [0u8; INT_BUF]);
+        let int = |n: i128, zeros: u32| Decimal::Int { n, zeros };
+        // 1e23 is 99999999999999991611392.
+        assert_eq!(
+            int_bytes(f64(1e23, -2), &mut a),
+            int_bytes(int(999_999_999_999_999_916_113, 2), &mut b)
+        );
+        // Toward negative infinity.
+        assert_eq!(
+            int_bytes(f64(-1e23, -2), &mut a),
+            int_bytes(int(-999_999_999_999_999_916_114, 2), &mut b)
+        );
+        // 1e300 is 10^300 and a little more.
+        assert_eq!(
+            int_bytes(f64(1e300, -300), &mut a),
+            int_bytes(int(1, 300), &mut b)
+        );
+        // 1e300 is 0x17e43c8800759c × 2^944, which ends in 60 in decimal.
+        let mut expected = [0xFFu8; 125];
+        expected[..7].copy_from_slice(&[0x17, 0xe4, 0x3c, 0x88, 0x00, 0x75, 0x9b]);
+        expected[124] = 0xc4;
+        assert_eq!(int_bytes(f64(1e300, -2), &mut a), expected);
+        // With `d` at least 0, an integer is on the grid.
+        assert_eq!(f64(1e300, 2), Decimal::Float(1e300));
     }
 }

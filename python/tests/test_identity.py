@@ -165,7 +165,7 @@ def test_identities_are_values() -> None:
     assert a == b and hash(a) == hash(b)
     assert pickle.loads(pickle.dumps(a)) == a
     with pytest.raises(AttributeError):
-        a._root = 1  # type: ignore[misc]
+        a._root = 1
     assert q.digest(a) == q.digest(b)
     assert q.digest(a) != q.digest(q.Identity(list[int]))
     assert "Identity.from_json" in repr(a)

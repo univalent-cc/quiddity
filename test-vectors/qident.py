@@ -89,7 +89,7 @@ def members(obj, where, required=(), optional=()):
 
 
 def one_of(value, allowed, where):
-    if value not in allowed:
+    if not isinstance(value, str) or value not in allowed:
         raise InvalidIdentity(f"{where}: {value!r} is not one of {sorted(allowed)}")
 
 
@@ -202,7 +202,12 @@ def canonical_object(v, where):
         one_of(v["unlisted"], {"skip"}, where)
     if "order" in v:
         order = v["order"]
-        if not isinstance(order, list) or sorted(order) != sorted(fields) or len(set(order)) != len(order):
+        if (
+            not isinstance(order, list)
+            or not all(isinstance(name, str) for name in order)
+            or sorted(order) != sorted(fields)
+            or len(set(order)) != len(order)
+        ):
             raise InvalidIdentity(f"{where}: order must name every field exactly once")
         if any("omit" in f for f in fields.values()):
             raise InvalidIdentity(f"{where}: a field with omit in an object with order")
@@ -574,12 +579,12 @@ NUMBER_TOKENS = {
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
 UUID_SIMPLE = re.compile(r"[0-9a-f]{32}\Z")
 RFC3339 = re.compile(
-    r"(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?"
-    r"(?:([Zz])|([+-])(\d{2})(?::?(\d{2}))?)?\Z"
+    r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt ]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?"
+    r"(?:([Zz])|([+-])([0-9]{2})(?::?([0-9]{2}))?)?\Z"
 )
 ISO_DURATION = re.compile(
-    r"([+-])?[Pp](?:(\d+)[Ww])?(?:(\d+)[Dd])?"
-    r"(?:[Tt](?:(\d+)[Hh])?(?:(\d+)[Mm])?(?:(\d+)(?:\.(\d{1,9}))?[Ss])?)?\Z"
+    r"([+-])?[Pp](?:([0-9]+)[Ww])?(?:([0-9]+)[Dd])?"
+    r"(?:[Tt](?:([0-9]+)[Hh])?(?:([0-9]+)[Mm])?(?:([0-9]+)(?:\.([0-9]{1,9}))?[Ss])?)?\Z"
 )
 
 
@@ -734,7 +739,10 @@ def apply_kind(k, s, defs):
             return s
         text = s.strip(WS)
         if name == "number":
-            token = text.lower().replace("−", "-")
+            token = text.lower()
+            # U+2212 stands for "-" in the negative infinities only.
+            if token.startswith("−") and "-" + token[1:] in ("-inf", "-infinity", "-∞"):
+                token = "-" + token[1:]
             if token in NUMBER_TOKENS:
                 return NUMBER_TOKENS[token]
             if decimal(text) is None:

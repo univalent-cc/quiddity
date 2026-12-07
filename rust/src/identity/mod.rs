@@ -357,7 +357,11 @@ impl fmt::Display for RefName {
 #[serde(deny_unknown_fields)]
 pub struct BytesOptions {
     /// How text is read: base64 (`None`, the default) or hex.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub text: Option<BytesText>,
 }
 
@@ -397,7 +401,11 @@ impl Quiddity for BytesText {
 #[serde(deny_unknown_fields)]
 pub struct TimeOptions {
     /// The unit of a number. Without one, a number is an error.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub unit: Option<Unit>,
 }
 
@@ -478,7 +486,11 @@ pub struct ObjectKind {
     pub fields: BTreeMap<String, Field>,
     /// If given, the object is encoded as the list of its fields' values in
     /// this order, rather than as a map.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub order: Option<Vec<String>>,
 }
 
@@ -517,7 +529,11 @@ pub struct Field {
     /// The field's kind. A missing member is read as null.
     pub kind: Kind,
     /// The field's key in the result, if not its name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub rename: Option<String>,
     /// When the field is left out.
     #[serde(
@@ -528,10 +544,18 @@ pub struct Field {
     pub omit: BTreeSet<Omit>,
     /// Quantizes the value, an integer, instant or duration, to a multiple
     /// of this (in nanoseconds for instants and durations).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub quantize: Option<u64>,
     /// Quantizes the value, a number, to a multiple of 10^−decimals.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub decimals: Option<i32>,
 }
 
@@ -584,18 +608,34 @@ pub struct TaggedKind {
     pub variants: BTreeMap<String, Variant>,
     /// How variants are tagged: externally (`None`, the default),
     /// internally or adjacently.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub style: Option<Style>,
     /// The member holding the variant's name, for internal and adjacent
     /// tagging.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub tag: Option<String>,
     /// The member holding the variant's value, for adjacent tagging.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub content: Option<String>,
     /// How variants are identified in the result: by name (`None`, the
     /// default) or by discriminant.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub encode_as: Option<TagEncoding>,
 }
 
@@ -669,13 +709,25 @@ impl Quiddity for TagEncoding {
 #[serde(deny_unknown_fields)]
 pub struct Variant {
     /// The variant's kind; `None` for a unit variant.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub kind: Option<Kind>,
     /// The variant's name in the result, if not its name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub rename: Option<String>,
     /// The variant's discriminant, with `TagEncoding::Int`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "load::present"
+    )]
     pub discriminant: Option<i128>,
 }
 
@@ -1262,7 +1314,8 @@ impl Field {
 
     /// The field, with its value (a number) rounded down to a multiple of
     /// 10^−`decimals` (spec 5.6). A float is taken as the shortest decimal
-    /// that rounds to it, as JSON writes it.
+    /// that rounds to it, as JSON writes it, and one equal to an integer as
+    /// that integer.
     ///
     /// # Examples
     ///

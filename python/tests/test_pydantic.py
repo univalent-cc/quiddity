@@ -18,6 +18,7 @@ from pydantic import (  # noqa: E402
     model_serializer,
 )
 from pydantic.alias_generators import to_camel  # noqa: E402
+from pydantic.dataclasses import dataclass as pydantic_dataclass  # noqa: E402
 
 import quiddity as q  # noqa: E402
 
@@ -112,7 +113,7 @@ def test_root_models_and_model_serializers() -> None:
 
 
 def test_pydantic_dataclasses() -> None:
-    @pydantic.dataclasses.dataclass
+    @pydantic_dataclass
     class P:
         x: int
         y: Annotated[int, q.Skip()] = 0

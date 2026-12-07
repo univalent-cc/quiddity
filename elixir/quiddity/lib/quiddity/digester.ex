@@ -32,7 +32,7 @@ defprotocol Quiddity.Digester do
   | `omit_nil: true` | Leave it out when it is `nil`, so that a field added later does not change the digests of existing values. |
   | `omit_empty: true` | Leave it out when it is an empty string, list, map or set. |
   | `quantize: n` | Round an integer, a `DateTime` or a duration down to a multiple of `n`, in nanoseconds for times (`1_000_000_000` is to the second). |
-  | `decimals: d` | Round a float down to `d` decimal places (to hundreds with `d: -2`), taking it as the shortest decimal that reads back as it. |
+  | `decimals: d` | Round a float down to `d` decimal places (to hundreds with `d: -2`), taking it as the shortest decimal that reads back as it, and one equal to an integer as that integer. |
   | `encode_as: :set` | Digest a list as a set: the order of its items does not count. Repeated items are kept. |
   | `flatten: true` | Digest the members of a map or a struct as members of the containing struct's map. A key that appears twice is an error. |
   | `identity: name` | Digest a nested struct under its identity `name`. |

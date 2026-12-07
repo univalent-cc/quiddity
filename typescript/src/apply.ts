@@ -221,7 +221,9 @@ export class Applier {
       case "number": {
         if (t === "number") return typeof s === "bigint" ? s : normalize(s as number);
         const body = trimSpace(text(s));
-        const word = body.toLowerCase().replace(/−/g, "-");
+        let word = body.toLowerCase();
+        // A minus sign, U+2212, stands for "-" in the negative infinities only.
+        if (word.startsWith("−") && ["-inf", "-infinity", "-∞"].includes(`-${word.slice(1)}`)) word = `-${word.slice(1)}`;
         if (Object.hasOwn(NUMBER_WORDS, word)) return NUMBER_WORDS[word]!;
         if (this.#decimal(body, path) === undefined) fail(`not a number: ${JSON.stringify(s)}`);
         const n = jsonNumber(body.startsWith("+") ? body.slice(1) : body);

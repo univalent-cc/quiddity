@@ -25,16 +25,18 @@ def reencode(v: tuple[Any, ...]) -> bytes:
     if kind == "bool":
         return b"\x03" if v[1] else b"\x02"
     if kind == "int":
-        n = v[1]
+        n: int = v[1]
         length = (n.bit_length() + 8) // 8 if n >= 0 else ((-n - 1).bit_length() + 8) // 8
         b = n.to_bytes(length, "big", signed=True)
         return b + len(b).to_bytes(8, "big") + b"\x10"
     if kind == "float":
         return struct.pack(">d", v[1]) + b"\x11"
     if kind == "string":
-        return v[1] + len(v[1]).to_bytes(8, "big") + b"\x20"
+        s: bytes = v[1]
+        return s + len(s).to_bytes(8, "big") + b"\x20"
     if kind == "digest":
-        return v[1] + b"\x22"
+        d: bytes = v[1]
+        return d + b"\x22"
     if kind == "map":
         body = b"".join(reencode(k) + reencode(x) for k, x in v[1])
         return body + len(v[1]).to_bytes(8, "big") + b"\x32"

@@ -48,7 +48,7 @@ type Result<T> = core::result::Result<T, InvalidIdentity>;
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Unchecked {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     domain: Option<String>,
     root: Kind,
     #[serde(default)]
@@ -76,10 +76,10 @@ enum Unlisted {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Object {
     fields: BTreeMap<String, Field>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     #[allow(dead_code)]
     unlisted: Option<Unlisted>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     order: Option<Vec<String>>,
 }
 
@@ -90,6 +90,16 @@ impl From<Object> for ObjectKind {
             order: o.order,
         }
     }
+}
+
+/// An optional member of an identity's JSON form, which may be absent but is
+/// never `null` (spec 5.9): serde would read `null` as `None`.
+pub(crate) fn present<'de, D, T>(deserializer: D) -> core::result::Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
 }
 
 /// A field's `omit` conditions, none of them twice.

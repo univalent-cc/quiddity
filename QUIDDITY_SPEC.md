@@ -590,7 +590,9 @@ strings, since rendering `true` or `5` would choose a spelling (`"True"`,
 
 Before a string source is converted, ASCII whitespace (U+0009, U+000A,
 U+000D, U+0020) is removed from both ends. "Decimal text" below is a
-number in the syntax of RFC 8259, section 6, optionally preceded by `+`.
+number in the syntax of RFC 8259, section 6, optionally preceded by `+` if
+it does not begin with `-`: it has at most one sign. Digits in decimal text
+and in the date-time and duration forms below are ASCII digits.
 
 - **bool** from a string, matched case-insensitively: `true`, `t`, `yes`,
   `y`, `on` and `1` are true; `false`, `f`, `no`, `n`, `off` and `0` are
@@ -601,8 +603,9 @@ number in the syntax of RFC 8259, section 6, optionally preceded by `+`.
 - **number** from a string, matched case-insensitively: `nan`, `+nan` and
   `-nan` are NaN; `inf`, `+inf`, `infinity`, `+infinity`, `∞` and `+∞` are
   `+∞`; `-inf`, `-infinity` and `-∞`, and the same with U+2212 `−` in
-  place of `-`, are `−∞`. Decimal text is the value 2.7 gives that text as
-  a JSON number.
+  place of `-`, are `−∞`. U+2212 stands for `-` in these three only, not in
+  `−nan` or in decimal text. Decimal text is the value 2.7 gives that text
+  as a JSON number.
 - **uuid** from a string, case-insensitively: 32 hexadecimal digits, either
   in groups of 8, 4, 4, 4 and 12 separated by `-` or ungrouped; either form
   enclosed in `{` and `}`; or the grouped form preceded by `urn:uuid:`.
@@ -619,7 +622,9 @@ number in the syntax of RFC 8259, section 6, optionally preceded by `+`.
   of hexadecimal digits, in either case. From a string otherwise: base64
   (RFC 4648), in the standard alphabet (section 4) or the URL-safe one
   (section 5) but not both, with padding either correct or absent, and no
-  other characters.
+  other characters. Bits of the last character beyond the encoded bytes
+  are ignored, so `AB==` is the byte 0x00 (RFC 4648 section 3.5 allows a
+  decoder to reject them; this one does not).
 - **instant** from a string: a date-time in the syntax of RFC 3339, section
   5.6, with these allowances: the separator between date and time may be
   `T`, `t` or a space; the offset may be `Z`, `z`, `±hh:mm`, `±hhmm` or
@@ -654,7 +659,7 @@ error (3.8).
 
 | Member | Required | Value |
 |---|---|---|
-| `fields` | yes | An object mapping each field's name to the field (below). It may be empty. |
+| `fields` | yes | An object mapping each field's name, any string including the empty one, to the field (below). It may be empty. |
 | `unlisted` | no | What happens to source members whose names are not in `fields`: `"skip"` (the default), they are ignored. No other value is defined yet. |
 | `order` | no | An array naming every field exactly once: the value is then the list of the fields' values in this order, rather than a map. |
 
@@ -663,7 +668,7 @@ A field has these members:
 | Member | Required | Value |
 |---|---|---|
 | `kind` | yes | The field's kind. |
-| `rename` | no | The field's key in the result, if not its name. |
+| `rename` | no | A non-empty string: the field's key in the result, if not its name. |
 | `omit` | no | An array of conditions, each `"none"` or `"empty"`, each at most once: the field's entry is left out when its value is null (`"none"`), or an empty string, list, set or map (`"empty"`). Its order does not matter. |
 | `quantize` | no | A positive integer `q`, at most 2^64 − 1: the field's value, an integer, instant or duration, is quantized to a multiple of `q` (in nanoseconds for instants and durations); see below. `1` is the default. |
 | `decimals` | no | An integer `d` from −300 to 300: the field's value, a number, is quantized to a multiple of `10^−d`; see below. |
@@ -696,9 +701,12 @@ exactly:
   duration, as integer nanoseconds (2.6), likewise.
 - With `decimals` `d`, a number `v` becomes `⌊v × 10^d⌋ × 10^−d`, computed
   exactly on the decimal value of `v`: an integer's own value, or, for a
-  float, the shortest decimal that rounds to it (among the shortest, the
-  one nearest its exact value), which is the decimal a JSON writer emits.
-  The result is the integer it equals, or else the binary64 value nearest
+  float that is not an integer, the shortest decimal that rounds to it
+  (among the shortest, the one nearest its exact value), which is the
+  decimal a JSON writer emits. A binary64 value equal to an integer is that
+  integer (2.2), so it is quantized on its own value: with `decimals` −2,
+  `1e23`, which is 99 999 999 999 999 991 611 392, becomes
+  99 999 999 999 999 991 611 300. The result is the integer it equals, or else the binary64 value nearest
   it, normalized by 2.2. NaN and the infinities are unchanged. With `d`
   negative, the step is `10^|d|`.
 - Null is unchanged.
@@ -718,7 +726,10 @@ precision −1 and Rust's `Display` produce.)
 `quantize` is allowed only on a field whose kind is `"integer"`,
 `{"instant": …}` or `{"duration": …}`, and `decimals` only on one whose
 kind is `"number"`; either kind may also be the one alternative besides
-`"null"` of a union, or reached through a `ref`. A field has at most one of
+`"null"` of a union. `ref`s are followed at any depth: the field's kind, the
+union, and its alternative may each be reached through `ref`s, so a `ref`
+to `{"union": ["null", "integer"]}` and `{"union": ["null", {"ref": "I"}]}`
+with `I` an integer kind both allow `quantize`. A field has at most one of
 them.
 
 ### 5.7 Unions
@@ -760,7 +771,10 @@ with the alternative it fits; if it fits none, it is read with the
 alternative that accepts objects by conversion, if there is one, and is
 otherwise an error. This is how an untagged union of object types, common
 in TypeScript, is told apart: by which keys are present, never by trying
-alternatives in order.
+alternatives in order. With a single object alternative the exception does
+not apply: every source object is read with that alternative, as the rule
+above says, so one that lacks its required fields is an error even if
+another alternative accepts objects by conversion.
 
 Valid: `["bool", "string"]`, `["integer", "string"]`, `["null", k]` for
 any `k` that does not accept null, `["string", {"ref": "Row"}]` where `Row`
@@ -780,8 +794,8 @@ in one of the forms serde writes Rust enums in. It has these members:
 |---|---|---|
 | `variants` | yes | A non-empty object mapping each variant's name to the variant (below). |
 | `style` | no | `"external"` (the default), `"internal"` or `"adjacent"`. |
-| `tag` | for `internal` and `adjacent` | The name of the member holding the variant's name. |
-| `content` | for `adjacent` | The name of the member holding the variant's value. It differs from `tag`. |
+| `tag` | for `internal` and `adjacent` | A non-empty string: the name of the member holding the variant's name. |
+| `content` | for `adjacent` | A non-empty string: the name of the member holding the variant's value. It differs from `tag`. |
 | `encode_as` | no | `"string"` (the default): a variant is identified in the result by its name; `"int"`: by its discriminant. |
 
 A variant has these members:
@@ -789,7 +803,7 @@ A variant has these members:
 | Member | Required | Value |
 |---|---|---|
 | `kind` | no | The variant's kind. A variant without one is a unit variant. |
-| `rename` | no | The variant's name in the result, if not its name. |
+| `rename` | no | A non-empty string: the variant's name in the result, if not its name. |
 | `discriminant` | with `"int"` only | An integer from −2^63 to 2^64 − 1, different for every variant. |
 
 In the source, a variant is always identified by its name. In the result,
@@ -804,9 +818,12 @@ string, or with `"int"` its discriminant, as an integer.
 
 `v` is the source value read with the variant's kind. With `internal`, a
 variant's kind MUST be an object kind, or a `ref` to one, that has no
-`order` and no field named `tag`; it is applied to the source object
-without its `tag` member. Other members of the source object are ignored
-with `internal` and `adjacent`, as unlisted members are. A source object
+`order` and no field whose name or key (its `rename`) is `tag`; it is
+applied to the source object without its `tag` member. With `adjacent`, a
+variant that is not a unit variant needs its `content` member, even if its
+kind accepts null; a unit variant ignores a `content` member, if there is
+one. Other members of the source object are ignored with `internal` and
+`adjacent`, as unlisted members are. A source object
 with more than one `tag` member, or with `adjacent` more than one `content`
 member, is an error.
 
@@ -835,6 +852,7 @@ When an implementation reads an identity, it MUST reject it if:
   `decimals` that is
   not an integer from −300 to 300, both, or either on a kind it does not
   apply to (5.6);
+- a field's `rename`, a variant's `rename`, `tag` or `content` is empty;
 - two variants have the same label, `tag` or `content` is missing or given
   where not allowed, `discriminant` is missing or given where not allowed,
   or an internally tagged variant's kind is not as 5.8 requires.
@@ -1361,6 +1379,11 @@ decimals.
 
 The identity of identities (5.3), used for the digest of an identity
 (5.10). It is itself an identity, and its digest is computed under itself.
+It describes an identity's canonical form as data, to digest it; it does
+not say what a reader accepts. Its optional members are written as unions
+with `"null"`, omitted when null, but an identity whose optional member is
+`null` is rejected (5.9): absent and `null` are not the same in an
+identity's JSON form.
 
 ```json
 {

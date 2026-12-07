@@ -270,10 +270,17 @@ enum Num {
 }
 
 impl Num {
+    /// The integer, if the value is one within `i128`: a float with an
+    /// integer value is that integer (spec 2.2, 2.7).
     fn as_i128(self) -> Option<i128> {
+        /// 2^127, the first float beyond `i128`.
+        const LIMIT: f64 = 170_141_183_460_469_231_731_687_303_715_884_105_728.0;
         match self {
             Num::I(i) => Some(i),
             Num::U(u) => i128::try_from(u).ok(),
+            // Within i128, the cast truncates, which leaves an integer as it is.
+            #[allow(clippy::cast_possible_truncation, reason = "checked to be exact")]
+            Num::F(x) if (-LIMIT..LIMIT).contains(&x) && (x as i128) as f64 == x => Some(x as i128),
             Num::F(_) => None,
         }
     }
@@ -534,6 +541,7 @@ fn quantize(encoding: &[u8], f: &Field) -> Contribution {
     };
     let decimal = |d: Quantized| match d {
         Quantized::Float(x) => contribution_of(|e| e.float(x)).0,
+        Quantized::Bytes(b) => contribution_of(|e| e.int_twos_complement(&b)).0,
         Quantized::Int { n, zeros } => {
             let mut buf = [0u8; q::INT_BUF];
             let r = crate::number::minimal(q::scaled(n, zeros, &mut buf)).to_vec();

@@ -98,7 +98,8 @@ class Quantize(FieldMarker):
 
 class Decimals(FieldMarker):
     """Round a number down to ``places`` decimal places (to hundreds with
-    ``-2``), taking a float as the shortest decimal that reads back as it."""
+    ``-2``), taking a float as the shortest decimal that reads back as it,
+    and one equal to an integer as that integer."""
 
     __slots__ = ("places",)
     _options = ("places",)

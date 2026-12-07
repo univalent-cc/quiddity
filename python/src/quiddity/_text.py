@@ -78,7 +78,10 @@ def integer(s: str) -> int:
 
 def number(s: str) -> int | float:
     text = trim(s)
-    token = text.lower().replace("\u2212", "-")  # a minus sign
+    token = text.lower()
+    # A minus sign, U+2212, stands for "-" in the negative infinities only.
+    if token.startswith("\u2212") and "-" + token[1:] in ("-inf", "-infinity", "-∞"):
+        token = "-" + token[1:]
     if token in _NUMBER_TOKENS:
         return _NUMBER_TOKENS[token]
     if not _DECIMAL.match(text):

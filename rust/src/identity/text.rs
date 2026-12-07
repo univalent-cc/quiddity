@@ -17,13 +17,16 @@ pub(crate) fn bool(s: &str) -> Option<bool> {
     }
 }
 
-/// NaN and the infinities, case-insensitively.
+/// NaN and the infinities, case-insensitively. A minus sign, U+2212, stands
+/// for `-` in the negative infinities only.
 pub(crate) fn special_number(s: &str) -> Option<f64> {
-    let lower = trim(s).to_lowercase().replace('\u{2212}', "-");
+    let lower = trim(s).to_lowercase();
     match lower.as_str() {
         "nan" | "+nan" | "-nan" => Some(f64::NAN),
         "inf" | "+inf" | "infinity" | "+infinity" | "∞" | "+∞" => Some(f64::INFINITY),
-        "-inf" | "-infinity" | "-∞" => Some(f64::NEG_INFINITY),
+        "-inf" | "-infinity" | "-∞" | "\u{2212}inf" | "\u{2212}infinity" | "\u{2212}∞" => {
+            Some(f64::NEG_INFINITY)
+        }
         _ => None,
     }
 }

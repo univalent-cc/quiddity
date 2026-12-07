@@ -84,7 +84,7 @@ export const BOOLS: Readonly<Record<string, boolean>> = {
   false: false, f: false, no: false, n: false, off: false, "0": false,
 };
 
-/** The words for NaN and the infinities (spec 5.5), lower case, with U+2212 as `-`. */
+/** The words for NaN and the infinities (spec 5.5), lower case; U+2212 may stand for `-` in the negative infinities. */
 export const NUMBER_WORDS: Readonly<Record<string, number>> = {
   "nan": NaN, "+nan": NaN, "-nan": NaN,
   "inf": Infinity, "+inf": Infinity, "infinity": Infinity, "+infinity": Infinity, "∞": Infinity, "+∞": Infinity,

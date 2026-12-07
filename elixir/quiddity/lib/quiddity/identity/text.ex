@@ -97,7 +97,13 @@ defmodule Quiddity.Identity.Text do
 
   def number(s) do
     text = trim(s)
-    token = text |> String.downcase() |> String.replace("−", "-")
+
+    token =
+      case String.downcase(text) do
+        # A minus sign, U+2212, stands for "-" in the negative infinities only.
+        "−" <> rest when rest in ["inf", "infinity", "∞"] -> "-" <> rest
+        token -> token
+      end
 
     cond do
       Map.has_key?(@number_tokens, token) -> {:ok, {:float, @number_tokens[token]}}

@@ -143,7 +143,7 @@ def test_digest() -> None:
     assert len({d, q.Digest(d.bytes)}) == 1
     assert sorted([d.micro(), d]) == [d.micro(), d]
     with pytest.raises(AttributeError):
-        d.x = 1  # type: ignore[attr-defined]
+        d.x = 1
     import pickle
 
     assert pickle.loads(pickle.dumps(d)) == d

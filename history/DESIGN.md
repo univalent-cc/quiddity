@@ -551,6 +551,17 @@ Rules:
   (D13). Sequences of unknown length need no buffer, because counts are
   written after the items (D14).
 
+Changed 2026-12-06: serde_json's `arbitrary_precision` feature, which Cargo
+turns on for every crate in a build once one asks for it, writes a number
+as a struct named `$serde_json::private::Number` holding its text, and its
+deserializer, streaming JSON text, gives one as a map with that one key.
+`quiddity::serde` digested both as maps. It now reads either as the number
+its text is, as the `Value` impl does (spec 6.6); a map whose first key is
+that name is a number, as serde_json's own `Value` reads it, and any other
+member is an error. The identity applier (D19) read the struct form and
+now reads the map form too. Found when a workspace test run unified the
+feature into the tests that stream JSON text.
+
 ## D12. `no_std` tiers: `std` and `alloc` features
 
 `default = ["std", "derive"]`, and `std` enables `alloc`, so all three are on by
@@ -1035,6 +1046,25 @@ mapping moved from section 5 to section 6. Choices made in the draft:
   `{"Windows": [UTF-16 units]}` for `OsStr`) and gives the bytes the static
   encoding gives (6.2): raw on Unix, WTF-8 on Windows.
 
+Clarified 2026-12-07, from a review of section 5 against the vectors that
+added cases for each rule's edges. Where the prose was silent or loose, it
+now states what the reference and the implementations do: decimal text has
+at most one sign (`+-1` is not a number) and ASCII digits, as do date-times
+and durations; U+2212 stands for `-` only in the three words for −∞, not
+in `−nan`; base64 ignores the bits of its last character beyond the
+encoded bytes; a field's name may be empty but a `rename`, `tag` or
+`content` may not; an internally tagged variant's object has no field
+whose name or key is the tag; an adjacently tagged variant that is not a
+unit variant needs `content` even if its kind accepts null, and a unit
+variant ignores it; `quantize` and `decimals` follow `ref`s at any depth.
+The review also found implementations that disagreed with prose that was
+already clear: the reference accepted `−nan`, and so had all four
+implementations, which copied it; the reference accepted non-ASCII digits
+in times, through Python's `\d`; and Rust accepted `null` for an optional
+member of an identity (serde reads it into an `Option` as absent; 5.9
+rejects it) and refused `97.0` where an integer was needed (2.7 makes it
+97). Each was fixed to the prose.
+
 ### Rust implementation (first part)
 
 The `identity` feature (`derive` and `serde_json`) implements spec section
@@ -1126,7 +1156,10 @@ silent mismatch, and order-dependent. Fitting by key sets is
 order-independent and decided at load time, while still covering
 TypeScript's common `{x, y} | {w, h}` unions. Objects that name their
 variant in a member (`"type": "Rect"`) are internally tagged unions, which
-needed nothing new.
+needed nothing new. With a single object alternative this is not needed,
+and does not apply: every object is read with that alternative, so one
+without its required fields is an error even beside a kind that converts
+objects, such as `instant` (made explicit in spec 5.7, 2026-12-07).
 
 The derive allows untagged struct variants with different keys, rejects
 identical key sets at compile time, and leaves the rest to export.
@@ -1333,6 +1366,13 @@ Decided after discussion, replacing the "resolution" sketch below:
   `Display`), not their exact binary value. Found by the vectors: the float
   written `2.67` is stored as 2.6699999…, which floors to 2.66 on its exact
   value. An `f32` uses its own shortest binary32 decimal.
+  Changed 2026-12-07: a float equal to an integer is that integer (spec
+  2.2), and is quantized on its own value, so `1e23` with `decimals` −2,
+  which is 99 999 999 999 999 991 611 392, becomes …611 300. Python,
+  TypeScript and Elixir did so already, normalizing before they quantize;
+  Rust rounded the shortest decimal (`1e23`) and wrote the result back as a
+  float, which the new vectors found. `src/quantize.rs` now floors such a
+  float's exact integer, still without allocating.
 - **Rust:** `src/quantize.rs` does the arithmetic without allocating (floor
   on two's-complement integers of any length; shortest decimals from
   `{:e}`); the derive uses two traits, `Quantize` and `Decimals`, so a

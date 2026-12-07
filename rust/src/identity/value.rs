@@ -22,10 +22,17 @@ pub(crate) struct Decimal<'a> {
 
 impl<'a> Decimal<'a> {
     pub(crate) fn parse(text: &'a str) -> Option<Decimal<'a>> {
-        let body = text.strip_prefix('+').unwrap_or(text);
+        let (plus, body) = match text.strip_prefix('+') {
+            Some(rest) => (true, rest),
+            None => (false, text),
+        };
         let b = body.as_bytes();
         let mut i = 0;
         let negative = b.first() == Some(&b'-');
+        // At most one sign: `+` only before a number without `-` (spec 5.5).
+        if negative && plus {
+            return None;
+        }
         if negative {
             i += 1;
         }
