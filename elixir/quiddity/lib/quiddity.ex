@@ -28,7 +28,7 @@ defmodule Quiddity do
   and their `!` variants raise the exception (`Quiddity.Error`).
   """
 
-  alias Quiddity.{Digest, Encoding, Identity}
+  alias Quiddity.{Digest, Encoding, Explain, Identity, Value}
 
   @doc """
   The digest of `value`, under an identity.
@@ -61,17 +61,81 @@ defmodule Quiddity do
 
   def digest!(value, %Identity{} = identity), do: Identity.Apply.digest!(identity, value)
 
-  def digest!(%{__struct__: module} = struct, name) when is_atom(name) do
-    domain =
-      if Quiddity.Digester.impl_for(struct) && function_exported?(module, :__quiddity__, 1),
-        do: module.__quiddity__({:domain, name})
-
-    struct |> Encoding.iodata(name) |> Encoding.digest() |> in_domain(domain)
-  end
+  def digest!(%{__struct__: _} = struct, name) when is_atom(name),
+    do: struct |> Encoding.iodata(name) |> Encoding.digest() |> in_domain(domain(struct, name))
 
   def digest!(value, :primary), do: value |> Encoding.iodata() |> Encoding.digest()
+  def digest!(value, name) when is_atom(name), do: no_identity!(value, name)
 
-  def digest!(value, name) when is_atom(name) do
+  @doc """
+  Why `value` has the digest it has, under an identity as `digest/2` takes
+  it: the digest, its domain if it has one, and the value that was hashed,
+  as text.
+
+  The value shown is read back from the bytes the digest hashes, so it is
+  exactly what counted: fields left out are absent, renamed keys have their
+  new names, numbers are normalized and quantized values rounded, and the
+  entries of maps and members of sets are in their canonical order. A value
+  inside a list, set or map whose encoding is longer than 32 bytes is
+  hashed as its digest (spec 3.6), which is shown after it, with its
+  contents beneath. Two values have the same digest when their
+  explanations are the same. The text is the same in every language that
+  has `explain`.
+
+  ## Examples
+
+      iex> {:ok, text} =
+      ...>   Quiddity.explain(%{"title" => "Dune", "pages" => 412.0, "tags" => MapSet.new(["war", "sf"])})
+      iex> String.split(text, "\\n")
+      [
+        "digest: sha256:8f86c5140700dbe9bf2849942fd5840d64e0fcc45b7040994e908c564be9b32e",
+        "map, 3 entries",
+        ~s(  "pages": integer 412),
+        ~s(  "tags": set, 2 members),
+        ~s(    string "sf"),
+        ~s(    string "war"),
+        ~s(  "title": string "Dune")
+      ]
+  """
+  @spec explain(term, atom | Identity.t()) :: {:ok, String.t()} | {:error, Exception.t()}
+  def explain(value, identity \\ :primary) do
+    {:ok, explain!(value, identity)}
+  rescue
+    e in [Quiddity.Error] -> {:error, e}
+  end
+
+  @doc """
+  Why `value` has its digest, as `explain/2`, raising `Quiddity.Error` if it
+  has none.
+  """
+  @spec explain!(term, atom | Identity.t()) :: String.t()
+  def explain!(value, identity \\ :primary) do
+    {{encoding, domain}, children} = Value.recording(fn -> encoded(value, identity) end)
+    digest = encoding |> Encoding.digest() |> in_domain(domain)
+    domain_line = if domain, do: ["domain: #{domain}"], else: []
+    Enum.join(["digest: #{digest}"] ++ domain_line ++ [Explain.show(encoding, children)], "\n")
+  end
+
+  # The encoding of `value` under an identity, whole, and the identity's
+  # domain.
+  defp encoded(value, %Identity{} = id) do
+    encoding = Identity.Apply.apply!(id.root, id.definitions, value)
+    {IO.iodata_to_binary(encoding), id.domain}
+  end
+
+  defp encoded(%{__struct__: _} = struct, name) when is_atom(name),
+    do: {Encoding.encode(struct, name), domain(struct, name)}
+
+  defp encoded(value, :primary), do: {Encoding.encode(value), nil}
+  defp encoded(value, name) when is_atom(name), do: no_identity!(value, name)
+
+  # The domain of a struct's identity `name`, if it has one.
+  defp domain(%{__struct__: module} = struct, name) do
+    if Quiddity.Digester.impl_for(struct) && function_exported?(module, :__quiddity__, 1),
+      do: module.__quiddity__({:domain, name})
+  end
+
+  defp no_identity!(value, name) do
     raise %Quiddity.Error{
       path: "$",
       message: "#{inspect(value)} is not a struct, so it has no identity #{inspect(name)}"

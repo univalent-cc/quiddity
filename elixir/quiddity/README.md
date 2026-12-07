@@ -258,6 +258,32 @@ Quiddity.digest!(%{"type" => "Int", "id" => "42"}, counter) ==
 See [Maps vs. lists](https://github.com/univalent-cc/quiddity#maps-vs-lists) and
 [Unions and tagged data](https://github.com/univalent-cc/quiddity#unions-and-tagged-data).
 
+## Debugging
+
+To see why a value has its digest, `Quiddity.explain!/2` shows the digest
+and what it hashed:
+
+```elixir
+iex> book = %{"title" => "Moby Dick", "pages" => 635.0, "genres" => MapSet.new(["sea", "classic"])}
+iex> book |> Quiddity.explain!() |> IO.puts()
+digest: sha256:99aeffb6cdee0d2f95c38553d687a0d5d94675c514c627c824bf5359fef4582b
+map, 3 entries
+  "genres": set, 2 members (digest sha256:ae86056ab1412d023c2a3a4e756333beeb6696ebe6eb0fe4578b6dc325539571)
+    string "classic"
+    string "sea"
+  "pages": integer 635
+  "title": string "Moby Dick"
+```
+
+It is read back from the bytes the digest hashes, so it shows exactly what
+counted: fields left out are absent, keys have their final names, numbers
+are normalized and quantized, and the order of map entries and set members
+is the canonical one. A value inside a list, set or map whose encoding is
+longer than 32 bytes is hashed as its digest, which is shown after it. Two
+values have the same digest when their explanations are the same.
+`Quiddity.explain/2` takes an identity as `Quiddity.digest/2` does, shows
+its domain, and returns `{:ok, text}` or `{:error, error}`.
+
 ## Examples
 
 The [`examples`](https://github.com/univalent-cc/quiddity/tree/main/elixir/quiddity/examples)

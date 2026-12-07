@@ -163,6 +163,13 @@ says otherwise for a field.
 - `Quiddity.digest(value)` and `Quiddity.digest(value, identity)`,
   returning `{:ok, digest}` or `{:error, error}`, and `digest!/1,2`,
   which raise (E10).
+- `Quiddity.explain(value, identity \\ :primary)`, returning `{:ok, text}`
+  or `{:error, error}`, and `explain!/1,2` (added 2026-12-07): the digest,
+  its domain, and the value it hashed as indented text, read back from the
+  encoding, as Python's and TypeScript's `explain`, with the same text for
+  the same encoding. A child hashed as its digest (spec 3.6) is shown with
+  its contents: explaining digests the value again while recording each
+  such child's encoding, and keeps lists whole rather than streaming them.
 - A digest is a `%Quiddity.Digest{}` with its 32 bytes, implementing
   `String.Chars` (`"sha256:…"`), `Inspect`, and `JSON.Encoder`.
   `Quiddity.Digest.parse/1` reads the text form. `mini/1` and `micro/1`

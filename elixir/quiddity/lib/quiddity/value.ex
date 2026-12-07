@@ -63,6 +63,7 @@ defmodule Quiddity.Value do
   # it is, and a longer one as its digest (spec 3.6).
   @inline_max 32
   @value_prefix "quiddity/1/value"
+  @recording :quiddity_recording
 
   # C(x) (spec 3.6): how a container writes a child whose encoding is
   # `encoding`. Its encoding if that is at most 32 bytes, otherwise its
@@ -89,8 +90,31 @@ defmodule Quiddity.Value do
     end
   end
 
-  defp hash_contribution(encoding),
-    do: <<:crypto.hash(:sha256, [@value_prefix, encoding])::binary, @t_digest>>
+  defp hash_contribution(encoding) do
+    digest = :crypto.hash(:sha256, [@value_prefix, encoding])
+
+    if children = Process.get(@recording),
+      do: Process.put(@recording, Map.put(children, digest, IO.iodata_to_binary(encoding)))
+
+    <<digest::binary, @t_digest>>
+  end
+
+  # For Quiddity.explain/2: runs `f` while recording the encoding of each
+  # child written as its digest (spec 3.6), by that digest, so that its
+  # contents can be shown. While recording, lists are kept whole rather
+  # than written as their items come (list_new/0), so that their encodings
+  # are recorded too. Returns `f`'s result and the encodings.
+
+  def recording(f) do
+    previous = Process.put(@recording, %{})
+
+    try do
+      result = f.()
+      {result, Process.get(@recording)}
+    after
+      if previous, do: Process.put(@recording, previous), else: Process.delete(@recording)
+    end
+  end
 
   # The digest S(v) (spec 4.1) of a value given as contribution/1 takes it:
   # its encoding, or a list's contribution.
@@ -110,7 +134,9 @@ defmodule Quiddity.Value do
   # items is held (spec 3.6). list_push/2 adds an item's contribution, and
   # list_close/2 gives the list's encoding, if it is at most 32 bytes, or
   # else its contribution.
-  def list_new, do: {:short, [], 0}
+  def list_new, do: if(Process.get(@recording), do: {:whole, []}, else: {:short, [], 0})
+
+  def list_push({:whole, acc}, c), do: {:whole, [acc, c]}
 
   def list_push({:short, acc, n}, c) when n + byte_size(c) <= @inline_max,
     do: {:short, [acc, c], n + byte_size(c)}
@@ -119,6 +145,8 @@ defmodule Quiddity.Value do
     do: {:hash, :crypto.hash_init(:sha256) |> :crypto.hash_update([@value_prefix, acc, c])}
 
   def list_push({:hash, h}, c), do: {:hash, :crypto.hash_update(h, c)}
+
+  def list_close({:whole, acc}, count), do: contribution([acc, <<count::64, @t_list>>])
 
   def list_close(state, count) do
     tail = <<count::64, @t_list>>
