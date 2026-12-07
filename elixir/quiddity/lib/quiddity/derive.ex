@@ -6,7 +6,7 @@ defmodule Quiddity.Derive do
 
   alias Quiddity.{Encoder, Encoding, Value}
 
-  @type_options [:only, :except, :domain, :rename_all, :fields, :identities]
+  @type_options [:only, :except, :domain, :rename_all, :encode_as, :fields, :identities]
   @identity_options [:only, :except, :fields]
   @field_options [
     :skip,
@@ -35,18 +35,9 @@ defmodule Quiddity.Derive do
   def config!(module, fields, opts) do
     opts = if opts == [], do: [], else: opts
     check_keys!(module, opts, @type_options, "option")
-    domain = Keyword.get(opts, :domain)
-
-    if domain != nil and (not is_binary(domain) or domain == "") do
-      fail!(module, "`domain` must be a non-empty string")
-    end
-
-    rule = Keyword.get(opts, :rename_all)
-
-    if rule != nil and rule not in @rules do
-      fail!(module, "`rename_all` must be one of #{inspect(@rules)}")
-    end
-
+    domain = domain!(module, Keyword.get(opts, :domain))
+    rule = rename_all!(module, Keyword.get(opts, :rename_all))
+    as_list = as_list!(module, Keyword.get(opts, :encode_as, :map))
     base_fields = Keyword.get(opts, :fields, [])
     check_fields!(module, fields, base_fields)
     identities = Keyword.get(opts, :identities, [])
@@ -68,7 +59,40 @@ defmodule Quiddity.Derive do
         Map.put(acc, name, resolve!(module, fields, rule, selection, merged))
       end)
 
-    %{module: module, domain: domain, identities: resolved}
+    if as_list, do: check_list_fields!(module, resolved)
+    %{module: module, domain: domain, identities: resolved, as_list: as_list}
+  end
+
+  defp domain!(_module, nil), do: nil
+  defp domain!(_module, domain) when is_binary(domain) and domain != "", do: domain
+  defp domain!(module, _), do: fail!(module, "`domain` must be a non-empty string")
+
+  defp rename_all!(_module, rule) when rule == nil or rule in @rules, do: rule
+
+  defp rename_all!(module, _),
+    do: fail!(module, "`rename_all` must be one of #{inspect(@rules)}")
+
+  # A struct is a map of its fields' keys and values, or, with
+  # `encode_as: :list`, the list of its fields' values in the order they are
+  # declared in, as an object kind with `order` is (spec 5.6).
+  defp as_list!(_module, :map), do: false
+  defp as_list!(_module, :list), do: true
+
+  defp as_list!(module, other),
+    do: fail!(module, "a struct's `encode_as` must be `:map` or `:list`, not #{inspect(other)}")
+
+  # A list has a place for every field: none can be left out.
+  defp check_list_fields!(module, resolved) do
+    for {_name, entries} <- resolved,
+        %{field: field, opts: opts} <- entries,
+        o <- [:omit_nil, :omit_empty, :flatten],
+        opts[o],
+        do:
+          fail!(
+            module,
+            "field #{inspect(field)}: `#{o}` applies only to a struct encoded as a map, " <>
+              "not with `encode_as: :list`, whose list has a place for every field"
+          )
   end
 
   defp merge_fields(base, own) do
@@ -201,7 +225,7 @@ defmodule Quiddity.Derive do
       raise(ArgumentError, "invalid @derive Quiddity.Digester for #{inspect(module)}: #{message}")
 
   @doc false
-  def encode(struct, identity, %{identities: identities, module: module}, enc) do
+  def encode(struct, identity, %{identities: identities, module: module} = config, enc) do
     entries =
       case identities do
         %{^identity => entries} ->
@@ -220,7 +244,27 @@ defmodule Quiddity.Derive do
         {key, opts, &Encoder.value(&1, raw, opts[:identity] || :primary)}
       end)
 
-    encode_fields(enc, module, fields, "struct")
+    if Map.get(config, :as_list, false),
+      do: encode_list(enc, fields),
+      else: encode_fields(enc, module, fields, "struct")
+  end
+
+  # The struct as the list of its fields' values, in the order they are
+  # declared in, each as its contribution (spec 3.6).
+  defp encode_list(enc, fields) do
+    items =
+      fields
+      |> Enum.with_index()
+      |> Enum.map(fn {{_key, opts, encode}, i} ->
+        try do
+          enc = Encoding.new("$", setting(opts, "struct")) |> encode.()
+          Value.contribution(enc.out)
+        rescue
+          e in Quiddity.Error -> reraise %{e | path: nest("$[#{i}]", e.path)}, __STACKTRACE__
+        end
+      end)
+
+    Encoding.put(enc, Value.list(items), :list)
   end
 
   @doc false
@@ -242,19 +286,40 @@ defmodule Quiddity.Derive do
           }
       end
 
-    short = module |> Module.split() |> List.last()
     exporting = Process.get(:quiddity_exporting, [])
+    names = Process.get(:quiddity_export_names, %{})
+    def_name = definition_name(module, name, names)
     Process.put(:quiddity_exporting, [module | exporting])
+    Process.put(:quiddity_export_names, Map.put(names, def_name, {module, name}))
 
     try do
-      kinds = Quiddity.Typespec.field_kinds(module)
+      # A field's nested structs are read under its `identity:`.
+      nested = Map.new(entries, &{&1.field, &1.opts[:identity] || :primary})
+      kinds = Quiddity.Typespec.field_kinds(module, nested)
       fields = Enum.map(entries, &export_field!(module, &1, kinds))
 
-      {:object, fields}
+      {:object, fields, as_list: Map.get(config, :as_list, false)}
       |> Quiddity.Identity.new!(domain: config.domain)
-      |> Quiddity.Identity.named(short)
+      |> Quiddity.Identity.named(def_name)
     after
       Process.put(:quiddity_exporting, exporting)
+
+      # The names are those of one export, the outermost.
+      if exporting == [], do: Process.delete(:quiddity_export_names)
+    end
+  end
+
+  # A definition's name, as Rust and Python name theirs (spec 6.8): the
+  # struct's name, followed by `/` and the identity's name if it is not the
+  # primary identity; a struct whose name another struct in the same export
+  # has is told apart by its module path.
+  defp definition_name(module, identity, names) do
+    suffix = if identity == :primary, do: "", else: "/#{identity}"
+    short = (module |> Module.split() |> List.last()) <> suffix
+
+    case names do
+      %{^short => other} when other != {module, identity} -> inspect(module) <> suffix
+      _ -> short
     end
   end
 

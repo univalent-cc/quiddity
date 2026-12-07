@@ -7,7 +7,13 @@ that `cargo test --all-features` runs: in Python rather than in a
 `build.rs`, since building each native value uses the reference to read
 leaves and to choose union alternatives and variants, and with no change to
 the vector file. The generated file records the vector file's SHA-256, and
-the tests fail when it is stale. The other languages are not done.
+the tests fail when it is stale. Elixir's is implemented likewise
+(`test-vectors/elixir_static.py`, writing `test/static_vectors_test.exs`
+and, so that their typespecs can be read, the structs in
+`test/support/static_vectors_structs.ex`); its fields are declared with
+typespecs where one says what the identity says, and with `kind:`
+otherwise. The `declared` section is implemented (`test-vectors/qdecl.py`),
+with Rust and Elixir harnesses. Python's is not done.
 
 ## Goal
 

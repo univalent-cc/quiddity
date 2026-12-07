@@ -75,6 +75,60 @@ defmodule Quiddity.TypespecTest do
     @type t :: %__MODULE__{a: integer()}
   end
 
+  test "a field's identity applies to the structs it holds, and is exported so" do
+    edition = %Quiddity.Test.Edition{isbn: "x", printing: 3}
+    shelf = %Quiddity.Test.Shelf{one: edition, many: [edition], by: %{"a" => edition}, maybe: nil}
+    short = %{"isbn" => "x"}
+
+    assert Quiddity.digest!(shelf, :meaning) ==
+             Quiddity.digest!(%{
+               "one" => short,
+               "many" => [short],
+               "by" => %{"a" => short},
+               "maybe" => nil
+             })
+
+    {:ok, identity} = Quiddity.identity(Quiddity.Test.Shelf, :meaning)
+    json = Identity.to_json(identity)
+    defs = json["definitions"]
+    fields = defs[json["root"]["ref"]]["object"]["fields"]
+    # The fields an exported edition has, through its ref.
+    edition = fn %{"ref" => name} -> Map.keys(defs[name]["object"]["fields"]) end
+    assert edition.(fields["one"]["kind"]) == ["isbn"]
+    assert edition.(fields["many"]["kind"]["list"]) == ["isbn"]
+    assert edition.(fields["by"]["kind"]["map"]["value"]) == ["isbn"]
+    assert edition.(Enum.at(fields["maybe"]["kind"]["union"], 1)) == ["isbn", "printing"]
+
+    source = %{
+      "one" => %{"isbn" => "x", "printing" => 3},
+      "many" => [%{"isbn" => "x", "printing" => 3}],
+      "by" => %{"a" => %{"isbn" => "x", "printing" => 3}},
+      "maybe" => nil
+    }
+
+    assert Quiddity.digest!(source, identity) == Quiddity.digest!(shelf, :meaning)
+
+    # A MapSet, a container, takes the identity to its members too.
+    assert Quiddity.Encoding.encode(
+             MapSet.new([%Quiddity.Test.Edition{isbn: "x", printing: 3}]),
+             :short
+           ) ==
+             Quiddity.Encoding.encode(MapSet.new([short]))
+  end
+
+  test "definitions are named by their structs and identities, as in Rust and Python" do
+    {:ok, shelf} = Quiddity.identity(Quiddity.Test.Shelf, :meaning)
+    json = Identity.to_json(shelf)
+    assert json["root"] == %{"ref" => "Shelf/meaning"}
+    assert Map.keys(json["definitions"]) == ["Edition", "Edition/short", "Shelf/meaning"]
+
+    # Structs with the same name are told apart by their module paths.
+    {:ok, two} = Quiddity.identity(Quiddity.Test.TwoEditions)
+
+    assert Map.keys(Identity.to_json(two)["definitions"]) ==
+             ["Edition", "Quiddity.Test.Other.Edition", "TwoEditions"]
+  end
+
   test "without a readable typespec, fields export as any" do
     {:ok, identity} = Quiddity.identity(Untyped)
 

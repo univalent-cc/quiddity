@@ -6,7 +6,7 @@ use quiddity::Quiddity;
 
 /// The SHA-256 of the vector file these tests were generated from.
 pub(crate) const VECTORS_SHA256: &str =
-    "d79d109393199cf2972933bc59b0ef592f5512d144c8f370e6d5de3986930b6e";
+    "7ad2fe8fd569cd75f509be095827f021839447f3f123bb2c123be6cdc080b25e";
 
 /// integer
 mod v000_integer {
@@ -7749,6 +7749,1013 @@ mod v124_decimals_through_a_ref_to_an_optional_number {
             ),
         ];
         check_digest(cases);
+    }
+}
+
+/// Declared: rename_all camelCase
+mod d000_rename_all_camelcase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "camelCase")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e64cb9a0c365142f621f563f7244cc4951c509a7c061b52b10696bca7ec725b9",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all PascalCase
+mod d001_rename_all_pascalcase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "PascalCase")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all snake_case
+mod d002_rename_all_snake_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "snake_case")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all kebab-case
+mod d003_rename_all_kebab_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "kebab-case")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all SCREAMING_SNAKE_CASE
+mod d004_rename_all_screaming_snake_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "SCREAMING_SNAKE_CASE")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all SCREAMING-KEBAB-CASE
+mod d005_rename_all_screaming_kebab_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "SCREAMING-KEBAB-CASE")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all lowercase
+mod d006_rename_all_lowercase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "lowercase")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: rename_all UPPERCASE
+mod d007_rename_all_uppercase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "UPPERCASE")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub first_published_year: i64,
+        pub isbn13: ::std::string::String,
+        #[quiddity(rename = "subtitle")]
+        pub subtitle_text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                first_published_year: 1965,
+                isbn13: ::std::string::String::from("9780441172719"),
+                subtitle_text: ::std::string::String::from("a novel")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+}
+
+/// Declared: skip, under every identity and under some
+mod d008_skip_under_every_identity_and_under_some {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Routing;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning, Routing))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(skip)]
+        pub last_opened: i64,
+        #[quiddity(skip(Primary, Meaning))]
+        pub shelf: ::std::string::String,
+        #[quiddity(skip(Meaning))]
+        pub edition_count: i64,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                last_opened: 1700000000,
+                shelf: ::std::string::String::from("B4"),
+                edition_count: 5
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:895aa58a667eaf3f31a1fba3cc0eed95977f7a0b49b7b902004ab8a03816feab",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"last_opened\": 1700000000, \"shelf\": \"B4\", \"edition_count\": 5}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                last_opened: 1700000000,
+                shelf: ::std::string::String::from("B4"),
+                edition_count: 5
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"last_opened\": 1700000000, \"shelf\": \"B4\", \"edition_count\": 5}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                last_opened: 1700000000,
+                shelf: ::std::string::String::from("B4"),
+                edition_count: 5
+            })
+            .quiddity_as::<Routing>()
+            .to_string(),
+            "sha256:8ddb748c5b41ff96065a2783814af4107c2709044789b923c37cdc5c93b5a724",
+            "{} under routing",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"last_opened\": 1700000000, \"shelf\": \"B4\", \"edition_count\": 5}"
+        );
+    }
+}
+
+/// Declared: rename under some identities
+mod d009_rename_under_some_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), rename_all = "camelCase")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(rename(Primary) = "authors", rename(Meaning) = "by")]
+        pub author_names: ::std::vec::Vec<::std::string::String>,
+        #[quiddity(rename(Meaning) = "series")]
+        pub series_name: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                author_names: ::std::vec![::std::string::String::from("Frank Herbert")],
+                series_name: ::std::string::String::from("Dune")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e00b312ad876703819d7a0b15372637940d1486a6a9d397978f02577da09fd5c",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"author_names\": [\"Frank Herbert\"], \"series_name\": \"Dune\"}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                author_names: ::std::vec![::std::string::String::from("Frank Herbert")],
+                series_name: ::std::string::String::from("Dune")
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"author_names\": [\"Frank Herbert\"], \"series_name\": \"Dune\"}"
+        );
+    }
+}
+
+/// Declared: a nested type under one of its identities
+mod d010_a_nested_type_under_one_of_its_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(identity(Meaning) = Short)]
+        pub edition: Edition,
+        #[quiddity(identity(Meaning) = Short)]
+        pub other_editions: ::std::vec::Vec<Edition>,
+        #[quiddity(identity(Primary) = Short)]
+        pub first_edition: ::std::option::Option<Edition>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                other_editions: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 9,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ],
+                first_edition: Some(Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:75d105cca25ffacf5d8c07f715d991cf8e4a8ea6d1c2f1499fff3f4a45b80366",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"other_editions\": [{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}], \"first_edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                other_editions: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 9,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ],
+                first_edition: Some(Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                })
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:75b7a7631b6336c09695f3ab2ad8483f81c31164a088803185ee80dbd7f0a169",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"other_editions\": [{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}], \"first_edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                other_editions: ::std::vec![],
+                first_edition: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:4920f95153544b6e0f2e48b649d6446cd31af983805180ebe12c1a2f83813b11",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"other_editions\": [], \"first_edition\": null}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                other_editions: ::std::vec![],
+                first_edition: None
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:1e25ae5af16ff00150a20e17ca3340299349601031121e575add1f4116954ecd",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"other_editions\": [], \"first_edition\": null}"
+        );
+    }
+}
+
+/// Declared: nested types in a map, a list and an option under one of their identities
+mod d011_nested_types_in_a_map_a_list_and_an_option_under_one_of_their_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Shelf {
+        #[quiddity(identity(Meaning) = Short)]
+        pub by_label: ::std::collections::BTreeMap<::std::string::String, Edition>,
+        #[quiddity(identity(Meaning) = Short)]
+        pub stacked: ::std::vec::Vec<::std::vec::Vec<Edition>>,
+        #[quiddity(identity(Meaning) = Short)]
+        pub spare: ::std::option::Option<Edition>,
+        #[quiddity(identity(Meaning) = Short)]
+        pub label: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shelf {
+                by_label: ::std::collections::BTreeMap::from([
+                    (
+                        ::std::string::String::from("a"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 3,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    ),
+                    (
+                        ::std::string::String::from("b"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 9,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    )
+                ]),
+                stacked: ::std::vec![
+                    ::std::vec![Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }],
+                    ::std::vec![]
+                ],
+                spare: Some(Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }),
+                label: ::std::string::String::from("B4")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:b2ba3f45618f968b081b6314e291367c3be5be9d065d68163687eb8dba19ba9f",
+            "{} under primary",
+            "{\"by_label\": {\"a\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"b\": {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}}, \"stacked\": [[{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}], []], \"spare\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"label\": \"B4\"}"
+        );
+        assert_eq!(
+            (Shelf {
+                by_label: ::std::collections::BTreeMap::from([
+                    (
+                        ::std::string::String::from("a"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 3,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    ),
+                    (
+                        ::std::string::String::from("b"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 9,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    )
+                ]),
+                stacked: ::std::vec![
+                    ::std::vec![Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }],
+                    ::std::vec![]
+                ],
+                spare: Some(Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }),
+                label: ::std::string::String::from("B4")
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:d7a8bb777e6ead7ddf63cf81afdc5e194bb64af8b3789020302e75d8c43832a8",
+            "{} under meaning",
+            "{\"by_label\": {\"a\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"b\": {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}}, \"stacked\": [[{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}], []], \"spare\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"label\": \"B4\"}"
+        );
+        assert_eq!(
+            (Shelf {
+                by_label: ::std::collections::BTreeMap::from([]),
+                stacked: ::std::vec![],
+                spare: None,
+                label: ::std::string::String::from("B4")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853",
+            "{} under primary",
+            "{\"by_label\": {}, \"stacked\": [], \"spare\": null, \"label\": \"B4\"}"
+        );
+        assert_eq!(
+            (Shelf {
+                by_label: ::std::collections::BTreeMap::from([]),
+                stacked: ::std::vec![],
+                spare: None,
+                label: ::std::string::String::from("B4")
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853",
+            "{} under meaning",
+            "{\"by_label\": {}, \"stacked\": [], \"spare\": null, \"label\": \"B4\"}"
+        );
+    }
+}
+
+/// Declared: flatten a nested type
+mod d012_flatten_a_nested_type {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "camelCase")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:f5da12b9d2385e81bbeaca352cc08d9b5cd7ba98cb38907fe1a31aa690690828",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+}
+
+/// Declared: flatten a map
+mod d013_flatten_a_map {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: ::std::collections::BTreeMap::from([
+                    (::std::string::String::from("copies"), 3),
+                    (
+                        ::std::string::String::from("a key long enough to be written as a digest"),
+                        1
+                    )
+                ])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:a5778302fbee58dd26683d2fa1c0401cc7c2939fb31c0e5dc257507e7e3460bf",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {\"copies\": 3, \"a key long enough to be written as a digest\": 1}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: ::std::collections::BTreeMap::from([])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            extra: ::std::collections::BTreeMap::from([(::std::string::String::from("title"), 1)]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity()).is_err(),
+            "{} must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {\"title\": 1}}"
+        );
+    }
+}
+
+/// Declared: flatten a nested type whose members clash with a field
+mod d014_flatten_a_nested_type_whose_members_clash_with_a_field {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub isbn: ::std::string::String,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        let value = Book {
+            isbn: ::std::string::String::from("x"),
+            edition: Edition {
+                isbn: ::std::string::String::from("978-0441172719"),
+                printing: 3,
+                binding_kind: ::std::string::String::from("cloth"),
+            },
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity()).is_err(),
+            "{} must fail",
+            "{\"isbn\": \"x\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+}
+
+/// Declared: a domain applies at the top level only
+mod d015_a_domain_applies_at_the_top_level_only {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short), domain = "example.edition")]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), domain = "example.book")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+}
+
+/// Declared: omission, rounding and sets with identities
+mod d016_omission_rounding_and_sets_with_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Coarse;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Coarse))]
+    pub struct Reading {
+        #[quiddity(omit_none)]
+        pub label: ::std::option::Option<::std::string::String>,
+        #[quiddity(skip(Coarse), omit_empty, encode_as = set)]
+        pub tags: ::std::vec::Vec<::std::string::String>,
+        #[quiddity(quantize = 10)]
+        pub count: i64,
+        #[quiddity(decimals = 2)]
+        pub price: f64,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Reading {
+                label: None,
+                tags: ::std::vec![],
+                count: 17,
+                price: f64::from_bits(0x4029fa5e353f7cee)
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785",
+            "{} under primary",
+            "{\"label\": null, \"tags\": [], \"count\": 17, \"price\": 12.989}"
+        );
+        assert_eq!(
+            (Reading {
+                label: None,
+                tags: ::std::vec![],
+                count: 17,
+                price: f64::from_bits(0x4029fa5e353f7cee)
+            })
+            .quiddity_as::<Coarse>()
+            .to_string(),
+            "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785",
+            "{} under coarse",
+            "{\"label\": null, \"tags\": [], \"count\": 17, \"price\": 12.989}"
+        );
+        assert_eq!(
+            (Reading {
+                label: Some(::std::string::String::from("a")),
+                tags: ::std::vec![
+                    ::std::string::String::from("y"),
+                    ::std::string::String::from("x"),
+                    ::std::string::String::from("y")
+                ],
+                count: -1,
+                price: f64::from_bits(0x4005666666666666)
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2ba0f58adbf6ec0149fbc4060fe52f6a4fc8036e0fbb3478f565ea40036558cc",
+            "{} under primary",
+            "{\"label\": \"a\", \"tags\": [\"y\", \"x\", \"y\"], \"count\": -1, \"price\": 2.675}"
+        );
+        assert_eq!(
+            (Reading {
+                label: Some(::std::string::String::from("a")),
+                tags: ::std::vec![
+                    ::std::string::String::from("y"),
+                    ::std::string::String::from("x"),
+                    ::std::string::String::from("y")
+                ],
+                count: -1,
+                price: f64::from_bits(0x4005666666666666)
+            })
+            .quiddity_as::<Coarse>()
+            .to_string(),
+            "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51",
+            "{} under coarse",
+            "{\"label\": \"a\", \"tags\": [\"y\", \"x\", \"y\"], \"count\": -1, \"price\": 2.675}"
+        );
     }
 }
 

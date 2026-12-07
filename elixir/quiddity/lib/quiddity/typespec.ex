@@ -7,13 +7,20 @@ defmodule Quiddity.Typespec do
   # module does not recognize is `:any` too: exporting never fails for
   # want of a typespec.
 
-  @doc "The kinds of a struct's fields, by name; `%{}` when there is no usable typespec."
-  @spec field_kinds(module) :: %{atom => term}
-  def field_kinds(module) do
+  @doc """
+  The kinds of a struct's fields, by name; `%{}` when there is no usable
+  typespec. `identities` gives the identity a field's nested structs are
+  read under (its `identity:` option), `:primary` by default: wherever a
+  struct appears in the field's type, directly or in a list, map or union.
+  """
+  @spec field_kinds(module, %{atom => atom}) :: %{atom => term}
+  def field_kinds(module, identities \\ %{}) do
     with {:ok, types} <- Code.Typespec.fetch_types(module),
          locals = locals(types),
          {:ok, fields} <- struct_fields(locals, module) do
-      Map.new(fields, fn {name, type} -> {name, kind(type, locals, 0)} end)
+      Map.new(fields, fn {name, type} ->
+        {name, under(Map.get(identities, name, :primary), fn -> kind(type, locals, 0) end)}
+      end)
     else
       _ -> %{}
     end
@@ -142,9 +149,24 @@ defmodule Quiddity.Typespec do
     end
   end
 
+  # Runs `f` with nested structs read under `identity`.
+  defp under(identity, f) do
+    previous = Process.put(:quiddity_typespec_identity, identity)
+
+    try do
+      f.()
+    after
+      if previous,
+        do: Process.put(:quiddity_typespec_identity, previous),
+        else: Process.delete(:quiddity_typespec_identity)
+    end
+  end
+
   defp nested_identity(module) do
+    identity = Process.get(:quiddity_typespec_identity, :primary)
+
     if Code.ensure_loaded?(module) and function_exported?(module, :__quiddity__, 1) do
-      case Quiddity.identity(module) do
+      case Quiddity.identity(module, identity) do
         {:ok, identity} -> identity
         {:error, _} -> :any
       end

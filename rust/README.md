@@ -235,7 +235,7 @@ different digests, however close they are.
 |---|---|
 | `skip` | Exclude the field from the digest. |
 | `rename = "…"` | Provide another name that the field or enum variant is hashed under. |
-| `identity = A` | Encode this nested value using its identity `A` instead of its primary one. |
+| `identity = A` | Encode this nested value using its identity `A`. |
 | `with = path` | Digest this field with `path(&value, &mut Encoder)`, for types that do not implement `Quiddity` (see [Foreign types](#foreign-types-and-custom-field-encoding)). |
 | `flatten` | Write the members of this field into the containing struct's map, as serde's `flatten` does, so the digest is that of the flattened object. Works on structs, enums, maps, and `Option`. Duplicate keys will panic. Requires the `alloc` feature. |
 | `encode_as = set` | Digest this sequence field (`Vec`, slice, array, `VecDeque`, …) as a set, so that the order of its items does not affect the digest. Repeated items are kept. On any other type, such as an `Option`, it is a compile error; for a set that may be absent, use a `Vec` with `omit_empty`. |

@@ -133,7 +133,8 @@ defmodule Quiddity.Encoding do
   end
 
   # The names of the identities a Quiddity.Digester implementation declares
-  # with identities/0; without it, a type has the primary identity alone.
+  # with identities/0; without it, a type has the primary identity alone
+  # (but see any_identity?/1).
   def identities(impl) do
     if Code.ensure_loaded?(impl) and function_exported?(impl, :identities, 0),
       do: impl.identities(),
@@ -198,10 +199,13 @@ defmodule Quiddity.Encoding do
   def encode_term(enc, a, _identity) when is_atom(a),
     do: put(enc, Value.string(Atom.to_string(a)), :string)
 
-  def encode_term(enc, list, _identity) when is_list(list) do
+  # A list's items, and a map's keys and values, are encoded under the
+  # identity the list or map is: a field's identity applies to the values
+  # it holds.
+  def encode_term(enc, list, identity) when is_list(list) do
     if streams?(enc),
-      do: put_streamed_list(enc, stream_items(list, enc.path, 0, Value.list_new())),
-      else: put_list(enc, list_items(list, enc.path, 0, []))
+      do: put_streamed_list(enc, stream_items(list, enc.path, identity, 0, Value.list_new())),
+      else: put_list(enc, list_items(list, enc.path, identity, 0, []))
   end
 
   # Its decimal text, as Elixir's JSON writes it (history/ELIXIR.md, P5).
@@ -212,19 +216,7 @@ defmodule Quiddity.Encoding do
 
   def encode_term(enc, %{__struct__: module} = struct, identity) do
     if impl = Quiddity.Digester.impl_for(struct) do
-      # An implementation is only asked for identities its type has.
-      unless identity in identities(impl) do
-        raise %Quiddity.Error{
-          path: enc.path,
-          message: "#{inspect(module)} has no identity #{inspect(identity)}"
-        }
-      end
-
-      # A field's setting is passed on to quiddity's own implementations
-      # only (see new/2).
-      if enc.setting != nil and not quiddity_implementation?(impl) do
-        refuse(enc, "a #{inspect(module)}, which has its own Quiddity.Digester")
-      end
+      check_implementation!(enc, impl, module, identity)
 
       # The implementation encodes at "$"; its errors' paths are put under ours.
       result =
@@ -265,11 +257,11 @@ defmodule Quiddity.Encoding do
 
   # Keys that are distinct here but the same data-model value, as `:a` and
   # `"a"` or `1` and `1.0` are, are kept as entries with equal keys (spec 2.1).
-  def encode_term(enc, %{} = map, _identity) do
+  def encode_term(enc, %{} = map, identity) do
     entries =
       Enum.map(map, fn {k, v} ->
-        key = encode_term(new(enc.path), k, :primary)
-        value = encode_term(new(key_path(enc.path, k)), v, :primary)
+        key = encode_term(new(enc.path), k, identity)
+        value = encode_term(new(key_path(enc.path, k)), v, identity)
         {Value.contribution(key.out), Value.contribution(value.out)}
       end)
 
@@ -289,25 +281,56 @@ defmodule Quiddity.Encoding do
     raise %Quiddity.Error{path: enc.path, message: "#{inspect(other)} has no data-model value"}
   end
 
-  defp stream_items([], _path, i, state), do: Value.list_close(state, i)
+  defp stream_items([], _path, _identity, i, state), do: Value.list_close(state, i)
 
-  defp stream_items([x | rest], path, i, state) do
-    item = encode_term(new("#{path}[#{i}]"), x, :primary)
-    stream_items(rest, path, i + 1, Value.list_push(state, Value.contribution(item.out)))
+  defp stream_items([x | rest], path, identity, i, state) do
+    item = encode_term(new("#{path}[#{i}]"), x, identity)
+
+    stream_items(
+      rest,
+      path,
+      identity,
+      i + 1,
+      Value.list_push(state, Value.contribution(item.out))
+    )
   end
 
-  defp list_items([], _path, _i, acc), do: Enum.reverse(acc)
+  defp list_items([], _path, _identity, _i, acc), do: Enum.reverse(acc)
 
-  defp list_items([x | rest], path, i, acc) do
-    item = encode_term(new("#{path}[#{i}]"), x, :primary)
-    list_items(rest, path, i + 1, [Value.contribution(item.out) | acc])
+  defp list_items([x | rest], path, identity, i, acc) do
+    item = encode_term(new("#{path}[#{i}]"), x, identity)
+    list_items(rest, path, identity, i + 1, [Value.contribution(item.out) | acc])
   end
 
-  defp list_items(_improper, path, _i, _acc),
+  defp list_items(_improper, path, _identity, _i, _acc),
     do: raise(%Quiddity.Error{path: path, message: "an improper list has no data-model value"})
 
   # Whether a Quiddity.Digester implementation is quiddity's own: for a
   # standard library type, a derived struct or an Ash record.
+  defp check_implementation!(enc, impl, module, identity) do
+    # An implementation is only asked for identities its type has.
+    # Quiddity's own implementations for the standard library's types digest
+    # a value alike under every identity (a MapSet passes the identity on to
+    # its members, as a list or a map does), so they take any.
+    unless identity in identities(impl) or any_identity?(impl) do
+      raise %Quiddity.Error{
+        path: enc.path,
+        message: "#{inspect(module)} has no identity #{inspect(identity)}"
+      }
+    end
+
+    # A field's setting is passed on to quiddity's own implementations only
+    # (see new/2).
+    if enc.setting != nil and not quiddity_implementation?(impl) do
+      refuse(enc, "a #{inspect(module)}, which has its own Quiddity.Digester")
+    end
+  end
+
+  # Quiddity's own implementation for a standard library type: one that
+  # lists no identities, as a derived implementation does.
+  defp any_identity?(impl),
+    do: quiddity_implementation?(impl) and not function_exported?(impl, :identities, 0)
+
   defp quiddity_implementation?(impl),
     do: Code.ensure_loaded?(impl) and function_exported?(impl, :__quiddity_implementation__, 0)
 

@@ -107,6 +107,34 @@ def test_nested_and_flatten() -> None:
     assert e.value.path == "$"
 
 
+def test_nested_applies_to_the_declared_values_a_field_holds() -> None:
+    @q.digestible(identities=["short"])
+    @dataclass
+    class Edition:
+        isbn: str
+        printing: Annotated[int, q.Skip("short")]
+
+    @q.digestible(identities=["meaning"])
+    @dataclass
+    class Shelf:
+        many: Annotated[list[Edition], q.Nested("short", "meaning")]
+        by: Annotated[dict[str, Edition], q.Nested("short", "meaning")]
+        maybe: Annotated[Edition | None, q.Nested("short", "meaning")] = None
+
+    e = Edition("x", 3)
+    shelf = Shelf([e], {"a": e}, e)
+    short, full = {"isbn": "x"}, {"isbn": "x", "printing": 3}
+    assert q.digest(shelf, "meaning") == q.digest(
+        {"many": [short], "by": {"a": short}, "maybe": short}
+    )
+    assert q.digest(shelf) == q.digest({"many": [full], "by": {"a": full}, "maybe": full})
+    # The exported identity reads each edition under `short` too.
+    identity = q.identity_of(Shelf, "meaning")
+    assert identity.digest({"many": [full], "by": {"a": full}, "maybe": full}) == q.digest(
+        shelf, "meaning"
+    )
+
+
 def test_rename_all() -> None:
     @q.digestible(rename_all="camelCase")
     @dataclass

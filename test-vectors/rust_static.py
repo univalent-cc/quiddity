@@ -661,9 +661,118 @@ def generate():
         out.append("        ];")
         out.append("        check_digest(cases);")
         out.append("    }\n}\n")
+    out += declared_tests(vectors)
     out.append("// Not translated, or not built natively:")
     out.extend(report)
     return "\n".join(out) + "\n", exceptions
+
+
+def camel(name):
+    return "".join(p[:1].upper() + p[1:] for p in name.split("_"))
+
+
+def declared_tests(vectors):
+    """The `declared` vectors (qdecl.py) as derived types: a marker type for
+    each named identity, a struct for each declared type, with attributes
+    scoped to identities, and a test of each value's digest under every
+    identity of the root type, or, for a value that cannot be digested, that
+    digesting it panics."""
+    out = []
+    for i, entry in enumerate(vectors["declared"]):
+        types, root = entry["types"], entry["root"]
+        names = sorted({n for t in types.values() for n in t.get("identities", [])})
+        items = [f"#[derive(IdentityMarker)]\npub struct {camel(n)};" for n in names]
+        for tname, t in types.items():
+            ids = ["primary", *t.get("identities", [])]
+            attrs = []
+            if t.get("identities"):
+                attrs.append(f"identities({', '.join(camel(n) for n in t['identities'])})")
+            if "rename_all" in t:
+                attrs.append(f"rename_all = {rust_str(t['rename_all'])}")
+            if "domain" in t:
+                attrs.append(f"domain = {rust_str(t['domain'])}")
+            lines = []
+            for f in t["fields"]:
+                fa = []
+                skip = f.get("skip")
+                if skip is True:
+                    fa.append("skip")
+                elif skip:
+                    fa.append(f"skip({', '.join(camel(n) for n in skip)})")
+                rename = f.get("rename")
+                if isinstance(rename, str):
+                    fa.append(f"rename = {rust_str(rename)}")
+                elif rename:
+                    fa += [f"rename({camel(n)}) = {rust_str(r)}" for n, r in rename.items()]
+                for n, nested in f.get("identity", {}).items():
+                    fa.append(f"identity({camel(n)}) = {camel(nested)}")
+                if f.get("flatten"):
+                    fa.append("flatten")
+                if "none" in f.get("omit", []):
+                    fa.append("omit_none")
+                if "empty" in f.get("omit", []):
+                    fa.append("omit_empty")
+                if f.get("set"):
+                    fa.append("encode_as = set")
+                for o in ("quantize", "decimals"):
+                    if o in f:
+                        fa.append(f"{o} = {f[o]}")
+                lines.append((f"    #[quiddity({', '.join(fa)})]\n" if fa else "")
+                             + f"    pub {f['name']}: {decl_type(f['type'])},")
+            items.append("#[derive(Quiddity)]\n" + (f"#[quiddity({', '.join(attrs)})]\n" if attrs else "")
+                         + f"pub struct {tname} {{\n" + "\n".join(lines) + "\n}")
+        tests = []
+        for c in entry["cases"]:
+            v = decl_value(types, {"declared": root}, c["value"])
+            if c.get("error"):
+                tests.append(f"    let value = {v};\n"
+                             "    assert!(::std::panic::catch_unwind(|| value.quiddity()).is_err(), "
+                             f"\"{{}} must fail\", {rust_str(json.dumps(c['value']))});")
+                continue
+            for ident_name, d in c["digests"].items():
+                marker = "Primary" if ident_name == "primary" else camel(ident_name)
+                tests.append(f"    assert_eq!(({v}).quiddity_as::<{marker}>().to_string(), {rust_str(d)}, "
+                             f"\"{{}} under {ident_name}\", {rust_str(json.dumps(c['value']))});")
+        fn = f"d{i:03}_{ident(entry['name'])}"[:80]
+        out.append(f"/// Declared: {entry['name']}")
+        out.append(f"mod {fn} {{\n    use super::*;\n    #[allow(unused_imports)]\n"
+                   "    use quiddity::{IdentityMarker, Primary, QuiddityExt};\n")
+        for item in items:
+            out.append("    " + item.replace("\n", "\n    ") + "\n")
+        out.append("    #[test]\n    fn digests() {")
+        out += ["    " + t for t in tests]
+        out.append("    }\n}\n")
+    return out
+
+
+def decl_type(t):
+    if isinstance(t, str):
+        return {"string": "::std::string::String", "integer": "i64", "number": "f64", "bool": "bool"}[t]
+    (kind, inner), = t.items()
+    if kind == "declared":
+        return inner
+    return {"list": "::std::vec::Vec<{}>", "optional": "::std::option::Option<{}>",
+            "map": "::std::collections::BTreeMap<::std::string::String, {}>"}[kind].format(decl_type(inner))
+
+
+def decl_value(types, t, v):
+    """A Rust expression of declared type `t` for the JSON value `v`."""
+    if isinstance(t, str):
+        if t == "string":
+            return f"::std::string::String::from({rust_str(v)})"
+        if t == "number":
+            return f64_lit(float(v))
+        return json.dumps(v)
+    (kind, inner), = t.items()
+    if kind == "list":
+        return "::std::vec![" + ", ".join(decl_value(types, inner, x) for x in v) + "]"
+    if kind == "optional":
+        return "None" if v is None else f"Some({decl_value(types, inner, v)})"
+    if kind == "map":
+        return ("::std::collections::BTreeMap::from([" + ", ".join(
+            f"(::std::string::String::from({rust_str(k)}), {decl_value(types, inner, x)})" for k, x in v.items()) + "])")
+    fields = ", ".join(f"{f['name']}: {decl_value(types, f['type'], v.get(f['name']))}" for f in types[inner]["fields"])
+    return f"{inner} {{ {fields} }}"
 
 
 def unapproved(exceptions):

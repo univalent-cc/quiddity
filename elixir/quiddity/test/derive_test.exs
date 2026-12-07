@@ -121,6 +121,58 @@ defmodule Quiddity.DeriveTest do
     end
   end
 
+  defmodule Position do
+    @derive {Quiddity.Digester,
+             encode_as: :list,
+             fields: [seen: [skip: true], at: [kind: :instant, quantize: 1_000_000_000]]}
+    defstruct [:line, :column, :seen, :at]
+  end
+
+  defmodule Nothing do
+    @derive {Quiddity.Digester, encode_as: :list}
+    defstruct []
+  end
+
+  test "encode_as: :list digests the fields' values in the order they are declared" do
+    position = %Position{line: 3, column: 7, seen: true, at: ~U[2026-01-01 00:00:00.750000Z]}
+
+    assert Quiddity.digest!(position) ==
+             Quiddity.digest!([3, 7, ~U[2026-01-01 00:00:00Z]])
+
+    assert Quiddity.digest!(%Nothing{}) == Quiddity.digest!([])
+
+    assert Quiddity.Identity.to_json(Quiddity.identity!(Position))["definitions"]["Position"] ==
+             %{
+               "object" => %{
+                 "fields" => %{
+                   "line" => %{"kind" => "any"},
+                   "column" => %{"kind" => "any"},
+                   "at" => %{"kind" => %{"instant" => %{}}, "quantize" => 1_000_000_000}
+                 },
+                 "order" => ["line", "column", "at"]
+               }
+             }
+  end
+
+  test "encode_as: :list leaves no field out" do
+    for {opts, message} <- [
+          {[encode_as: :list, fields: [a: [omit_nil: true]]], "`omit_nil` applies only"},
+          {[encode_as: :list, fields: [a: [omit_empty: true]]], "`omit_empty` applies only"},
+          {[encode_as: :list, fields: [a: [flatten: true]]], "`flatten` applies only"},
+          {[encode_as: :tuple], "must be `:map` or `:list`"}
+        ] do
+      code = """
+      defmodule BadList#{System.unique_integer([:positive])} do
+        @derive {Quiddity.Digester, #{inspect(opts)}}
+        defstruct [:a, :b]
+      end
+      """
+
+      error = assert_raise ArgumentError, fn -> Code.eval_string(code) end
+      assert Exception.message(error) =~ message
+    end
+  end
+
   defmodule Camel do
     @derive {Quiddity.Digester, rename_all: :camel_case}
     defstruct [:first_name, :last_name]

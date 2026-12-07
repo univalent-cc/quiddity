@@ -151,7 +151,7 @@ fn exported_json_form() {
     names.sort();
     // Field values are under their types' primary identity unless the field
     // says otherwise, as `parent` does.
-    assert_eq!(names, ["Question", "Question/Meaning", "Row", "Shape"]);
+    assert_eq!(names, ["Question", "Question/meaning", "Row", "Shape"]);
     assert_eq!(doc["root"], serde_json::json!({"ref": "Question"}));
     let fields = &defs["Question"]["object"]["fields"];
     assert_eq!(
@@ -164,7 +164,7 @@ fn exported_json_form() {
         serde_json::json!({"map": {"key": "integer", "value": "number"}})
     );
     assert!(
-        defs["Question/Meaning"]["object"]["fields"]
+        defs["Question/meaning"]["object"]["fields"]
             .get("priority")
             .is_none()
     );

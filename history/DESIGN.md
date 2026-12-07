@@ -1227,6 +1227,15 @@ Findings:
   wording (fixed sets of strings become tagged unions) but gives the same
   digests on every canonical document; tested on all the vectors.
 
+Changed 2026-12-07: an exported definition is named alike in every
+language: the type's name, then `/` and the identity's name if it is not the
+primary identity, in snake_case (Rust's marker `Meaning` is `meaning`, as
+Python's and Elixir's identities are usually named), and a type whose name
+another type in the export has is told apart by its module path. Elixir
+added no identity to the name and told types apart by a number (`Edition_2`).
+Identities that mean the same now have the same digest whichever language
+exported them.
+
 ### The Rust API for composing and changing identities
 
 Decided and implemented 2026-10-14. Not a builder: an `Identity` can be

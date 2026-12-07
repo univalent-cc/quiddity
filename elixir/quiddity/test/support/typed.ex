@@ -43,3 +43,42 @@ defmodule Quiddity.Test.Rated do
   defstruct [:stars]
   @type t :: %__MODULE__{stars: 1..5}
 end
+
+defmodule Quiddity.Test.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester, identities: [short: [fields: [printing: [skip: true]]]]}
+  defstruct [:isbn, :printing]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer()}
+end
+
+defmodule Quiddity.Test.Shelf do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             meaning: [
+               fields: [one: [identity: :short], many: [identity: :short], by: [identity: :short]]
+             ]
+           ]}
+  defstruct [:one, :many, :by, :maybe]
+
+  @type t :: %__MODULE__{
+          one: Quiddity.Test.Edition.t(),
+          many: [Quiddity.Test.Edition.t()],
+          by: %{optional(String.t()) => Quiddity.Test.Edition.t()},
+          maybe: Quiddity.Test.Edition.t() | nil
+        }
+end
+
+defmodule Quiddity.Test.Other.Edition do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:code]
+  @type t :: %__MODULE__{code: integer()}
+end
+
+defmodule Quiddity.Test.TwoEditions do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:mine, :theirs]
+  @type t :: %__MODULE__{mine: Quiddity.Test.Edition.t(), theirs: Quiddity.Test.Other.Edition.t()}
+end

@@ -209,6 +209,12 @@ digest any value, and the identity's own digest.
   kind reads an object, so those values must exist before the identity is
   applied.
 
+Changed 2026-12-07, from the `declared` vectors (test-vectors/qdecl.py):
+`Nested(name)` applies to the declared values in a list, tuple, set or dict
+a field holds, as Rust's `identity = J` does, rather than being refused
+unless the field holds a declared value itself; and an exported identity
+reads them under `name` too.
+
 ## PY7. Types as kinds
 
 For exporting declared classes (PY5) and for kinds written as types (PY6):

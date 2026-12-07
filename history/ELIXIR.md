@@ -223,6 +223,37 @@ declarations was considered: it would read like the Ash section, but it
 adds a second way to configure a struct, where `@derive` is the one
 Elixir developers know.
 
+Changed 2026-12-07, from translating the identity vectors into derived
+structs (test-vectors/elixir_static.py,
+history/proposal-static-vectors-2026-12-07.md): the derive takes
+`encode_as: :list`, a struct as the list of its fields' values in the order
+`defstruct` declares them, exported as an object with `order`, as Rust's
+`encode_as = list` and Python's `NamedTuple` are; its fields cannot be left
+out. And a field whose kind already accepts null through a nested identity
+(a `ref` to a union with null, say) is no longer wrapped in another union
+with null when it is optional, which made an invalid identity (5.7): the
+check looked only for the kinds `any` and `null` themselves.
+
+Changed 2026-12-07, from the `declared` vectors (test-vectors/qdecl.py): a
+field's `identity:` applies to the structs it holds, in a list, map or
+`MapSet`, as it does in Rust, where `Vec<T>` is `Quiddity<J>` when `T` is;
+the items were digested under their primary identity, silently. And a
+struct exported through its typespec reads its fields' nested structs
+under their `identity:`, which it ignored, so that the export agreed with
+the digest under the primary identity only.
+
+Changed 2026-12-07, with the above: quiddity's own implementations for the
+standard library's types (`DateTime`, `NaiveDateTime`, `Date`, `Time`,
+`Duration`, `MapSet`, `Quiddity.Digest`; a `Decimal` already was) take
+any identity name, and digest a value alike under each, as Rust's
+implementations for standard types and Python do. They refused any name
+but `:primary`, so a `DateTime` in a list under a field's `identity:` was
+an error. No type is added: a user's values are the platform's own types,
+as before. A custom implementation or a derived struct is still asked only
+for the identities it lists; the test "the standard library's types have
+the primary identity alone" became "... are digested alike under every
+identity", with the maintainer's agreement.
+
 ## E6. Ash: the resource as its identity
 
 An extension, built on Ash core, with an optional adapter for AshJsonApi:

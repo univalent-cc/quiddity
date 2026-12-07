@@ -20,6 +20,7 @@ defprotocol Quiddity.Digester do
   | `only: [...]`, `except: [...]` | The fields digested, as `JSON.Encoder`'s derive selects them. By default, every field. |
   | `domain: "label"` | A label hashed into every digest of the struct, so that its digests differ from those of other types with the same fields (spec 4.2). |
   | `rename_all: rule` | A case convention for every field's key, as serde and Ash name them: `:camel_case`, `:pascal_case`, `:snake_case`, `:kebab_case`, `:screaming_snake_case`, `:screaming_kebab_case`, `:lowercase` or `:uppercase`. A field's own `rename` takes precedence. |
+  | `encode_as: :list` | Digest the struct as the list of its fields' values, in the order `defstruct` declares them, rather than as a map of keys and values: an object with `order` (spec 5.6). Its fields cannot be left out (`omit_nil`, `omit_empty`, `flatten`), since the list has a place for each. `:map` is the default. |
   | `fields: [name: [...]]` | Settings for single fields, by field name (below). |
   | `identities: [name: [...]]` | Additional identities, by name, each with `only`, `except` and `fields`. An identity's `only` or `except` replaces the field selection for it, and its `fields` settings are merged over the others, option by option. See `Quiddity.digest/2`. |
 
@@ -35,7 +36,7 @@ defprotocol Quiddity.Digester do
   | `decimals: d` | Round a float down to `d` decimal places (to hundreds with `d: -2`), taking it as the shortest decimal that reads back as it, and one equal to an integer as that integer. |
   | `encode_as: :set` | Digest a list as a set: the order of its items does not count. Repeated items are kept. |
   | `flatten: true` | Digest the members of a map or a struct as members of the containing struct's map. A key that appears twice is an error. |
-  | `identity: name` | Digest a nested struct under its identity `name`. |
+  | `identity: name` | Digest a nested struct under its identity `name`: the field's value, or each struct in the list, map or `MapSet` it holds. |
   | `kind: kind` | The field's kind in the struct's exported identity (`Quiddity.identity/2`). By default, the kind the struct's `@type t` typespec gives the field, or `:any` without one. |
 
   ## Custom types
@@ -73,7 +74,9 @@ defprotocol Quiddity.Digester do
 
   Quiddity implements the protocol for `DateTime`, `NaiveDateTime`, `Date`,
   `Time`, `Duration` and `MapSet`. A `Decimal` is digested as its decimal
-  text.
+  text. These take any identity name, and digest a value alike under each
+  (a `MapSet`'s members are digested under it), so that a field's
+  `identity:` can reach them in a list or a map.
 
   ## Under a `Quiddity.Identity`
 
@@ -172,10 +175,11 @@ defimpl Quiddity.Digester, for: MapSet do
   @doc false
   def __quiddity_implementation__, do: true
 
-  def encode(set, _identity, encoder),
+  # Its members under the identity the set is, as a list's items are.
+  def encode(set, identity, encoder),
     do:
       Quiddity.Encoder.set(encoder, fn s ->
-        Enum.reduce(set, s, &Quiddity.Encoder.member(&2, &1))
+        Enum.reduce(set, s, &Quiddity.Encoder.member(&2, &1, identity))
       end)
 end
 

@@ -127,7 +127,8 @@ class Flatten(FieldMarker):
 
 class Nested(FieldMarker):
     """Digest a nested declared class under its identity ``identity``,
-    rather than its primary identity."""
+    rather than its primary identity: the field's value, or each declared
+    value in the list, tuple, set or dict it holds."""
 
     __slots__ = ("identity",)
     _options = ("identity",)

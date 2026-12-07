@@ -97,6 +97,25 @@ defmodule Quiddity.IdentityTest do
     assert Quiddity.digest!(value, q) == Quiddity.digest!(value, loaded)
   end
 
+  test "an optional field whose kind already accepts null is not wrapped again" do
+    # A nested identity whose root, through a ref, is null or an integer: a
+    # union of null with it would have two alternatives that accept null
+    # (spec 5.7).
+    maybe =
+      Identity.from_json!(
+        ~s({"root": {"ref": "N"}, "definitions": {"N": {"union": ["null", "integer"]}}})
+      )
+
+    assert {:ok, id} =
+             Identity.new({:object, [{"n", Identity.field(maybe, optional: true, quantize: 10)}]})
+
+    assert Quiddity.digest!(%{"n" => 17}, id) == Quiddity.digest!(%{"n" => 10}, id)
+    assert Quiddity.digest!(%{}, id) == Quiddity.digest!(%{"n" => nil}, id)
+
+    assert {:ok, _} =
+             Identity.new({:object, [{"a", Identity.field(Identity.new!(:any), optional: true)}]})
+  end
+
   test "definitions as identities" do
     q = question()
     assert Identity.definition(q, "Row") == row()

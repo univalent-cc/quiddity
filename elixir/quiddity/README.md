@@ -95,7 +95,8 @@ Quiddity.digest!(book, :meaning)  # the work, whatever the edition: every field 
 The options for a struct and for its fields are listed in
 [`Quiddity.Digester`](https://hexdocs.pm/quiddity/Quiddity.Digester.html):
 field selection, renaming, omitting `nil` and empty values, quantization,
-sets, flattening, nested identities, domains and additional identities.
+sets, flattening, a struct as the list of its values (`encode_as: :list`),
+nested identities, domains and additional identities.
 
 ### Custom types
 

@@ -127,19 +127,22 @@ class Builder:
             return {name: {"unit": units[-1]} if units else {}}
         if isinstance(tp, type) and issubclass(tp, PurePath):
             return "path"
+        # A container's items are under the identity the container is: a
+        # field's identity (``Nested``) applies to the declared values it
+        # holds.
         if origin in _LISTS or tp in _LISTS:
-            return {"list": self.kind(args[0]) if args else "any"}
+            return {"list": self.kind(args[0], identity) if args else "any"}
         if origin is tuple or tp is tuple:
             if not args or (len(args) == 2 and args[1] is Ellipsis):
-                return {"list": self.kind(args[0]) if args else "any"}
+                return {"list": self.kind(args[0], identity) if args else "any"}
             if args == ((),):
                 return "any"
-            return {"tuple": [self.kind(a) for a in args]}
+            return {"tuple": [self.kind(a, identity) for a in args]}
         if origin in _SETS or tp in _SETS:
-            return {"set": self.kind(args[0]) if args else "any"}
+            return {"set": self.kind(args[0], identity) if args else "any"}
         if origin in _MAPS or tp in _MAPS:
             key, value = args if args else (str, Any)
-            return {"map": {"key": self.kind(key), "value": self.kind(value)}}
+            return {"map": {"key": self.kind(key, identity), "value": self.kind(value, identity)}}
         if isinstance(tp, type):
             if issubclass(tp, enum.Enum):
                 return self._values(tuple(m.value for m in tp))

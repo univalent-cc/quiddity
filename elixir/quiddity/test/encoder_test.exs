@@ -258,11 +258,26 @@ defmodule Quiddity.EncoderTest do
                )
     end
 
-    test "the standard library's types have the primary identity alone" do
-      assert {:error, %Quiddity.Error{message: message}} =
-               Quiddity.digest(~U[2024-01-01 00:00:00Z], :meaning)
+    test "the standard library's types are digested alike under every identity" do
+      for value <- [
+            ~U[2024-01-01 00:00:00Z],
+            ~N[2024-01-01 00:00:00],
+            ~D[2024-01-01],
+            ~T[09:30:00],
+            Duration.new!(minute: 1),
+            MapSet.new([1, 2]),
+            Quiddity.digest!(1)
+          ] do
+        assert Quiddity.digest!(value, :meaning) == Quiddity.digest!(value), inspect(value)
+      end
+    end
 
-      assert message =~ "DateTime has no identity :meaning"
+    test "a field's identity reaches the standard library's values it holds" do
+      at = ~U[2024-01-01 00:00:00Z]
+      day = ~D[2024-01-01]
+
+      assert Quiddity.digest!(%Shelf{book: [at, MapSet.new([day])]}) ==
+               Quiddity.digest!(%{"book" => [at, MapSet.new([day])]})
     end
 
     test "a name given with a value that is not a struct is ignored" do

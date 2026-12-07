@@ -1,6 +1,8 @@
 """Generate quiddity-v1.json, the test vectors, using qref.py, and from it the
 identity vectors translated into Rust's derive, which rust_static.py writes
-to rust/tests/static_vectors/generated.rs (formatted with rustfmt).
+to rust/tests/static_vectors/generated.rs (formatted with rustfmt), and into
+Elixir's, which elixir_static.py writes to
+elixir/quiddity/test/static_vectors_test.exs.
 
     python3 test-vectors/generate.py          # rewrite the files
     python3 test-vectors/generate.py --check  # fail if a file is stale
@@ -63,6 +65,8 @@ import re
 import struct
 import sys
 
+import elixir_static
+import qdecl
 import qident
 import rust_static
 from qref import Map, Set, digest, enc, from_json, in_domain, text
@@ -1658,6 +1662,105 @@ INVALID_IDENTITIES += [
     ("omit condition as a list", doc({"object": {"fields": {"a": field("string", omit=[["none"]])}}})),
 ]
 
+# Declared types (qdecl.py): the options of the static APIs (Rust's derive,
+# Python's declared classes, Elixir's derive) that an identity's JSON form
+# has no member for. Each entry: a name, the types, the root type, and
+# values of it, each digested under every identity of the root type.
+RULES = ["camelCase", "PascalCase", "snake_case", "kebab-case", "SCREAMING_SNAKE_CASE",
+         "SCREAMING-KEBAB-CASE", "lowercase", "UPPERCASE"]
+
+
+def book_fields(*extra):
+    return [{"name": "title", "type": "string"}, {"name": "page_count", "type": "integer"}, *extra]
+
+
+EDITION = {"identities": ["short"], "fields": [
+    {"name": "isbn", "type": "string"},
+    {"name": "printing", "type": "integer", "skip": ["short"]},
+    {"name": "binding_kind", "type": "string", "rename": {"short": "binding"}},
+]}
+EDITION_VALUE = {"isbn": "978-0441172719", "printing": 3, "binding_kind": "cloth"}
+
+DECLARED = [
+    *[(f"rename_all {rule}", {"Book": {"rename_all": rule, "fields": book_fields(
+        {"name": "first_published_year", "type": "integer"},
+        {"name": "isbn13", "type": "string"},
+        {"name": "subtitle_text", "type": "string", "rename": "subtitle"})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "first_published_year": 1965, "isbn13": "9780441172719",
+         "subtitle_text": "a novel"},
+    ]) for rule in RULES],
+    ("skip, under every identity and under some", {"Book": {"identities": ["meaning", "routing"], "fields": book_fields(
+        {"name": "last_opened", "type": "integer", "skip": True},
+        {"name": "shelf", "type": "string", "skip": ["primary", "meaning"]},
+        {"name": "edition_count", "type": "integer", "skip": ["meaning"]})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "last_opened": 1700000000, "shelf": "B4", "edition_count": 5},
+    ]),
+    ("rename under some identities", {"Book": {"identities": ["meaning"], "rename_all": "camelCase", "fields": book_fields(
+        {"name": "author_names", "type": {"list": "string"}, "rename": {"primary": "authors", "meaning": "by"}},
+        {"name": "series_name", "type": "string", "rename": {"meaning": "series"}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "author_names": ["Frank Herbert"], "series_name": "Dune"},
+    ]),
+    ("a nested type under one of its identities", {
+        "Edition": EDITION,
+        "Book": {"identities": ["meaning"], "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}, "identity": {"meaning": "short"}},
+            {"name": "other_editions", "type": {"list": {"declared": "Edition"}},
+             "identity": {"meaning": "short"}},
+            {"name": "first_edition", "type": {"optional": {"declared": "Edition"}},
+             "identity": {"primary": "short"}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE,
+         "other_editions": [EDITION_VALUE, {**EDITION_VALUE, "printing": 9}], "first_edition": EDITION_VALUE},
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE, "other_editions": [], "first_edition": None},
+    ]),
+    ("nested types in a map, a list and an option under one of their identities", {
+        "Edition": EDITION,
+        "Shelf": {"identities": ["meaning"], "fields": [
+            {"name": "by_label", "type": {"map": {"declared": "Edition"}}, "identity": {"meaning": "short"}},
+            {"name": "stacked", "type": {"list": {"list": {"declared": "Edition"}}},
+             "identity": {"meaning": "short"}},
+            {"name": "spare", "type": {"optional": {"declared": "Edition"}}, "identity": {"meaning": "short"}},
+            {"name": "label", "type": "string", "identity": {"meaning": "short"}},
+        ]}}, "Shelf", [
+        {"by_label": {"a": EDITION_VALUE, "b": {**EDITION_VALUE, "printing": 9}},
+         "stacked": [[EDITION_VALUE], []], "spare": EDITION_VALUE, "label": "B4"},
+        {"by_label": {}, "stacked": [], "spare": None, "label": "B4"},
+    ]),
+    ("flatten a nested type", {
+        "Edition": EDITION,
+        "Book": {"rename_all": "camelCase", "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE},
+    ]),
+    ("flatten a map", {"Book": {"fields": book_fields(
+        {"name": "extra", "type": {"map": "integer"}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "extra": {"copies": 3, "a key long enough to be written as a digest": 1}},
+        {"title": "Dune", "page_count": 412, "extra": {}},
+        # A flattened member with a field's key: an error.
+        {"title": "Dune", "page_count": 412, "extra": {"title": 1}},
+    ]),
+    ("flatten a nested type whose members clash with a field", {
+        "Edition": EDITION,
+        "Book": {"fields": [{"name": "isbn", "type": "string"},
+                            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True}]}}, "Book", [
+        {"isbn": "x", "edition": EDITION_VALUE},
+    ]),
+    ("a domain applies at the top level only", {
+        "Edition": {**EDITION, "domain": "example.edition"},
+        "Book": {"domain": "example.book", "identities": ["meaning"], "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE},
+    ]),
+    ("omission, rounding and sets with identities", {"Reading": {"identities": ["coarse"], "fields": [
+        {"name": "label", "type": {"optional": "string"}, "omit": ["none"]},
+        {"name": "tags", "type": {"list": "string"}, "omit": ["empty"], "set": True, "skip": ["coarse"]},
+        {"name": "count", "type": "integer", "quantize": 10},
+        {"name": "price", "type": "number", "decimals": 2},
+    ]}}, "Reading", [
+        {"label": None, "tags": [], "count": 17, "price": 12.989},
+        {"label": "a", "tags": ["y", "x", "y"], "count": -1, "price": 2.675},
+    ]),
+]
+
 # Pairs of identities with the same digest (spec 5.10).
 SAME_IDENTITY = [
     ("defaults, order and nesting",
@@ -1874,6 +1977,17 @@ def build():
             assert seen.setdefault(d, group) == group, f"{t} collides with group {seen[d]}"
             assert d == digest(from_json(first)), f"{t} differs from {first}"
             json_cases.append({"text": t, "group": group, **digests(d), **tags_field(tags + own)})
+    declared = []
+    for name, types, root, cases in DECLARED:
+        root_identities = ["primary", *types[root].get("identities", [])]
+        out = []
+        for v in cases:
+            try:
+                out.append({"value": v, "digests": {
+                    i: text(qdecl.digest(types, root, i, v)) for i in root_identities}})
+            except qdecl.DeclaredError:
+                out.append({"value": v, "error": True})
+        declared.append({"name": name, "types": types, "root": root, "cases": out})
     return {
         "spec": "QUIDDITY_SPEC.md, version 1 (draft)",
         "generator": "test-vectors/generate.py",
@@ -1886,6 +2000,7 @@ def build():
         "invalid_identities": invalid_identities,
         "same_identity": same_identity,
         "text_forms": texts,
+        "declared": declared,
     }
 
 
@@ -1897,9 +2012,10 @@ def main():
             sys.exit(f"{OUT.name} is out of date; run {sys.argv[0]}")
     else:
         OUT.write_text(out)
-    # The identity vectors translated into Rust's derive, from the file just
-    # written (rust/tests/static_vectors).
+    # The identity vectors translated into Rust's and Elixir's derives, from
+    # the file just written.
     rust_static.run(check)
+    elixir_static.run(check)
 
 
 if __name__ == "__main__":

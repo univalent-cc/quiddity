@@ -28,7 +28,7 @@ from ._markers import (
     Skip,
     markers,
 )
-from ._model import Set
+from ._model import Map, Set
 from ._quantize import decimals, quantize
 
 PRIMARY: Final = "primary"
@@ -520,14 +520,8 @@ def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
         if f.serializer is not None:
             raw = f.serializer(x, raw)
         v: Any = raw
-        if f.nested is not None and raw is not None:
-            if not _is_declared(raw):
-                raise QuiddityError(
-                    f"Nested({f.nested!r}) applies to a declared class, not a "
-                    f"{type(raw).__qualname__}",
-                    fpath,
-                )
-            v = _value.Under(raw, f.nested)
+        if f.nested is not None:
+            v = _under(raw, f.nested)
         if f.as_set:
             t, items = _value.view(v, fpath)
             if t == "array":
@@ -569,6 +563,21 @@ def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
                 path,
             ) from None
     return out
+
+
+def _under(x: Any, identity: str) -> Any:
+    """`x` with each declared value in it, directly or in a list, tuple, set
+    or map, digested under its identity `identity` (``Nested``): a field's
+    identity applies to the declared values it holds."""
+    if _is_declared(x):
+        return _value.Under(x, identity)
+    if isinstance(x, (list, tuple)):
+        return [_under(i, identity) for i in x]
+    if isinstance(x, (set, frozenset)):
+        return Set([_under(i, identity) for i in x])
+    if isinstance(x, dict):
+        return Map([(_under(k, identity), _under(i, identity)) for k, i in x.items()])
+    return x
 
 
 def _flattened(v: Any, path: str) -> list[_value.Entry] | None:

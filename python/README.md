@@ -132,7 +132,7 @@ given identity names applies under those identities only:
 | `Decimals(d)` | Round a number down to `d` decimal places (to hundreds with `-2`), taking a float as the shortest decimal that reads back as it, and one equal to an integer as that integer. |
 | `AsSet()` | Digest a list as a set: the order of its items does not count. Repeated items are kept. |
 | `Flatten()` | Write the members of a nested class or dict into the containing class's map. |
-| `Nested("name")` | Digest a nested declared class under its identity `name`. |
+| `Nested("name")` | Digest a nested declared class under its identity `name`: the field's value, or each declared value in the list, set or dict it holds. |
 
 Each marker takes identity names after its own arguments:
 `Rename("sort", "meaning")` renames the field under `meaning` only. Under

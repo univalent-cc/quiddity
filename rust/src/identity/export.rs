@@ -69,6 +69,25 @@ fn short_name(full: &'static str) -> &'static str {
     base.rsplit("::").next().unwrap_or(base)
 }
 
+/// An identity's name, from its marker type's name, in snake_case
+/// (`Meaning` is `meaning`, `ShortForm` is `short_form`, `HTTPRoute` is
+/// `http_route`), as Python and Elixir name identities (spec 6.8).
+fn identity_name(marker: &'static str) -> String {
+    let chars: Vec<char> = short_name(marker).chars().collect();
+    let mut out = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        if c.is_uppercase() && i > 0 {
+            let prev = chars[i - 1];
+            let next_lower = chars.get(i + 1).is_some_and(|n| n.is_lowercase());
+            if prev.is_lowercase() || prev.is_ascii_digit() || (prev.is_uppercase() && next_lower) {
+                out.push('_');
+            }
+        }
+        out.extend(c.to_lowercase());
+    }
+    out
+}
+
 impl Exporter {
     /// The kind of `T` under identity `J`.
     pub fn describe<T: Quiddity<J> + ?Sized, J: IdentityMarker>(
@@ -93,7 +112,7 @@ impl Exporter {
         let suffix = if key.1 == type_name::<Primary>() {
             String::new()
         } else {
-            format!("/{}", short_name(key.1))
+            format!("/{}", identity_name(key.1))
         };
         let mut name = format!("{}{suffix}", short_name(key.0));
         if self.names.values().any(|n| *n == name) || self.definitions.contains_key(&name) {
@@ -312,4 +331,18 @@ pub fn tagged(
         content: content.map(ToOwned::to_owned),
         encode_as: int.then_some(super::TagEncoding::Int),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::identity_name;
+
+    #[test]
+    fn identity_names_are_snake_case() {
+        assert_eq!(identity_name("crate::Meaning"), "meaning");
+        assert_eq!(identity_name("ShortForm"), "short_form");
+        assert_eq!(identity_name("a::b::HTTPRoute"), "http_route");
+        assert_eq!(identity_name("Version2Name"), "version2_name");
+        assert_eq!(identity_name("short"), "short");
+    }
 }

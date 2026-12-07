@@ -1084,7 +1084,7 @@ Field attributes:
 |---|---|
 | `skip` | The field does not participate. |
 | `rename = "k"` | The field's key is `k`. |
-| `identity = J` | The field's value is encoded under the field type's identity `J`. Without it, a field's value is encoded under the field type's primary identity, whatever identity the enclosing type is being encoded under. |
+| `identity = J` | The field's value is encoded under the field type's identity `J`: a derived value directly, and the derived values a sequence, set, map or `Option` holds, which are encoded under `J` as their container is. Without it, a field's value is encoded under the field type's primary identity, whatever identity the enclosing type is being encoded under. |
 | `with = path` | The field's value is encoded by calling `path(&field, &mut Encoder)`. |
 | `omit_none` | When the field is null, the field's entry is omitted: `None`, `()`, a `serde_json::Value` that is `Null`, or such a value behind a reference or smart pointer. `Some(x)` is not omitted, even when `x` is null. The field's type MUST be one of these; otherwise compile error. |
 | `omit_empty` | When the field's value, under the identity it is written with, is an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `Some` of such a value. A derived struct's value is empty when it has no fields, or when all of them are omitted. The field's type MUST be one that can be empty: one that encodes as a string, list, set or map, a derived struct or enum, or an `Option` of one; otherwise compile error (an integer or a bool is never empty). |
@@ -1235,8 +1235,10 @@ A derived struct with named fields exports as an object kind, with
 kind of its field; a tuple struct as a tuple; a unit struct as `"null"`; an
 enum as a tagged union in its style, or an untagged enum as a union. A
 definition's name is the type's name, followed by `/` and the identity's
-name if that is not `Primary`; types with the same name are told apart by
-their module paths.
+name if that is not `Primary`: its marker type's name in snake_case
+(`Meaning` is `meaning`, `ShortForm` is `short_form`), as other languages
+name identities, so that a type exported by each has one name. Types with
+the same name are told apart by their module paths.
 
 `construct_identity()` returns an error if the identity uses `with`,
 `omit_if = path`, `encode_as = display` or `encode_as = serde`, which have
@@ -1286,6 +1288,15 @@ notation for values. The file has these sections:
 - `text_forms`: strings to be parsed as digest text, whether each is valid,
   and whether accepting or rejecting it is required (`MUST`) or recommended
   (`SHOULD`).
+- `declared`: types declared in a neutral notation, with the options that
+  implementations' declared types (section 6 for Rust) share and that an
+  identity's JSON form has no member for, such as skipping or renaming a
+  field under some identities, a case convention for keys, flattening, and
+  a nested value under one of its type's identities; and values of them,
+  with each value's digest under every identity of its type, or `error:
+  true`. `test-vectors/qdecl.py` describes the notation and gives the
+  values the digests are computed from. It applies to implementations with
+  declared types, which translate the declarations into their own.
 
 A case may carry `tags`, naming something it tests that some interfaces
 cannot represent, such as a map with equal keys (`multiset`); the

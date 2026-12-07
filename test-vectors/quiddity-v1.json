@@ -20338,5 +20338,1078 @@
       "valid": false,
       "requirement": "MUST"
     }
+  ],
+  "declared": [
+    {
+      "name": "rename_all camelCase",
+      "types": {
+        "Book": {
+          "rename_all": "camelCase",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:e64cb9a0c365142f621f563f7244cc4951c509a7c061b52b10696bca7ec725b9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all PascalCase",
+      "types": {
+        "Book": {
+          "rename_all": "PascalCase",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all snake_case",
+      "types": {
+        "Book": {
+          "rename_all": "snake_case",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all kebab-case",
+      "types": {
+        "Book": {
+          "rename_all": "kebab-case",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all SCREAMING_SNAKE_CASE",
+      "types": {
+        "Book": {
+          "rename_all": "SCREAMING_SNAKE_CASE",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all SCREAMING-KEBAB-CASE",
+      "types": {
+        "Book": {
+          "rename_all": "SCREAMING-KEBAB-CASE",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all lowercase",
+      "types": {
+        "Book": {
+          "rename_all": "lowercase",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename_all UPPERCASE",
+      "types": {
+        "Book": {
+          "rename_all": "UPPERCASE",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "first_published_year",
+              "type": "integer"
+            },
+            {
+              "name": "isbn13",
+              "type": "string"
+            },
+            {
+              "name": "subtitle_text",
+              "type": "string",
+              "rename": "subtitle"
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "first_published_year": 1965,
+            "isbn13": "9780441172719",
+            "subtitle_text": "a novel"
+          },
+          "digests": {
+            "primary": "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "skip, under every identity and under some",
+      "types": {
+        "Book": {
+          "identities": [
+            "meaning",
+            "routing"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "last_opened",
+              "type": "integer",
+              "skip": true
+            },
+            {
+              "name": "shelf",
+              "type": "string",
+              "skip": [
+                "primary",
+                "meaning"
+              ]
+            },
+            {
+              "name": "edition_count",
+              "type": "integer",
+              "skip": [
+                "meaning"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "last_opened": 1700000000,
+            "shelf": "B4",
+            "edition_count": 5
+          },
+          "digests": {
+            "primary": "sha256:895aa58a667eaf3f31a1fba3cc0eed95977f7a0b49b7b902004ab8a03816feab",
+            "meaning": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "routing": "sha256:8ddb748c5b41ff96065a2783814af4107c2709044789b923c37cdc5c93b5a724"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rename under some identities",
+      "types": {
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "rename_all": "camelCase",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "author_names",
+              "type": {
+                "list": "string"
+              },
+              "rename": {
+                "primary": "authors",
+                "meaning": "by"
+              }
+            },
+            {
+              "name": "series_name",
+              "type": "string",
+              "rename": {
+                "meaning": "series"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "author_names": [
+              "Frank Herbert"
+            ],
+            "series_name": "Dune"
+          },
+          "digests": {
+            "primary": "sha256:e00b312ad876703819d7a0b15372637940d1486a6a9d397978f02577da09fd5c",
+            "meaning": "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a nested type under one of its identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "other_editions",
+              "type": {
+                "list": {
+                  "declared": "Edition"
+                }
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "first_edition",
+              "type": {
+                "optional": {
+                  "declared": "Edition"
+                }
+              },
+              "identity": {
+                "primary": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "other_editions": [
+              {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              },
+              {
+                "isbn": "978-0441172719",
+                "printing": 9,
+                "binding_kind": "cloth"
+              }
+            ],
+            "first_edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:75d105cca25ffacf5d8c07f715d991cf8e4a8ea6d1c2f1499fff3f4a45b80366",
+            "meaning": "sha256:75b7a7631b6336c09695f3ab2ad8483f81c31164a088803185ee80dbd7f0a169"
+          }
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "other_editions": [],
+            "first_edition": null
+          },
+          "digests": {
+            "primary": "sha256:4920f95153544b6e0f2e48b649d6446cd31af983805180ebe12c1a2f83813b11",
+            "meaning": "sha256:1e25ae5af16ff00150a20e17ca3340299349601031121e575add1f4116954ecd"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nested types in a map, a list and an option under one of their identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Shelf": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "by_label",
+              "type": {
+                "map": {
+                  "declared": "Edition"
+                }
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "stacked",
+              "type": {
+                "list": {
+                  "list": {
+                    "declared": "Edition"
+                  }
+                }
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "spare",
+              "type": {
+                "optional": {
+                  "declared": "Edition"
+                }
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "identity": {
+                "meaning": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Shelf",
+      "cases": [
+        {
+          "value": {
+            "by_label": {
+              "a": {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              },
+              "b": {
+                "isbn": "978-0441172719",
+                "printing": 9,
+                "binding_kind": "cloth"
+              }
+            },
+            "stacked": [
+              [
+                {
+                  "isbn": "978-0441172719",
+                  "printing": 3,
+                  "binding_kind": "cloth"
+                }
+              ],
+              []
+            ],
+            "spare": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "label": "B4"
+          },
+          "digests": {
+            "primary": "sha256:b2ba3f45618f968b081b6314e291367c3be5be9d065d68163687eb8dba19ba9f",
+            "meaning": "sha256:d7a8bb777e6ead7ddf63cf81afdc5e194bb64af8b3789020302e75d8c43832a8"
+          }
+        },
+        {
+          "value": {
+            "by_label": {},
+            "stacked": [],
+            "spare": null,
+            "label": "B4"
+          },
+          "digests": {
+            "primary": "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853",
+            "meaning": "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853"
+          }
+        }
+      ]
+    },
+    {
+      "name": "flatten a nested type",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "rename_all": "camelCase",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:f5da12b9d2385e81bbeaca352cc08d9b5cd7ba98cb38907fe1a31aa690690828"
+          }
+        }
+      ]
+    },
+    {
+      "name": "flatten a map",
+      "types": {
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {
+              "copies": 3,
+              "a key long enough to be written as a digest": 1
+            }
+          },
+          "digests": {
+            "primary": "sha256:a5778302fbee58dd26683d2fa1c0401cc7c2939fb31c0e5dc257507e7e3460bf"
+          }
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {}
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          }
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {
+              "title": 1
+            }
+          },
+          "error": true
+        }
+      ]
+    },
+    {
+      "name": "flatten a nested type whose members clash with a field",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "isbn": "x",
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "error": true
+        }
+      ]
+    },
+    {
+      "name": "a domain applies at the top level only",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ],
+          "domain": "example.edition"
+        },
+        "Book": {
+          "domain": "example.book",
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec",
+            "meaning": "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec"
+          }
+        }
+      ]
+    },
+    {
+      "name": "omission, rounding and sets with identities",
+      "types": {
+        "Reading": {
+          "identities": [
+            "coarse"
+          ],
+          "fields": [
+            {
+              "name": "label",
+              "type": {
+                "optional": "string"
+              },
+              "omit": [
+                "none"
+              ]
+            },
+            {
+              "name": "tags",
+              "type": {
+                "list": "string"
+              },
+              "omit": [
+                "empty"
+              ],
+              "set": true,
+              "skip": [
+                "coarse"
+              ]
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "quantize": 10
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "decimals": 2
+            }
+          ]
+        }
+      },
+      "root": "Reading",
+      "cases": [
+        {
+          "value": {
+            "label": null,
+            "tags": [],
+            "count": 17,
+            "price": 12.989
+          },
+          "digests": {
+            "primary": "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785",
+            "coarse": "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785"
+          }
+        },
+        {
+          "value": {
+            "label": "a",
+            "tags": [
+              "y",
+              "x",
+              "y"
+            ],
+            "count": -1,
+            "price": 2.675
+          },
+          "digests": {
+            "primary": "sha256:2ba0f58adbf6ec0149fbc4060fe52f6a4fc8036e0fbb3478f565ea40036558cc",
+            "coarse": "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51"
+          }
+        }
+      ]
+    }
   ]
 }

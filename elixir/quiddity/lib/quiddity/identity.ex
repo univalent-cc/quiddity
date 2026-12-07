@@ -395,10 +395,13 @@ defmodule Quiddity.Identity do
   defp field_doc({:field, kind, opts}, path) do
     kind_doc = to_doc(kind, path)
 
-    # `any` and `null` accept null already; a union of null with either
-    # would be invalid (5.7).
+    # A kind that accepts null already (`any`, `null`, a union with one of
+    # them, or a nested identity whose root is one) stays as it is: a union
+    # of null with it would be invalid (5.7).
     nullable =
-      if kind_doc in ["any", "null"], do: kind_doc, else: %{"union" => ["null", kind_doc]}
+      if accepts_null?(kind_doc, %{}),
+        do: kind_doc,
+        else: %{"union" => ["null", kind_doc]}
 
     {kind_doc, omit} =
       cond do
@@ -420,6 +423,17 @@ defmodule Quiddity.Identity do
   end
 
   defp field_doc(kind, path), do: %{"kind" => to_doc(kind, path)}
+
+  # Whether a kind in its JSON form, with nested identities not yet absorbed,
+  # accepts null natively; `defs` are the definitions its refs name.
+  defp accepts_null?(k, _defs) when k in ["any", "null"], do: true
+  defp accepts_null?(%{"union" => alts}, defs), do: Enum.any?(alts, &accepts_null?(&1, defs))
+  defp accepts_null?(%{"ref" => name}, defs), do: accepts_null?(Map.get(defs, name), defs)
+
+  defp accepts_null?({:identity, %__MODULE__{root: root, definitions: defs}}, _defs),
+    do: accepts_null?(root, defs)
+
+  defp accepts_null?(_k, _defs), do: false
 
   defp variant_doc(nil, _path), do: %{}
 
