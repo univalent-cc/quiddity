@@ -4,7 +4,7 @@
 
 use alloc::vec::Vec;
 
-use crate::encoder::{Entries, key_contribution};
+use crate::encoder::{Contribution, Entries, key_contribution};
 use crate::{Encoder, IdentityMarker, Quiddity};
 
 /// The map of a struct with a flattened field: its own fields and the
@@ -40,6 +40,40 @@ impl Flattened<'_> {
         }
         self.entries.key_with(|e| e.str(name));
         self.entries.value_with(f);
+    }
+
+    /// Adds the member `name`, as [`field_with`](Self::field_with) does,
+    /// given the contribution of its key, which the derive computes.
+    pub fn field_with_key(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        if name.len() >= 24 {
+            self.long_names.push(name);
+        }
+        self.entries.key(Contribution::from_slice(key));
+        self.entries.value_with(f);
+    }
+
+    /// Adds the member `name`, as `field_with_unless_empty` does, given the
+    /// contribution of its key.
+    pub fn field_with_key_unless_empty(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        let (value, ()) = crate::encoder::contribution_of(f);
+        if value.is_empty_value() {
+            return;
+        }
+        if name.len() >= 24 {
+            self.long_names.push(name);
+        }
+        self.entries.key(Contribution::from_slice(key));
+        self.entries.value(value);
     }
 
     /// Adds the member `name`, whose value is the one value `f` writes,

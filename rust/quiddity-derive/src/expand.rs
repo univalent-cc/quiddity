@@ -328,24 +328,21 @@ fn flatten_entries(
                     Style::External => {
                         let data =
                             write_fields(fields, variant_shape(form), key, fr, None, bounds)?;
-                        quote!(__m.field_with(#lit, |__e| { #data });)
+                        write_field(&name, data, false)
                     }
-                    Style::Internal(tag) if unit => quote!(__m.field_with(#tag, |__e| { #label });),
+                    Style::Internal(tag) if unit => write_field(&tag.value(), label, false),
                     Style::Internal(tag) => {
                         let (writes, flattened) =
                             map_writes(fields, key, fr, Some((tag.value(), label)), bounds)?;
                         quote!(#writes #flattened)
                     }
-                    Style::Adjacent(tag, _) if unit => {
-                        quote!(__m.field_with(#tag, |__e| { #label });)
-                    }
+                    Style::Adjacent(tag, _) if unit => write_field(&tag.value(), label, false),
                     Style::Adjacent(tag, content) => {
                         let data =
                             write_fields(fields, variant_shape(form), key, fr, None, bounds)?;
-                        quote! {
-                            __m.field_with(#tag, |__e| { #label });
-                            __m.field_with(#content, |__e| { #data });
-                        }
+                        let tag = write_field(&tag.value(), label, false);
+                        let content = write_field(&content.value(), data, false);
+                        quote!(#tag #content)
                     }
                     Style::Untagged if unit => quote!(),
                     Style::Untagged if named => {
@@ -760,12 +757,8 @@ fn map_writes(
     for (name, f) in entries {
         let cond = f.condition(key, Shape::Map)?;
         let value = f.write_value(key, bounds)?;
-        let lit = LitStr::new(&name, Span::call_site());
-        let write = if f.attrs.omit_empty.get(key).copied().unwrap_or(false) {
-            quote!(__m.field_with_unless_empty(#lit, |__e| { #value });)
-        } else {
-            quote!(__m.field_with(#lit, |__e| { #value });)
-        };
+        let unless_empty = f.attrs.omit_empty.get(key).copied().unwrap_or(false);
+        let write = write_field(&name, value, unless_empty);
         writes.push((name, quote!(if #cond { #write })));
     }
     if let Some((tag, value)) = extra {
@@ -775,8 +768,8 @@ fn map_writes(
                 format!("a field has the key {tag:?}, which is also the tag"),
             ));
         }
-        let lit = LitStr::new(&tag, Span::call_site());
-        writes.push((tag, quote!(__m.field_with(#lit, |__e| { #value });)));
+        let write = write_field(&tag, value, false);
+        writes.push((tag, write));
     }
     writes.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
     let writes: TokenStream = writes.into_iter().map(|(_, w)| w).collect();
@@ -810,23 +803,40 @@ fn unraw(ident: &Ident) -> String {
 /// (spec 3.6). A key whose encoding is at most 32 bytes (a name shorter
 /// than 24 bytes) contributes that encoding, and a longer one its digest.
 fn cmp_key_contributions(a: &str, b: &str) -> std::cmp::Ordering {
-    fn contribution(s: &str) -> Vec<u8> {
-        use sha2::Digest as _;
-        let mut e = s.as_bytes().to_vec();
-        e.extend_from_slice(&(s.len() as u64).to_be_bytes());
-        e.push(0x20);
-        if e.len() <= 32 {
-            return e;
-        }
-        let mut c = sha2::Sha256::new()
-            .chain_update(b"quiddity/1/value")
-            .chain_update(&e)
-            .finalize()
-            .to_vec();
-        c.push(0x22);
-        c
+    key_contribution(a).cmp(&key_contribution(b))
+}
+
+/// The contribution of the key `s` (spec 3.6): its encoding as a string, or
+/// past 32 bytes its digest and the tag `0x22`.
+fn key_contribution(s: &str) -> Vec<u8> {
+    use sha2::Digest as _;
+    let mut e = s.as_bytes().to_vec();
+    e.extend_from_slice(&(s.len() as u64).to_be_bytes());
+    e.push(0x20);
+    if e.len() <= 32 {
+        return e;
     }
-    contribution(a).cmp(&contribution(b))
+    let mut c = sha2::Sha256::new()
+        .chain_update(b"quiddity/1/value")
+        .chain_update(&e)
+        .finalize()
+        .to_vec();
+    c.push(0x22);
+    c
+}
+
+/// A write of the field `name`, whose value `value` writes, through `__m`:
+/// with its key's contribution computed here, when the derive expands,
+/// rather than on every digest. With `unless_empty`, the field is left out
+/// if its value is empty (`omit_empty`).
+fn write_field(name: &str, value: TokenStream, unless_empty: bool) -> TokenStream {
+    let lit = LitStr::new(name, Span::call_site());
+    let key = syn::LitByteStr::new(&key_contribution(name), Span::call_site());
+    if unless_empty {
+        quote!(__m.field_with_key_unless_empty(#lit, #key, |__e| { #value });)
+    } else {
+        quote!(__m.field_with_key(#lit, #key, |__e| { #value });)
+    }
 }
 
 /// How an enum's variants are tagged (spec 6.4).
@@ -1043,34 +1053,38 @@ fn write_enum(
                         __l.finish();
                     }
                 } else {
+                    let write = write_field(&name, data, false);
                     quote! {
                         let mut __m = __e.fields();
-                        __m.field_with(#lit, |__e| { #data });
+                        #write
                         __m.finish();
                     }
                 }
             }
-            Style::Internal(tag) if unit => quote! {
-                let mut __m = __e.fields();
-                __m.field_with(#tag, |__e| { #label });
-                __m.finish();
-            },
+            Style::Internal(tag) if unit => {
+                let write = write_field(&tag.value(), label, false);
+                quote! {
+                    let mut __m = __e.fields();
+                    #write
+                    __m.finish();
+                }
+            }
             Style::Internal(tag) => {
                 write_fields(fields, shape, key, fr, Some((tag.value(), label)), bounds)?
             }
-            Style::Adjacent(tag, _) if unit => quote! {
-                let mut __m = __e.fields();
-                __m.field_with(#tag, |__e| { #label });
-                __m.finish();
-            },
+            Style::Adjacent(tag, _) if unit => {
+                let write = write_field(&tag.value(), label, false);
+                quote! {
+                    let mut __m = __e.fields();
+                    #write
+                    __m.finish();
+                }
+            }
             Style::Adjacent(tag, content) => {
                 let data = write_fields(fields, shape, key, fr, None, bounds)?;
                 let mut entries = vec![
-                    (tag.value(), quote!(__m.field_with(#tag, |__e| { #label });)),
-                    (
-                        content.value(),
-                        quote!(__m.field_with(#content, |__e| { #data });),
-                    ),
+                    (tag.value(), write_field(&tag.value(), label, false)),
+                    (content.value(), write_field(&content.value(), data, false)),
                 ];
                 entries.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
                 let writes = entries.into_iter().map(|(_, w)| w);

@@ -616,6 +616,17 @@ anyway, so the `no_std` core (D12) is unaffected. Otherwise:
   `Display` output's length, not how many fields `omit_if` and
   `none_as_missing` leave out.
 
+Checked 2026-12-07: digesting a derived value makes no allocation, whatever
+attributes it uses (`tests/derive_alloc.rs` counts them), except
+`encode_as = set`, `flatten` and the serde bridge, each one buffer to sort
+entries, and field types whose own impls sort (maps and sets). And the
+derive writes each field's key as its contribution (3.6), computed when it
+expands, rather than encoding the name on every digest, which for a name of
+24 bytes or more meant a SHA-256 each time: a struct with eight fields
+digests 28% faster with 1-byte names and 58% faster with 30-byte names, a
+book with nested chapters 23% faster, and tagged enums 14–20% faster.
+In debug builds the fields writer checks each key against its name.
+
 ## D13. Canonical order of map entries and set members
 
 Set members are ordered by their encodings, and map entries by the

@@ -52,6 +52,17 @@ impl Contribution {
         &self.bytes[..usize::from(self.len)]
     }
 
+    /// A contribution given as its bytes, as the derive computes a key's.
+    #[cfg(feature = "alloc")]
+    pub(crate) fn from_slice(bytes: &[u8]) -> Contribution {
+        let mut c = Contribution {
+            bytes: [0; INLINE_MAX + 1],
+            len: bytes.len() as u8,
+        };
+        c.bytes[..bytes.len()].copy_from_slice(bytes);
+        c
+    }
+
     /// Whether this is the encoding of an empty string, list, set or map
     /// (spec 5.6): a count of 0, then the tag.
     pub(crate) fn is_empty_value(&self) -> bool {
@@ -650,8 +661,9 @@ impl Entries {
 pub struct FieldsEncoder<'e> {
     e: &'e mut Encoder,
     count: usize,
+    /// The last field's key's contribution and name, to check the order.
     #[cfg(debug_assertions)]
-    last: Option<&'static str>,
+    last: Option<(Contribution, &'static str)>,
 }
 
 impl FieldsEncoder<'_> {
@@ -686,20 +698,61 @@ impl FieldsEncoder<'_> {
         }
     }
 
+    /// Adds the field `name`, as [`field_with`](Self::field_with) does, given
+    /// the contribution of its key, which the derive computes when it
+    /// expands (spec 3.6), so that it is not computed on every digest.
+    #[doc(hidden)]
+    pub fn field_with_key(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        let (value, ()) = contribution_of(f);
+        self.write_field(name, key, &value);
+    }
+
+    /// Adds the field `name`, as [`field_with_unless_empty`](Self::field_with_unless_empty)
+    /// does, given the contribution of its key.
+    #[doc(hidden)]
+    pub fn field_with_key_unless_empty(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        let (value, ()) = contribution_of(f);
+        if !value.is_empty_value() {
+            self.write_field(name, key, &value);
+        }
+    }
+
     fn field_contribution(&mut self, name: &'static str, value: &Contribution) {
-        let key = key_contribution(name);
+        self.write_field(name, key_contribution(name).as_bytes(), value);
+    }
+
+    /// Writes an entry: `key`, the contribution of the key `name`, and the
+    /// value's contribution.
+    #[cfg_attr(not(debug_assertions), allow(unused_variables))]
+    fn write_field(&mut self, name: &'static str, key: &[u8], value: &Contribution) {
         #[cfg(debug_assertions)]
         {
-            if let Some(last) = self.last {
+            let c = key_contribution(name);
+            assert_eq!(
+                c.as_bytes(),
+                key,
+                "quiddity: the key of field {name:?} is not its contribution"
+            );
+            if let Some((last, last_name)) = self.last {
                 assert!(
-                    cmp_key_contributions(last, name) == Ordering::Less,
-                    "quiddity: field {name:?} written after {last:?}; \
+                    last < c,
+                    "quiddity: field {name:?} written after {last_name:?}; \
                      fields must be written in canonical order, without repeats",
                 );
             }
-            self.last = Some(name);
+            self.last = Some((c, name));
         }
-        self.e.write_contribution(&key);
+        self.e.write(key);
         self.e.write_contribution(value);
         self.count += 1;
     }
@@ -715,7 +768,7 @@ impl Drop for FieldsEncoder<'_> {
 }
 
 /// Compares two keys as a map orders them: by their contributions (spec 2.5).
-#[cfg(any(debug_assertions, test))]
+#[cfg(test)]
 pub(crate) fn cmp_key_contributions(a: &str, b: &str) -> Ordering {
     key_contribution(a).cmp(&key_contribution(b))
 }
