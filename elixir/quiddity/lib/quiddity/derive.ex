@@ -102,21 +102,8 @@ defmodule Quiddity.Derive do
   end
 
   defp resolve!(module, fields, rule, selection, field_opts) do
-    for {_, names} <- selection,
-        name <- List.wrap(names),
-        name not in fields,
-        do: fail!(module, "#{inspect(name)} in `only` or `except` is not a field")
-
-    selected =
-      case selection do
-        [only: only] -> Enum.filter(fields, &(&1 in only))
-        [except: except] -> Enum.reject(fields, &(&1 in except))
-        [] -> fields
-        _ -> fail!(module, "`only` and `except` cannot be combined")
-      end
-
     entries =
-      for field <- selected,
+      for field <- select!(module, fields, selection),
           opts = Keyword.get(field_opts, field, []),
           not Keyword.get(opts, :skip, false) do
         check_field!(module, field, opts)
@@ -132,23 +119,52 @@ defmodule Quiddity.Derive do
     end
   end
 
+  # The fields `only` or `except` selects.
+  defp select!(module, fields, selection) do
+    for {_, names} <- selection,
+        name <- List.wrap(names),
+        name not in fields,
+        do: fail!(module, "#{inspect(name)} in `only` or `except` is not a field")
+
+    case selection do
+      [only: only] -> Enum.filter(fields, &(&1 in only))
+      [except: except] -> Enum.reject(fields, &(&1 in except))
+      [] -> fields
+      _ -> fail!(module, "`only` and `except` cannot be combined")
+    end
+  end
+
   defp check_field!(module, field, opts) do
-    if opts[:quantize] != nil and opts[:decimals] != nil,
+    check_rounding!(module, field, opts)
+    check_encode_as!(module, field, opts)
+    kind = opts[:kind]
+    if self_contained?(kind), do: check_kind!(module, field, kind, opts)
+
+    if opts[:flatten] &&
+         Enum.any?([:rename, :omit_nil, :omit_empty, :quantize, :decimals, :encode_as], &opts[&1]),
+       do: fail!(module, "`flatten` cannot be combined with options for a field's key or value")
+
+    case opts[:rename] do
+      r when r in [nil, false] or (is_binary(r) and r != "") -> :ok
+      _ -> fail!(module, "`rename` must be a non-empty string")
+    end
+  end
+
+  defp check_rounding!(module, field, opts) do
+    {q, d} = {opts[:quantize], opts[:decimals]}
+
+    if q != nil and d != nil,
       do: fail!(module, "field #{inspect(field)} has quantize or decimals, not both")
 
-    if q = opts[:quantize],
-      do:
-        unless(is_integer(q) and q >= 1,
-          do: fail!(module, "`quantize` must be a positive integer")
-        )
+    if q && not (is_integer(q) and q >= 1),
+      do: fail!(module, "`quantize` must be a positive integer")
 
-    if d = opts[:decimals],
-      do:
-        unless(is_integer(d) and d in -300..300,
-          do: fail!(module, "`decimals` must be an integer from -300 to 300")
-        )
+    if d && not (is_integer(d) and d in -300..300),
+      do: fail!(module, "`decimals` must be an integer from -300 to 300")
+  end
 
-    if (e = opts[:encode_as]) && e != :set,
+  defp check_encode_as!(module, field, opts) do
+    if opts[:encode_as] not in [nil, false, :set],
       do: fail!(module, "a field's `encode_as` must be `:set`")
 
     if opts[:encode_as] == :set and (opts[:quantize] || opts[:decimals]),
@@ -158,17 +174,6 @@ defmodule Quiddity.Derive do
           "field #{inspect(field)}: a set cannot be rounded, so `encode_as: :set` " <>
             "cannot be combined with `quantize` or `decimals`"
         )
-
-    if (kind = opts[:kind]) && self_contained?(kind), do: check_kind!(module, field, kind, opts)
-
-    if opts[:flatten] &&
-         Enum.any?([:rename, :omit_nil, :omit_empty, :quantize, :decimals, :encode_as], &opts[&1]),
-       do: fail!(module, "`flatten` cannot be combined with options for a field's key or value")
-
-    if (r = opts[:rename]) && not (is_binary(r) and r != ""),
-      do: fail!(module, "`rename` must be a non-empty string")
-
-    :ok
   end
 
   # A declared kind that names no other module is checked when the struct is

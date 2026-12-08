@@ -205,6 +205,34 @@ defmodule Quiddity.DeriveTest do
     end
   end
 
+  test "each option's value is checked when the struct is compiled" do
+    for {opts, message} <- [
+          {[domain: ""], "`domain` must be a non-empty string"},
+          {[domain: :books], "`domain` must be a non-empty string"},
+          {[fields: :a], "`fields` must be a keyword list"},
+          {[fields: [a: [rename: ""]]], "`rename` must be a non-empty string"},
+          {[fields: [a: [rename: :b]]], "`rename` must be a non-empty string"},
+          {[fields: [a: [quantize: 10, decimals: 2]]], "has quantize or decimals, not both"},
+          {[fields: [a: [quantize: 1.5]]], "`quantize` must be a positive integer"},
+          {[fields: [a: [decimals: 301]]], "`decimals` must be an integer from -300 to 300"},
+          {[fields: [a: [decimals: 1.5]]], "`decimals` must be an integer from -300 to 300"},
+          {[fields: [a: [encode_as: :list]]], "a field's `encode_as` must be `:set`"},
+          {[fields: [a: [encode_as: :set, quantize: 10]]], "a set cannot be rounded"},
+          {[fields: [a: [flatten: true, rename: "b"]]], "`flatten` cannot be combined"},
+          {[fields: [a: [flatten: true, omit_nil: true]]], "`flatten` cannot be combined"}
+        ] do
+      code = """
+      defmodule BadValue#{System.unique_integer([:positive])} do
+        @derive {Quiddity.Digester, #{inspect(opts)}}
+        defstruct [:a, :b]
+      end
+      """
+
+      error = assert_raise ArgumentError, fn -> Code.eval_string(code) end
+      assert Exception.message(error) =~ message, inspect(opts)
+    end
+  end
+
   test "errors say where" do
     assert {:error, %Quiddity.Error{path: "$.name"}} = Quiddity.digest(book(title: {1}))
 

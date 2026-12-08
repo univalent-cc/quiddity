@@ -11,8 +11,8 @@ defmodule Quiddity.Identity.Apply do
   # struct is read as a map of its fields. The standard library's types are
   # source values, read as what they represent.
 
-  alias Quiddity.Identity.{Load, Text}
   alias Quiddity.{Encoding, Quantize, Value}
+  alias Quiddity.Identity.{Load, Text}
 
   @units %{"s" => 1_000_000_000, "ms" => 1_000_000, "us" => 1_000, "ns" => 1}
   @max_digits 4096
@@ -394,27 +394,7 @@ defmodule Quiddity.Identity.Apply do
       o["fields"]
       |> Enum.sort()
       |> Enum.flat_map(fn {fname, f} ->
-        fpath = "#{path}.#{fname}"
-        # A missing member is read as nil. A member given more than once has
-        # an entry for each value in a map, but a list has one position for it.
-        given = Map.get(members, fname, [])
-
-        if Map.has_key?(o, "order") and length(given) > 1,
-          do:
-            fail!(
-              fpath,
-              "the member #{inspect(fname)} is given more than once, and a list has one position for it"
-            )
-
-        given = if given == [], do: [nil], else: given
-
-        Enum.flat_map(given, fn member ->
-          v = read(f["kind"], member, defs, fpath) |> quantize(f)
-
-          if omitted?(v, Map.get(f, "omit", [])),
-            do: [],
-            else: [{fname, Map.get(f, "rename", fname), Value.contribution(v)}]
-        end)
+        field_entries(o, fname, f, members, defs, "#{path}.#{fname}")
       end)
 
     case o do
@@ -425,6 +405,31 @@ defmodule Quiddity.Identity.Apply do
       _ ->
         {:map, Enum.map(values, fn {_, key, v} -> {Value.contribution(Value.string(key)), v} end)}
     end
+  end
+
+  # A field's entries, {name, key, contribution}: none if it is omitted. A
+  # missing member is read as nil. A member given more than once has an entry
+  # for each value in a map, but a list has one position for it.
+  defp field_entries(o, fname, f, members, defs, fpath) do
+    given = Map.get(members, fname, [])
+
+    if Map.has_key?(o, "order") and length(given) > 1,
+      do:
+        fail!(
+          fpath,
+          "the member #{inspect(fname)} is given more than once, and a list has one position for it"
+        )
+
+    given = if given == [], do: [nil], else: given
+    Enum.flat_map(given, &field_entry(fname, f, &1, defs, fpath))
+  end
+
+  defp field_entry(fname, f, member, defs, fpath) do
+    v = read(f["kind"], member, defs, fpath) |> quantize(f)
+
+    if omitted?(v, Map.get(f, "omit", [])),
+      do: [],
+      else: [{fname, Map.get(f, "rename", fname), Value.contribution(v)}]
   end
 
   defp encode_object({:list, items}), do: Value.list(items)
@@ -443,81 +448,93 @@ defmodule Quiddity.Identity.Apply do
   end
 
   defp tagged(t, v, type, defs, path) do
-    style = Map.get(t, "style", "external")
-    int? = t["encode_as"] == "int"
+    if Map.get(t, "style", "external") == "external",
+      do: external(t, v, type, defs, path),
+      else: with_tag(t, v, type, defs, path)
+  end
+
+  # A variant's label: its discriminant, or its name.
+  defp label(t, vname) do
+    var = t["variants"][vname]
+
+    Value.scalar(
+      if t["encode_as"] == "int", do: var["discriminant"], else: Map.get(var, "rename", vname)
+    )
+  end
+
+  defp variant!(t, vname, path) do
     variants = t["variants"]
 
-    label = fn vname ->
-      var = variants[vname]
-      Value.scalar(if int?, do: var["discriminant"], else: Map.get(var, "rename", vname))
+    if is_binary(vname) and Map.has_key?(variants, vname),
+      do: variants[vname],
+      else: fail!(path, "unknown variant #{inspect(vname)}")
+  end
+
+  # An externally tagged value: a unit variant's name, or an object of one
+  # member, a variant's name and its value.
+  defp external(t, name, "string", _defs, path) do
+    if Map.has_key?(variant!(t, name, path), "kind"),
+      do: fail!(path, "variant #{inspect(name)} has a value")
+
+    label(t, name)
+  end
+
+  defp external(t, map, "object", defs, path) when map_size(map) == 1 do
+    [{key, x}] = Map.to_list(map)
+    vname = Value.scalar_of(key)
+    var = variant!(t, vname, path)
+
+    unless Map.has_key?(var, "kind"),
+      do: fail!(path, "unit variant #{inspect(vname)} has a value")
+
+    value = Value.contribution(read(var["kind"], x, defs, "#{path}.#{vname}"))
+    name = Value.contribution(label(t, vname))
+
+    if t["encode_as"] == "int",
+      do: Value.list([name, value]),
+      else: Value.map([{name, value}])
+  end
+
+  defp external(_t, _v, _type, _defs, path),
+    do: fail!(path, "an externally tagged value is a string or an object with one member")
+
+  # An internally or adjacently tagged value: an object with a member naming
+  # its variant, and the variant's value in its other members or in one.
+  defp with_tag(t, v, type, defs, path) do
+    tag = t["tag"]
+    members = if type == "object", do: object_members(v), else: %{}
+
+    unless type == "object" and Map.has_key?(members, tag),
+      do: fail!(path, "expected an object with the member #{inspect(tag)}")
+
+    vname = members |> only!(tag, path) |> Value.scalar_of()
+    var = variant!(t, vname, path)
+    tag_entry = {Value.contribution(Value.string(tag)), Value.contribution(label(t, vname))}
+
+    cond do
+      not Map.has_key?(var, "kind") ->
+        Value.map([tag_entry])
+
+      t["style"] == "internal" ->
+        %{"object" => o} = resolve(var["kind"], defs)
+        {:map, entries} = object(o, Map.delete(members, tag), defs, path)
+        Value.map(entries ++ [tag_entry])
+
+      true ->
+        adjacent(t["content"], var, members, tag_entry, defs, path)
     end
+  end
 
-    variant = fn vname ->
-      if is_binary(vname) and Map.has_key?(variants, vname),
-        do: variants[vname],
-        else: fail!(path, "unknown variant #{inspect(vname)}")
-    end
+  defp adjacent(content, var, members, tag_entry, defs, path) do
+    unless Map.has_key?(members, content),
+      do: fail!(path, "expected the member #{inspect(content)}")
 
-    if style == "external" do
-      case {type, v} do
-        {"string", name} ->
-          if Map.has_key?(variant.(name), "kind"),
-            do: fail!(path, "variant #{inspect(name)} has a value")
+    x = only!(members, content, path)
 
-          label.(name)
-
-        {"object", map} when map_size(map) == 1 ->
-          [{key, x}] = Map.to_list(map)
-          vname = Value.scalar_of(key)
-          var = variant.(vname)
-
-          unless Map.has_key?(var, "kind"),
-            do: fail!(path, "unit variant #{inspect(vname)} has a value")
-
-          value = Value.contribution(read(var["kind"], x, defs, "#{path}.#{vname}"))
-          name = Value.contribution(label.(vname))
-
-          if int?,
-            do: Value.list([name, value]),
-            else: Value.map([{name, value}])
-
-        _ ->
-          fail!(path, "an externally tagged value is a string or an object with one member")
-      end
-    else
-      tag = t["tag"]
-      members = if type == "object", do: object_members(v), else: %{}
-
-      unless type == "object" and Map.has_key?(members, tag),
-        do: fail!(path, "expected an object with the member #{inspect(tag)}")
-
-      vname = members |> only!(tag, path) |> Value.scalar_of()
-      var = variant.(vname)
-      tag_entry = {Value.contribution(Value.string(tag)), Value.contribution(label.(vname))}
-
-      cond do
-        not Map.has_key?(var, "kind") ->
-          Value.map([tag_entry])
-
-        style == "internal" ->
-          %{"object" => o} = resolve(var["kind"], defs)
-          {:map, entries} = object(o, Map.delete(members, tag), defs, path)
-          Value.map(entries ++ [tag_entry])
-
-        true ->
-          content = t["content"]
-
-          unless Map.has_key?(members, content),
-            do: fail!(path, "expected the member #{inspect(content)}")
-
-          x = only!(members, content, path)
-
-          Value.map([
-            tag_entry,
-            {Value.contribution(Value.string(content)),
-             Value.contribution(read(var["kind"], x, defs, "#{path}.#{content}"))}
-          ])
-      end
-    end
+    Value.map([
+      tag_entry,
+      {Value.contribution(Value.string(content)),
+       Value.contribution(read(var["kind"], x, defs, "#{path}.#{content}"))}
+    ])
   end
 end

@@ -221,25 +221,25 @@ defmodule Quiddity.Encoding do
       # The implementation encodes at "$"; its errors' paths are put under ours.
       result =
         try do
-          Quiddity.Digester.encode(struct, identity, %{new("$", enc.setting) | whole: enc.whole})
+          Encoder.__implementation__(struct, identity, enc)
         rescue
           e in Quiddity.Error -> reraise %{e | path: nest(enc.path, e.path)}, __STACKTRACE__
         end
 
       case result do
-        %Encoder{mode: :value, count: 1} = done when enc.setting != nil ->
-          %{done | path: enc.path}
+        {:setting, done} ->
+          done
 
-        %Encoder{mode: :value, count: 1} = done ->
-          place(enc, done.out, :value)
+        {:value, out} ->
+          place(enc, out, :value)
 
-        %Encoder{mode: :value, count: 0} ->
+        :none ->
           raise %Quiddity.Error{
             path: enc.path,
             message: "#{inspect(module)}'s Quiddity.Digester encoded no value"
           }
 
-        _ ->
+        :not_encoder ->
           raise %Quiddity.Error{
             path: enc.path,
             message: "#{inspect(module)}'s Quiddity.Digester must return the encoder it was given"

@@ -13,19 +13,17 @@ defmodule Quiddity.JSON do
   end
 
   defp run(text, decoders) do
-    try do
-      case :json.decode(text, :ok, decoders) do
-        {term, :ok, rest} ->
-          if Regex.match?(~r/\A[ \t\n\r]*\z/, rest),
-            do: {:ok, term},
-            else: {:error, "unexpected text after the JSON value"}
-      end
-    rescue
-      e in ArgumentError -> {:error, Exception.message(e)}
-      e in ErlangError -> {:error, "not JSON: #{inspect(e.original)}"}
-    catch
-      {:duplicate, name} -> {:error, "the member name #{inspect(name)} is repeated"}
+    case :json.decode(text, :ok, decoders) do
+      {term, :ok, rest} ->
+        if Regex.match?(~r/\A[ \t\n\r]*\z/, rest),
+          do: {:ok, term},
+          else: {:error, "unexpected text after the JSON value"}
     end
+  rescue
+    e in ArgumentError -> {:error, Exception.message(e)}
+    e in ErlangError -> {:error, "not JSON: #{inspect(e.original)}"}
+  catch
+    {:duplicate, name} -> {:error, "the member name #{inspect(name)} is repeated"}
   end
 
   defp integer(text), do: String.to_integer(text)

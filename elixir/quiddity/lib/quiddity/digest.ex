@@ -116,7 +116,8 @@ defmodule Quiddity.Digest do
   end
 
   defimpl JSON.Encoder do
-    def encode(digest, encoder), do: JSON.Encoder.BitString.encode(to_string(digest), encoder)
+    alias JSON.Encoder.BitString
+    def encode(digest, encoder), do: BitString.encode(to_string(digest), encoder)
   end
 
   if Code.ensure_loaded?(Jason.Encoder) do

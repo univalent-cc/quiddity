@@ -200,20 +200,18 @@ defmodule Quiddity.Value do
   # {:float, special} or a binary. Identities use it to quantize the values
   # their own integer, number and time kinds have just encoded; otherwise
   # {:container, :list | :set | :map}.
-  def decoded(encoding) do
-    case IO.iodata_to_binary(encoding) do
-      <<@t_null>> -> nil
-      <<@t_false>> -> false
-      <<@t_true>> -> true
-      <<0x7FF8000000000000::64, @t_float>> -> {:float, :nan}
-      <<0x7FF0000000000000::64, @t_float>> -> {:float, :infinity}
-      <<0xFFF0000000000000::64, @t_float>> -> {:float, :neg_infinity}
-      <<x::float-big-64, @t_float>> -> x
-      # A long list written as it came, given as its contribution (list_close/2).
-      <<_::binary-32, @t_digest>> -> {:container, :list}
-      b -> scalar_tail(b)
-    end
-  end
+  def decoded(encoding), do: encoding |> IO.iodata_to_binary() |> decode()
+
+  defp decode(<<@t_null>>), do: nil
+  defp decode(<<@t_false>>), do: false
+  defp decode(<<@t_true>>), do: true
+  defp decode(<<0x7FF8000000000000::64, @t_float>>), do: {:float, :nan}
+  defp decode(<<0x7FF0000000000000::64, @t_float>>), do: {:float, :infinity}
+  defp decode(<<0xFFF0000000000000::64, @t_float>>), do: {:float, :neg_infinity}
+  defp decode(<<x::float-big-64, @t_float>>), do: x
+  # A long list written as it came, given as its contribution (list_close/2).
+  defp decode(<<_::binary-32, @t_digest>>), do: {:container, :list}
+  defp decode(b), do: scalar_tail(b)
 
   defp scalar_tail(b) do
     size = byte_size(b) - 9
@@ -267,7 +265,11 @@ defmodule Quiddity.Value do
   # The General Decimal Arithmetic "to-scientific-string", as Elixir's JSON
   # writes it and as Python's str(Decimal) does, so that a decimal digests
   # alike in both; see history/ELIXIR.md, P5.
-  def decimal_text(d), do: apply(Decimal, :to_string, [d])
+  # Decimal is not a dependency: it is called only with a Decimal, which
+  # exists only where the decimal package is loaded.
+  @compile {:no_warn_undefined, Decimal}
+  @dialyzer {:nowarn_function, decimal_text: 1}
+  def decimal_text(d), do: Decimal.to_string(d)
 
   @doc """
   A `Duration` as integer nanoseconds (spec 2.6), each of its fields at a

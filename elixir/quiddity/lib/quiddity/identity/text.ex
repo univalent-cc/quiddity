@@ -130,32 +130,33 @@ defmodule Quiddity.Identity.Text do
   @uuid_simple ~r/\A[0-9a-f]{32}\z/
 
   def uuid(s) do
-    text = s |> trim() |> String.downcase()
+    with text when is_binary(text) <- s |> trim() |> String.downcase() |> unwrap_uuid(),
+         text = hyphenate(text),
+         true <- Regex.match?(@uuid, text) do
+      {:ok, text}
+    else
+      _ -> {:error, "not a UUID: #{inspect(s)}"}
+    end
+  end
 
-    text =
-      cond do
-        String.starts_with?(text, "{") and String.ends_with?(text, "}") ->
-          String.slice(text, 1..-2//1)
+  # A UUID in braces, or a URN (whose UUID is hyphenated).
+  defp unwrap_uuid("urn:uuid:" <> rest),
+    do: if(Regex.match?(@uuid, rest), do: rest, else: :invalid)
 
-        String.starts_with?(text, "urn:uuid:") ->
-          rest = String.replace_prefix(text, "urn:uuid:", "")
-          if Regex.match?(@uuid, rest), do: rest, else: :invalid
+  defp unwrap_uuid(text) do
+    if String.starts_with?(text, "{") and String.ends_with?(text, "}"),
+      do: String.slice(text, 1..-2//1),
+      else: text
+  end
 
-        true ->
-          text
-      end
-
-    text =
-      if is_binary(text) and Regex.match?(@uuid_simple, text) do
-        <<a::binary-8, b::binary-4, c::binary-4, d::binary-4, e::binary-12>> = text
-        Enum.join([a, b, c, d, e], "-")
-      else
-        text
-      end
-
-    if is_binary(text) and Regex.match?(@uuid, text),
-      do: {:ok, text},
-      else: {:error, "not a UUID: #{inspect(s)}"}
+  # A UUID's 32 digits, hyphenated.
+  defp hyphenate(text) do
+    if Regex.match?(@uuid_simple, text) do
+      <<a::binary-8, b::binary-4, c::binary-4, d::binary-4, e::binary-12>> = text
+      Enum.join([a, b, c, d, e], "-")
+    else
+      text
+    end
   end
 
   def hex(s) do
@@ -169,27 +170,36 @@ defmodule Quiddity.Identity.Text do
   def base64(s) do
     text = trim(s)
     body = String.trim_trailing(text, "=")
+
+    with nil <- base64_problem(text, body),
+         {:ok, bytes} <-
+           body
+           |> String.replace("-", "+")
+           |> String.replace("_", "/")
+           |> Base.decode64(padding: false) do
+      {:ok, bytes}
+    else
+      :error -> {:error, "not base64: #{inspect(s)}"}
+      problem -> {:error, problem}
+    end
+  end
+
+  # What is wrong with base64 text, before its body is decoded, or nil.
+  defp base64_problem(text, body) do
     padding = byte_size(text) - byte_size(body)
-    std? = String.contains?(body, ["+", "/"])
-    url? = String.contains?(body, ["-", "_"])
 
     cond do
-      std? and url? ->
-        {:error, "base64 mixes the standard and URL-safe alphabets"}
+      String.contains?(body, ["+", "/"]) and String.contains?(body, ["-", "_"]) ->
+        "base64 mixes the standard and URL-safe alphabets"
 
       padding > 0 and (rem(byte_size(text), 4) != 0 or padding > 2) ->
-        {:error, "incorrect base64 padding"}
+        "incorrect base64 padding"
 
       rem(byte_size(body), 4) == 1 ->
-        {:error, "not base64"}
+        "not base64"
 
       true ->
-        body = body |> String.replace("-", "+") |> String.replace("_", "/")
-
-        case Base.decode64(body, padding: false) do
-          {:ok, bytes} -> {:ok, bytes}
-          :error -> {:error, "not base64: #{inspect(s)}"}
-        end
+        nil
     end
   end
 
@@ -203,58 +213,55 @@ defmodule Quiddity.Identity.Text do
       [_ | groups] ->
         groups = groups ++ List.duplicate("", 11 - length(groups))
         [y, mo, d, h, mi, s, frac, _z, sign, oh, om] = groups
-        [y, mo, d, h, mi, s] = Enum.map([y, mo, d, h, mi, s], &String.to_integer/1)
+        date_time = Enum.map([y, mo, d, h, mi, s], &String.to_integer/1)
 
-        # A second of 60 is a leap second, counted as the next minute's first (spec 2.6).
-        cond do
-          not (mo in 1..12 and d >= 1 and d <= days_in_month(y, mo) and h <= 23 and mi <= 59 and
-                   s <= 60) ->
-            {:error, "date or time out of range: #{inspect(text)}"}
-
-          true ->
-            offset_result =
-              if sign == "" do
-                {:ok, 0}
-              else
-                oh = String.to_integer(oh)
-                om = if om == "", do: 0, else: String.to_integer(om)
-
-                if oh > 23 or om > 59,
-                  do: {:error, "offset out of range: #{inspect(text)}"},
-                  else: {:ok, (oh * 3600 + om * 60) * if(sign == "-", do: -1, else: 1)}
-              end
-
-            with {:ok, offset} <- offset_result do
-              secs = days_from_civil(y, mo, d) * 86400 + h * 3600 + mi * 60 + s - offset
-              {:ok, secs * 1_000_000_000 + frac_nanos(frac)}
-            end
+        with :ok <- check_date_time(text, date_time),
+             {:ok, offset} <- offset(text, sign, oh, om) do
+          [y, mo, d, h, mi, s] = date_time
+          secs = days_from_civil(y, mo, d) * 86_400 + h * 3600 + mi * 60 + s - offset
+          {:ok, secs * 1_000_000_000 + frac_nanos(frac)}
         end
     end
+  end
+
+  # A second of 60 is a leap second, counted as the next minute's first
+  # (spec 2.6).
+  defp check_date_time(text, [y, mo, d, h, mi, s]) do
+    if mo in 1..12 and d >= 1 and d <= days_in_month(y, mo) and h <= 23 and mi <= 59 and s <= 60,
+      do: :ok,
+      else: {:error, "date or time out of range: #{inspect(text)}"}
+  end
+
+  # A UTC offset in seconds; none is UTC.
+  defp offset(_text, "", _oh, _om), do: {:ok, 0}
+
+  defp offset(text, sign, oh, om) do
+    {oh, om} = {String.to_integer(oh), count(om)}
+    sign = if sign == "-", do: -1, else: 1
+
+    if oh > 23 or om > 59,
+      do: {:error, "offset out of range: #{inspect(text)}"},
+      else: {:ok, (oh * 3600 + om * 60) * sign}
   end
 
   @duration ~r/\A([+-])?[Pp](?:(\d+)[Ww])?(?:(\d+)[Dd])?(?:[Tt](?:(\d+)[Hh])?(?:(\d+)[Mm])?(?:(\d+)(?:\.(\d{1,9}))?[Ss])?)?\z/
 
   def duration(text) do
-    case Regex.run(@duration, text) do
-      nil ->
-        bad_duration(text)
-
-      [_ | groups] ->
-        groups = groups ++ List.duplicate("", 7 - length(groups))
-        [sign, w, d, h, mi, s, frac] = groups
-
-        if Enum.all?([w, d, h, mi, s], &(&1 == "")) or String.ends_with?(text, ["T", "t"]) do
-          bad_duration(text)
-        else
-          [w, d, h, mi, s] =
-            Enum.map([w, d, h, mi, s], &if(&1 == "", do: 0, else: String.to_integer(&1)))
-
-          secs = (w * 7 + d) * 86400 + h * 3600 + mi * 60 + s
-          ns = secs * 1_000_000_000 + frac_nanos(frac)
-          {:ok, if(sign == "-", do: -ns, else: ns)}
-        end
+    with [_ | groups] <- Regex.run(@duration, text),
+         [sign, w, d, h, mi, s, frac] = groups ++ List.duplicate("", 7 - length(groups)),
+         false <- Enum.all?([w, d, h, mi, s], &(&1 == "")) or String.ends_with?(text, ["T", "t"]) do
+      [w, d, h, mi, s] = Enum.map([w, d, h, mi, s], &count/1)
+      secs = (w * 7 + d) * 86_400 + h * 3600 + mi * 60 + s
+      ns = secs * 1_000_000_000 + frac_nanos(frac)
+      {:ok, if(sign == "-", do: -ns, else: ns)}
+    else
+      _ -> bad_duration(text)
     end
   end
+
+  # A count of units, none if it is not written.
+  defp count(""), do: 0
+  defp count(digits), do: String.to_integer(digits)
 
   defp bad_duration(text),
     do: {:error, "not an ISO 8601 duration without years or months: #{inspect(text)}"}

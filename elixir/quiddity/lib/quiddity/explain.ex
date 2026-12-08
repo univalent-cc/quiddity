@@ -31,59 +31,64 @@ defmodule Quiddity.Explain do
   # encoding, {:digest, digest, value}.
   def parse(e, stop \\ nil, children \\ %{}) do
     stop = stop || byte_size(e)
-    tag = :binary.at(e, stop - 1)
+    value(:binary.at(e, stop - 1), e, stop, children)
+  end
 
-    case tag do
-      @t_null ->
-        {{:null}, stop - 1}
+  # The value of tag `t`, at the end of an encoding that ends at `stop`.
+  defp value(@t_null, _e, stop, _children), do: {{:null}, stop - 1}
 
-      t when t in [@t_false, @t_true] ->
-        {{:bool, t == @t_true}, stop - 1}
+  defp value(t, _e, stop, _children) when t in [@t_false, @t_true],
+    do: {{:bool, t == @t_true}, stop - 1}
 
-      @t_int ->
-        n = u64(e, stop - 1)
-        start = stop - 9 - n
-        body = binary_part(e, start, n)
-        {{:int, if(n == 0, do: 0, else: signed(body))}, start}
+  defp value(@t_int, e, stop, _children) do
+    n = u64(e, stop - 1)
+    start = stop - 9 - n
+    body = binary_part(e, start, n)
+    {{:int, if(n == 0, do: 0, else: signed(body))}, start}
+  end
 
-      @t_float ->
-        start = stop - 9
-        {{:float, float(binary_part(e, start, 8))}, start}
+  defp value(@t_float, e, stop, _children) do
+    start = stop - 9
+    {{:float, float(binary_part(e, start, 8))}, start}
+  end
 
-      @t_string ->
-        n = u64(e, stop - 1)
-        start = stop - 9 - n
-        {{:string, binary_part(e, start, n)}, start}
+  defp value(@t_string, e, stop, _children) do
+    n = u64(e, stop - 1)
+    start = stop - 9 - n
+    {{:string, binary_part(e, start, n)}, start}
+  end
 
-      @t_digest ->
-        start = stop - 33
-        d = binary_part(e, start, 32)
+  defp value(@t_digest, e, stop, children) do
+    start = stop - 33
+    d = binary_part(e, start, 32)
 
-        case children do
-          %{^d => encoding} -> {{:digest, d, whole(encoding, children)}, start}
-          _ -> {{:digest, d}, start}
-        end
-
-      t when t in [@t_list, @t_set, @t_map] ->
-        count = u64(e, stop - 1)
-        n = if t == @t_map, do: count * 2, else: count
-
-        {items, start} =
-          Enum.reduce(1..n//1, {[], stop - 9}, fn _, {items, pos} ->
-            {item, start} = parse(e, pos, children)
-            {[item | items], start}
-          end)
-
-        case t do
-          @t_map -> {{:map, items |> Enum.chunk_every(2) |> Enum.map(&List.to_tuple/1)}, start}
-          @t_list -> {{:list, items}, start}
-          @t_set -> {{:set, items}, start}
-        end
-
-      t ->
-        raise ArgumentError, "not an encoding: tag 0x#{hex(<<t>>)} at byte #{stop - 1}"
+    case children do
+      %{^d => encoding} -> {{:digest, d, whole(encoding, children)}, start}
+      _ -> {{:digest, d}, start}
     end
   end
+
+  defp value(t, e, stop, children) when t in [@t_list, @t_set, @t_map] do
+    count = u64(e, stop - 1)
+    n = if t == @t_map, do: count * 2, else: count
+
+    {items, start} =
+      Enum.reduce(1..n//1, {[], stop - 9}, fn _, {items, pos} ->
+        {item, start} = parse(e, pos, children)
+        {[item | items], start}
+      end)
+
+    {container(t, items), start}
+  end
+
+  defp value(t, _e, stop, _children),
+    do: raise(ArgumentError, "not an encoding: tag 0x#{hex(<<t>>)} at byte #{stop - 1}")
+
+  defp container(@t_map, items),
+    do: {:map, items |> Enum.chunk_every(2) |> Enum.map(&List.to_tuple/1)}
+
+  defp container(@t_list, items), do: {:list, items}
+  defp container(@t_set, items), do: {:set, items}
 
   # The one value that `e` encodes.
   defp whole(e, children) do

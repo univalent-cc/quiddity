@@ -54,8 +54,8 @@ defmodule Quiddity.Identity do
   `:internal` or `:adjacent`), `tag`, `content`, and `encode_as: :int`.
   """
 
-  alias Quiddity.InvalidIdentity
   alias Quiddity.Identity.Load
+  alias Quiddity.InvalidIdentity
 
   @enforce_keys [:root]
   defstruct domain: nil, root: nil, definitions: %{}
@@ -612,16 +612,14 @@ defmodule Quiddity.Identity do
   end
 
   defimpl Quiddity.Digester do
+    alias Quiddity.Identity.{Apply, Meta}
+
     # An identity is digested as its JSON form, under the identity of
     # identities (spec 5.10).
     def encode(identity, :primary, enc) do
-      meta = Quiddity.Identity.Meta.loaded()
+      meta = Meta.loaded()
       json = Quiddity.Identity.to_json(identity)
-
-      Quiddity.Encoding.put_encoded(
-        enc,
-        Quiddity.Identity.Apply.apply!(meta.root, meta.definitions, json)
-      )
+      Quiddity.Encoding.put_encoded(enc, Apply.apply!(meta.root, meta.definitions, json))
     end
   end
 

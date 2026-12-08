@@ -223,4 +223,30 @@ defmodule Quiddity.Encoder do
 
   # An entry as a map holds it: its key's and value's contributions.
   defp entry_of(k, v), do: {Value.contribution(k.out), Value.contribution(v.out)}
+
+  # --- For Quiddity.Encoding -------------------------------------------------------
+
+  # A Quiddity.Digester implementation's encoding of `struct` in the place of
+  # `enc`, given an encoder at "$" with `enc`'s setting: {:value, encoding};
+  # under a field's setting, {:setting, encoder}, the encoder at `enc`'s
+  # path; :none if it encoded no value; :not_encoder if it returned something
+  # else. Here, where an encoder's fields are not opaque.
+  @doc false
+  def __implementation__(struct, identity, %__MODULE__{} = enc) do
+    given = %{Encoding.new("$", enc.setting) | whole: enc.whole}
+
+    case Quiddity.Digester.encode(struct, identity, given) do
+      %__MODULE__{mode: :value, count: 1} = done when enc.setting != nil ->
+        {:setting, %{done | path: enc.path}}
+
+      %__MODULE__{mode: :value, count: 1} = done ->
+        {:value, done.out}
+
+      %__MODULE__{mode: :value, count: 0} ->
+        :none
+
+      _ ->
+        :not_encoder
+    end
+  end
 end
