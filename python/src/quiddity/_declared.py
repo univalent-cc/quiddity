@@ -61,6 +61,7 @@ class Config:
     domain: str | None = None
     identities: tuple[str, ...] = ()
     rename_all: str | None = None
+    as_list: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -104,6 +105,7 @@ class Plan:
     identity: str
     domain: str | None
     fields: tuple[FieldPlan, ...]
+    as_list: bool = False
 
 
 _configs: weakref.WeakKeyDictionary[type, Config] = weakref.WeakKeyDictionary()
@@ -126,6 +128,7 @@ def digestible(
     domain: str | None = None,
     identities: Sequence[str] = (),
     rename_all: RenameRule | None = None,
+    encode_as: Literal["map", "list"] = "map",
 ) -> Callable[[C], C]: ...
 
 
@@ -136,6 +139,7 @@ def digestible(
     domain: str | None = None,
     identities: Sequence[str] = (),
     rename_all: RenameRule | None = None,
+    encode_as: Literal["map", "list"] = "map",
 ) -> C | Callable[[C], C]:
     """Declares how a class is digested as a whole.
 
@@ -155,6 +159,12 @@ def digestible(
       ``"kebab-case"``, ``"SCREAMING_SNAKE_CASE"``,
       ``"SCREAMING-KEBAB-CASE"``, ``"lowercase"`` or ``"UPPERCASE"``. A
       field's ``Rename`` takes precedence.
+    - ``encode_as``: ``"list"`` digests the class as the list of its
+      fields' values, in the order they are declared, rather than as a map
+      of keys and values; it exports as an object with ``order`` (spec
+      5.6). Its fields cannot be left out (``OmitNone``, ``OmitEmpty``,
+      ``Flatten``), since the list has a place for each. ``"map"`` is the
+      default.
     """
     if domain is not None and (not isinstance(domain, str) or not domain):
         raise TypeError(f"a domain is a non-empty string, not {domain!r}")
@@ -170,7 +180,9 @@ def digestible(
         raise TypeError(f"an identity is listed twice in {names!r}")
     if rename_all is not None and rename_all not in _RULES:
         raise TypeError(f"rename_all is one of {', '.join(_RULES)}, not {rename_all!r}")
-    config = Config(domain, names, rename_all)
+    if encode_as not in ("map", "list"):
+        raise TypeError(f'encode_as is "map" or "list", not {encode_as!r}')
+    config = Config(domain, names, rename_all, encode_as == "list")
     frame = sys._getframe(1)
     namespace = dict(frame.f_locals) if frame.f_locals is not frame.f_globals else {}
     del frame
@@ -255,11 +267,13 @@ def _read_sources(cls: type) -> tuple[Source, ...] | None:
     if typing.is_typeddict(cls):
         # A TypedDict's values are dicts; its fields serve as a kind (PY6).
         td: Any = cls
-        names = sorted(td.__required_keys__ | td.__optional_keys__)
+        keys = td.__required_keys__ | td.__optional_keys__
         try:
             declared = dict(td.__annotations__)
         except NameError:
             declared = {}
+        # In the order they are declared, which a list form keeps.
+        names = [n for n in declared if n in keys] + sorted(keys - declared.keys())
         return _from_hints(cls, names, declared, optional=td.__optional_keys__)
     return None
 
@@ -390,6 +404,11 @@ def _build(cls: type, identity: str) -> Plan:
         where = f"{cls.__qualname__}.{src.attr}"
         if f.quantize is not None and f.decimals is not None:
             raise TypeError(f"{where} has Quantize or Decimals, not both")
+        if conf.as_list and (f.omit_none or f.omit_empty or f.flatten):
+            raise TypeError(
+                f"{where}: OmitNone, OmitEmpty and Flatten apply only to a class encoded as a "
+                'map, not with encode_as="list", whose list has a place for every field'
+            )
         if f.flatten and (
             isinstance(rename, Rename)
             or f.omit_none
@@ -406,7 +425,7 @@ def _build(cls: type, identity: str) -> Plan:
     for k in keys:
         if keys.count(k) > 1:
             raise TypeError(f"{cls.__qualname__}: two fields have the key {k!r}")
-    return Plan(cls, identity, conf.domain, tuple(fields))
+    return Plan(cls, identity, conf.domain, tuple(fields), conf.as_list)
 
 
 _OPTIONS: Final = (Skip, Rename, OmitNone, OmitEmpty, Quantize, Decimals, AsSet, Flatten, Nested)
@@ -479,7 +498,10 @@ def declared(x: Any, identity: str, path: str) -> Any:
             return Replaced(_pydantic.serialized(x))
     if sources(cls) is None or typing.is_typeddict(cls):
         return NOT_DECLARED
-    return entries(x, plan(cls, identity), path)
+    p = plan(cls, identity)
+    found = entries(x, p, path)
+    # With encode_as="list", the list of its fields' values.
+    return Replaced([e.value for e in found]) if p.as_list else found
 
 
 def _is_declared(x: Any) -> bool:

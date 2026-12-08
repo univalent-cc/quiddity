@@ -1,8 +1,10 @@
 """Generate quiddity-v1.json, the test vectors, using qref.py, and from it the
 identity vectors translated into Rust's derive, which rust_static.py writes
-to rust/tests/static_vectors/generated.rs (formatted with rustfmt), and into
+to rust/tests/static_vectors/generated.rs (formatted with rustfmt), into
 Elixir's, which elixir_static.py writes to
-elixir/quiddity/test/static_vectors_test.exs.
+elixir/quiddity/test/static_vectors_test.exs, and into Python's declared
+classes and types, which python_static.py writes to
+python/tests/test_static_vectors.py.
 
     python3 test-vectors/generate.py          # rewrite the files
     python3 test-vectors/generate.py --check  # fail if a file is stale
@@ -66,6 +68,7 @@ import struct
 import sys
 
 import elixir_static
+import python_static
 import qdecl
 import qident
 import rust_static
@@ -1759,6 +1762,16 @@ DECLARED = [
         {"label": None, "tags": [], "count": 17, "price": 12.989},
         {"label": "a", "tags": ["y", "x", "y"], "count": -1, "price": 2.675},
     ]),
+    # A static API's "omit when empty" leaves out null as well (spec 6.5).
+    ("omit when empty leaves out null too", {"Shelf": {"fields": [
+        {"name": "title", "type": "string"},
+        {"name": "subtitle", "type": {"optional": "string"}, "omit": ["empty"]},
+        {"name": "tags", "type": {"optional": {"list": "string"}}, "omit": ["empty"]},
+    ]}}, "Shelf", [
+        {"title": "Dune", "subtitle": None, "tags": None},
+        {"title": "Dune", "subtitle": "", "tags": []},
+        {"title": "Dune", "subtitle": "x", "tags": ["a"]},
+    ]),
 ]
 
 # Pairs of identities with the same digest (spec 5.10).
@@ -2012,10 +2025,11 @@ def main():
             sys.exit(f"{OUT.name} is out of date; run {sys.argv[0]}")
     else:
         OUT.write_text(out)
-    # The identity vectors translated into Rust's and Elixir's derives, from
-    # the file just written.
+    # The identity vectors translated into Rust's and Elixir's derives and
+    # Python's declared classes and types, from the file just written.
     rust_static.run(check)
     elixir_static.run(check)
+    python_static.run(check)
 
 
 if __name__ == "__main__":

@@ -254,6 +254,10 @@ for the identities it lists; the test "the standard library's types have
 the primary identity alone" became "... are digested alike under every
 identity", with the maintainer's agreement.
 
+Changed 2026-12-07, decided by the maintainer: `omit_empty` leaves out
+`nil` as well as an empty value, as in every static API (DESIGN.md, D6); the
+export already said so (omitted when null and when empty).
+
 ## E6. Ash: the resource as its identity
 
 An extension, built on Ash core, with an optional adapter for AshJsonApi:

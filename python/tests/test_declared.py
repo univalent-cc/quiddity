@@ -5,7 +5,7 @@ import dataclasses
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, TypedDict
 
 import attrs
 import pytest
@@ -376,3 +376,53 @@ def test_typed_dicts() -> None:
     }
     # A TypedDict's values are dicts, digested as dicts.
     assert q.digest(Point(x=1)) == q.digest({"x": 1})
+
+
+@q.digestible(encode_as="list", identities=["meaning"])
+@dataclass
+class Position:
+    line: Annotated[int, q.Rename("ln")]
+    column: Annotated[int, q.Skip("meaning")]
+    at: Annotated[datetime, q.Quantize(1_000_000_000)]
+
+
+def test_encode_as_list_digests_the_fields_values_in_order() -> None:
+    at = datetime(2024, 1, 1, 12, 0, 0, 750_000, tzinfo=UTC)
+    pos = Position(3, 7, at)
+    # Keys do not count; quantization and identities still apply.
+    assert q.digest(pos) == q.digest([3, 7, at.replace(microsecond=0)])
+    assert q.digest(pos, "meaning") == q.digest([3, at.replace(microsecond=0)])
+
+
+def test_encode_as_list_exports_an_object_with_order() -> None:
+    pos = Position(3, 7, datetime(2024, 1, 1, tzinfo=UTC))
+    identity = q.identity_of(Position)
+    (definition,) = identity.to_json()["definitions"].values()
+    assert definition["object"]["order"] == ["line", "column", "at"]
+    # The exported identity gives the class's JSON form the class's digest.
+    source = {**dataclasses.asdict(pos), "at": "2024-01-01T00:00:00Z"}
+    assert identity.digest(source) == q.digest(pos)
+
+
+def test_encode_as_list_has_a_place_for_every_field() -> None:
+    for marker in (q.OmitNone(), q.OmitEmpty(), q.Flatten()):
+
+        @q.digestible(encode_as="list")
+        @dataclass
+        class Bad:
+            a: Annotated[Any, marker]
+
+        with pytest.raises(TypeError, match='not with encode_as="list"'):
+            q.digest(Bad({}))
+    with pytest.raises(TypeError, match='encode_as is "map" or "list"'):
+        q.digestible(encode_as="tuple")  # type: ignore[call-overload]
+
+
+def test_encode_as_list_on_a_typed_dict() -> None:
+    @q.digestible(encode_as="list")
+    class Row(TypedDict):
+        b: int
+        a: str
+
+    identity = q.Identity(Row)
+    assert identity.digest({"a": "x", "b": "2"}) == q.digest([2, "x"])

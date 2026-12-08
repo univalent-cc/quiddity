@@ -174,10 +174,18 @@ class Builder:
         if new:
             self._building.add(name)
             try:
-                self.defs[name] = {"object": {"fields": self._fields(cls, identity)}}
+                self.defs[name] = self._object(cls, identity)
             finally:
                 self._building.discard(name)
         return {"ref": name}
+
+    def _object(self, cls: type, identity: str) -> Kind:
+        """A declared class's object kind: with ``order`` if it is encoded
+        as a list, its fields in the order they are declared."""
+        fields = self._fields(cls, identity)
+        if _declared.plan(cls, identity).as_list:
+            return {"object": {"fields": fields, "order": list(fields)}}
+        return {"object": {"fields": fields}}
 
     def _fields(self, cls: type, identity: str) -> dict[str, Any]:
         try:

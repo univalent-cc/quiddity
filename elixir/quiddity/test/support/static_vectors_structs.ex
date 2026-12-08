@@ -634,3 +634,9 @@ defmodule Declared.D016.Reading do
            identities: [coarse: [fields: [tags: [skip: true]]]]}
   defstruct [:label, :tags, :count, :price]
 end
+
+defmodule Declared.D017.Shelf do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [subtitle: [omit_empty: true], tags: [omit_empty: true]]}
+  defstruct [:title, :subtitle, :tags]
+end

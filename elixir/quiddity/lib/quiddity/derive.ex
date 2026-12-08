@@ -449,7 +449,7 @@ defmodule Quiddity.Derive do
       cond do
         opts[:flatten] -> enc.entries
         opts[:omit_nil] && Value.null?(value) -> []
-        opts[:omit_empty] && Value.empty?(value) -> []
+        opts[:omit_empty] && (Value.null?(value) or Value.empty?(value)) -> []
         true -> [{Value.contribution(Value.string(key)), Value.contribution(value)}]
       end
     rescue

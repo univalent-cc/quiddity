@@ -6,7 +6,7 @@ defmodule Quiddity.StaticVectorsTest do
   use ExUnit.Case, async: true
   import Quiddity.StaticVectors
 
-  @vectors_sha256 "7ad2fe8fd569cd75f509be095827f021839447f3f123bb2c123be6cdc080b25e"
+  @vectors_sha256 "fb0ce4bc93022746265ea2e43e64043ac337d7b38ebde96a79d61e1f0598fa86"
 
   test "generated from the current vector file" do
     path = Path.expand("../../../test-vectors/quiddity-v1.json", __DIR__)
@@ -2065,30 +2065,6 @@ defmodule Quiddity.StaticVectorsTest do
 
   test "075 object omit empty on each kind of empty value: digest" do
     check_digest([
-      {~S|{"s": "", "l": [], "t": [], "m": {}, "b": "", "o": {}, "n": 0, "z": null}|,
-       struct!(StaticVectors.V075.S1, [
-         {:s, ""},
-         {:l, []},
-         {:t, []},
-         {:m, %{}},
-         {:b, ""},
-         {:o, struct!(StaticVectors.V075.S2, [{:p, nil}])},
-         {:n, 0},
-         {:z, nil}
-       ]), "sha256:634c3b81d9826be4f4e477ab72f60fe8a1f88ddf7058525a4663d9692ac3c319",
-       &Quiddity.digest!/1},
-      {~S|{"s": "", "l": [], "t": [], "m": {}, "b": [], "o": {"p": null}, "n": 0}|,
-       struct!(StaticVectors.V075.S1, [
-         {:s, ""},
-         {:l, []},
-         {:t, []},
-         {:m, %{}},
-         {:b, ""},
-         {:o, struct!(StaticVectors.V075.S2, [{:p, nil}])},
-         {:n, 0},
-         {:z, nil}
-       ]), "sha256:634c3b81d9826be4f4e477ab72f60fe8a1f88ddf7058525a4663d9692ac3c319",
-       &Quiddity.digest!/1},
       {~S|{"s": " ", "l": [0], "t": [0], "m": {"": 0}, "b": "AA==", "o": {"p": 0}, "n": 0, "z": ""}|,
        struct!(StaticVectors.V075.S1, [
          {:s, " "},
@@ -3743,144 +3719,161 @@ defmodule Quiddity.StaticVectorsTest do
              )
            ) == "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51"
   end
+
+  test "declared 017 omit when empty leaves out null too" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D017.Shelf, title: "Dune", subtitle: nil, tags: nil),
+               :primary
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D017.Shelf, title: "Dune", subtitle: "", tags: []),
+               :primary
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D017.Shelf, title: "Dune", subtitle: "x", tags: ["a"]),
+               :primary
+             )
+           ) == "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85"
+  end
 end
 
 # Not translated, or not built natively:
-# number: value not built: "nan"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "NaN"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "-NAN"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "+Infinity"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "\u221e"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "1e400"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "1.7976931348623159e308"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "10000000000000000000000000000000000000000000000000000000000
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "-inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "-\u221e"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "\u2212\u221e"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "\u2212INF"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "-1e400"
-#   NaN or an infinity, which the BEAM has no float for
-# number: value not built: "-1000000000000000000000000000000000000000000000000000000000
-#   NaN or an infinity, which the BEAM has no float for
-# list, set and tuple: value not built: [[1], [1, 1]]
-#   repeated set members, which a MapSet holds once
-# map with integer keys: value not built: {"1": "a", "1.0": "b"}
-#   map keys that are equal, which an Elixir map holds once
-# map with integer keys: value not built: {"1.0": "a", "1": "b"}
-#   map keys that are equal, which an Elixir map holds once
-# quantize to decimals: value not built: {"x": "nan"}
-#   NaN or an infinity, which the BEAM has no float for
-# quantize to decimals: value not built: {"x": "-inf"}
-#   NaN or an infinity, which the BEAM has no float for
-# quantize an instant: value not built: {"at": "2024-01-01T00:00:00.999999999Z"}
-#   an instant with nanoseconds, which a DateTime does not hold
-# number from decimal text: value not built: "+inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "INFINITY"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "+infinity"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "+\u221e"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: " inf "
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "Inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "-infinity"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "\u2212infinity"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "\u2212inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "-INFINITY"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "\u2212\u221e"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "-Inf"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "+nan"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "nAn"
-#   NaN or an infinity, which the BEAM has no float for
-# number from decimal text: value not built: "\tNAN\n"
-#   NaN or an infinity, which the BEAM has no float for
-# instant: RFC 3339 edges: value not built: "1970-01-01T00:00:00.000000001Z"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant: RFC 3339 edges: value not built: {"secs_since_epoch": 0, "nanos_since_epoch": 1}
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant: RFC 3339 edges: value not built: "1969-12-31T23:59:59.999999999Z"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant: RFC 3339 edges: value not built: "9999-12-31T23:59:59.999999999Z"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant: RFC 3339 edges: value not built: {"secs_since_epoch": 1704067200, "nanos_since_epoch": 999999
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant: RFC 3339 edges: value not built: "2024-01-01T00:00:00.999999999Z"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in seconds: exact arithmetic: value not built: "1e-9"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in seconds: exact arithmetic: value not built: "0.000000001"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in seconds: exact arithmetic: value not built: "1704067200.123456789"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: "0.001"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: "1e-3"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: "1970-01-01T00:00:00.000000001Z"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: 1.5
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: "1.5"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: -0.5
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in microseconds: value not built: "-0.5"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in nanoseconds: value not built: 1
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in nanoseconds: value not built: "1"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in nanoseconds: value not built: "1.0"
-#   an instant with nanoseconds, which a DateTime does not hold
-# instant in nanoseconds: value not built: "1e0"
-#   an instant with nanoseconds, which a DateTime does not hold
-# duration: ISO 8601 edges: value not built: "PT0.000000001S"
-#   a duration with nanoseconds, which a Duration does not hold
-# duration: ISO 8601 edges: value not built: {"secs": 0, "nanos": 1}
-#   a duration with nanoseconds, which a Duration does not hold
-# duration: ISO 8601 edges: value not built: "-PT0.000000001S"
-#   a duration with nanoseconds, which a Duration does not hold
-# duration in milliseconds: value not built: "1e-6"
-#   a duration with nanoseconds, which a Duration does not hold
-# duration in milliseconds: value not built: "PT0.000000001S"
-#   a duration with nanoseconds, which a Duration does not hold
-# duration in nanoseconds: value not built: 7
-#   a duration with nanoseconds, which a Duration does not hold
-# duration in nanoseconds: value not built: "7"
-#   a duration with nanoseconds, which a Duration does not hold
-# duration in nanoseconds: value not built: "PT0.000000007S"
-#   a duration with nanoseconds, which a Duration does not hold
-# map with bool keys: value not built: {"true": 1, "yes": 1}
-#   map keys that are equal, which an Elixir map holds once
-# map with uuid keys: value not built: {"67e55044-10b1-426f-9247-bb680e5fe0c8": 1, "67E55044-10B1-4
-#   map keys that are equal, which an Elixir map holds once
-# quantize a negative duration: value not built: {"d": "PT0.999999999S"}
-#   a duration with nanoseconds, which a Duration does not hold
-# set of strings: canonical order, duplicates kept: value not built: ["a", "a"]
-#   repeated set members, which a MapSet holds once
-# set of integers sorts by encoding: value not built: [1, 1.0, "1"]
-#   repeated set members, which a MapSet holds once
+# number: value not built: "nan": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "NaN": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "-NAN": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "inf": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "+Infinity": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "\u221e": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "1e400": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "1.7976931348623159e308": NaN or an infinity, which the BEAM has no
+#   float for
+# number: value not built: "10000000000000000000000000000000000000000000000000000000000: NaN or an
+#   infinity, which the BEAM has no float for
+# number: value not built: "-inf": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "-\u221e": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "\u2212\u221e": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "\u2212INF": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "-1e400": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "-1000000000000000000000000000000000000000000000000000000000: NaN or an
+#   infinity, which the BEAM has no float for
+# list, set and tuple: value not built: [[1], [1, 1]]: repeated set members, which a MapSet holds
+#   once
+# map with integer keys: value not built: {"1": "a", "1.0": "b"}: map keys that are equal, which
+#   an Elixir map holds once
+# map with integer keys: value not built: {"1.0": "a", "1": "b"}: map keys that are equal, which
+#   an Elixir map holds once
+# quantize to decimals: value not built: {"x": "nan"}: NaN or an infinity, which the BEAM has no
+#   float for
+# quantize to decimals: value not built: {"x": "-inf"}: NaN or an infinity, which the BEAM has no
+#   float for
+# quantize an instant: value not built: {"at": "2024-01-01T00:00:00.999999999Z"}: an instant with
+#   nanoseconds, which a DateTime does not hold
+# number from decimal text: value not built: "+inf": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "INFINITY": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "+infinity": NaN or an infinity, which the BEAM has
+#   no float for
+# number from decimal text: value not built: "+\u221e": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: " inf ": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "Inf": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "-infinity": NaN or an infinity, which the BEAM has
+#   no float for
+# number from decimal text: value not built: "\u2212infinity": NaN or an infinity, which the BEAM
+#   has no float for
+# number from decimal text: value not built: "\u2212inf": NaN or an infinity, which the BEAM has
+#   no float for
+# number from decimal text: value not built: "-INFINITY": NaN or an infinity, which the BEAM has
+#   no float for
+# number from decimal text: value not built: "\u2212\u221e": NaN or an infinity, which the BEAM
+#   has no float for
+# number from decimal text: value not built: "-Inf": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "+nan": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "nAn": NaN or an infinity, which the BEAM has no
+#   float for
+# number from decimal text: value not built: "\tNAN\n": NaN or an infinity, which the BEAM has no
+#   float for
+# instant: RFC 3339 edges: value not built: "1970-01-01T00:00:00.000000001Z": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant: RFC 3339 edges: value not built: {"secs_since_epoch": 0, "nanos_since_epoch": 1}: an
+#   instant with nanoseconds, which a DateTime does not hold
+# instant: RFC 3339 edges: value not built: "1969-12-31T23:59:59.999999999Z": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant: RFC 3339 edges: value not built: "9999-12-31T23:59:59.999999999Z": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant: RFC 3339 edges: value not built: {"secs_since_epoch": 1704067200, "nanos_since_epoch":
+#   999999: an instant with nanoseconds, which a DateTime does not hold
+# instant: RFC 3339 edges: value not built: "2024-01-01T00:00:00.999999999Z": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant in seconds: exact arithmetic: value not built: "1e-9": an instant with nanoseconds,
+#   which a DateTime does not hold
+# instant in seconds: exact arithmetic: value not built: "0.000000001": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant in seconds: exact arithmetic: value not built: "1704067200.123456789": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant in microseconds: value not built: "0.001": an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in microseconds: value not built: "1e-3": an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in microseconds: value not built: "1970-01-01T00:00:00.000000001Z": an instant with
+#   nanoseconds, which a DateTime does not hold
+# instant in microseconds: value not built: 1.5: an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in microseconds: value not built: "1.5": an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in microseconds: value not built: -0.5: an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in microseconds: value not built: "-0.5": an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in nanoseconds: value not built: 1: an instant with nanoseconds, which a DateTime does
+#   not hold
+# instant in nanoseconds: value not built: "1": an instant with nanoseconds, which a DateTime does
+#   not hold
+# instant in nanoseconds: value not built: "1.0": an instant with nanoseconds, which a DateTime
+#   does not hold
+# instant in nanoseconds: value not built: "1e0": an instant with nanoseconds, which a DateTime
+#   does not hold
+# duration: ISO 8601 edges: value not built: "PT0.000000001S": a duration with nanoseconds, which
+#   a Duration does not hold
+# duration: ISO 8601 edges: value not built: {"secs": 0, "nanos": 1}: a duration with nanoseconds,
+#   which a Duration does not hold
+# duration: ISO 8601 edges: value not built: "-PT0.000000001S": a duration with nanoseconds, which
+#   a Duration does not hold
+# duration in milliseconds: value not built: "1e-6": a duration with nanoseconds, which a Duration
+#   does not hold
+# duration in milliseconds: value not built: "PT0.000000001S": a duration with nanoseconds, which
+#   a Duration does not hold
+# duration in nanoseconds: value not built: 7: a duration with nanoseconds, which a Duration does
+#   not hold
+# duration in nanoseconds: value not built: "7": a duration with nanoseconds, which a Duration
+#   does not hold
+# duration in nanoseconds: value not built: "PT0.000000007S": a duration with nanoseconds, which a
+#   Duration does not hold
+# map with bool keys: value not built: {"true": 1, "yes": 1}: map keys that are equal, which an
+#   Elixir map holds once
+# map with uuid keys: value not built: {"67e55044-10b1-426f-9247-bb680e5fe0c8": 1,
+#   "67E55044-10B1-4: map keys that are equal, which an Elixir map holds once
+# object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [],
+#   "m": {}, "b": "", "o": {}, "n": : a null in a field omitted when empty but not when null,
+#   which a static API's omit_empty leaves out (spec 6.5)
+# object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [],
+#   "m": {}, "b": [], "o": {"p": nul: a null in a field omitted when empty but not when null,
+#   which a static API's omit_empty leaves out (spec 6.5)
+# quantize a negative duration: value not built: {"d": "PT0.999999999S"}: a duration with
+#   nanoseconds, which a Duration does not hold
+# set of strings: canonical order, duplicates kept: value not built: ["a", "a"]: repeated set
+#   members, which a MapSet holds once
+# set of integers sorts by encoding: value not built: [1, 1.0, "1"]: repeated set members, which a
+#   MapSet holds once

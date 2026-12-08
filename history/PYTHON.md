@@ -215,6 +215,18 @@ a field holds, as Rust's `identity = J` does, rather than being refused
 unless the field holds a declared value itself; and an exported identity
 reads them under `name` too.
 
+Changed 2026-12-07, from the static harness (test-vectors/python_static.py,
+which translates the identity vectors into declared classes and into
+types): `@digestible(encode_as="list")` digests a class as the list of its
+fields' values, in the order they are declared, and exports it as an object
+with `order`, as Rust's `encode_as = list` and Elixir's `encode_as: :list`
+do; `OmitNone`, `OmitEmpty` and `Flatten` are refused with it. There was no
+declared form of an object with `order`: a `NamedTuple` digests the same,
+but is a tuple in an identity, as its JSON form is an array. A `TypedDict`'s
+members are read in the order they are declared, not sorted, so that one
+with `encode_as="list"` keeps it. And Rust and Elixir now leave out null
+under "omit when empty", as `OmitEmpty` does (PP4; DESIGN.md, D6).
+
 ## PY7. Types as kinds
 
 For exporting declared classes (PY5) and for kinds written as types (PY6):

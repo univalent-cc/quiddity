@@ -21410,6 +21410,74 @@
           }
         }
       ]
+    },
+    {
+      "name": "omit when empty leaves out null too",
+      "types": {
+        "Shelf": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "subtitle",
+              "type": {
+                "optional": "string"
+              },
+              "omit": [
+                "empty"
+              ]
+            },
+            {
+              "name": "tags",
+              "type": {
+                "optional": {
+                  "list": "string"
+                }
+              },
+              "omit": [
+                "empty"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shelf",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "subtitle": null,
+            "tags": null
+          },
+          "digests": {
+            "primary": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          }
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "subtitle": "",
+            "tags": []
+          },
+          "digests": {
+            "primary": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          }
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "subtitle": "x",
+            "tags": [
+              "a"
+            ]
+          },
+          "digests": {
+            "primary": "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85"
+          }
+        }
+      ]
     }
   ]
 }

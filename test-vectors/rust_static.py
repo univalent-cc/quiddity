@@ -36,6 +36,7 @@ import struct
 import subprocess
 import sys
 
+import qdecl
 import qident
 import qref
 
@@ -84,6 +85,11 @@ APPROVED = {
     ("value", "quantize a negative duration", '{"d": "-PT0.5S"}'): NEGATIVE_QUANTIZED,
     ("value", "quantize a negative duration", '{"d": "-PT1S"}'): NEGATIVE_QUANTIZED,
     ("value", "any normalizes numbers", "1e+300"): BIG_ANY,
+    # Decided 2026-12-07: a static omit_empty leaves out null too.
+    ("value", "object: omit empty on each kind of empty value",
+     '{"s": "", "l": [], "t": [], "m": {}, "b": "", "o": {}, "n": 0, "z": null}'): qdecl.EMPTY_KEEPS_NULL,
+    ("value", "object: omit empty on each kind of empty value",
+     '{"s": "", "l": [], "t": [], "m": {}, "b": [], "o": {"p": null}, "n": 0}'): qdecl.EMPTY_KEEPS_NULL,
 }
 
 # Kinds whose values are never an empty string, list, set or map.
@@ -531,7 +537,10 @@ def translate(identity, case, flags):
         if c.get("error"):
             continue
         try:
-            expr = types.value(root, identity["root"], qident.parse_json(json.dumps(c["source"])))
+            source = qident.parse_json(json.dumps(c["source"]))
+            if qdecl.keeps_null(identity, source, c["digest"]):
+                raise Untranslatable(qdecl.EMPTY_KEEPS_NULL)
+            expr = types.value(root, identity["root"], source)
             values.append((json.dumps(c["source"]), expr, c["digest"]))
         except Untranslatable as e:
             skipped.append((json.dumps(c["source"]), str(e)))

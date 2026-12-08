@@ -13,7 +13,15 @@ and, so that their typespecs can be read, the structs in
 `test/support/static_vectors_structs.ex`); its fields are declared with
 typespecs where one says what the identity says, and with `kind:`
 otherwise. The `declared` section is implemented (`test-vectors/qdecl.py`),
-with Rust and Elixir harnesses. Python's is not done.
+with Rust and Elixir harnesses. Python's is implemented likewise
+(`test-vectors/python_static.py`, writing `python/tests/test_static_vectors.py`),
+through both of its static routes: declared classes (dataclasses with
+markers), whose export and digests are checked, and kinds written as types
+(TypedDicts and the like), whose identity's export and digests are checked;
+where Python has no type for a kind, the annotation holds an identity, as
+Elixir's `kind:` does. It found that "omit when empty" kept null in Rust and
+Elixir but not in Python (now left out everywhere), and that Python had no
+declared form of an object with `order` (now `@digestible(encode_as="list")`).
 
 ## Goal
 

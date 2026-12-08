@@ -6,7 +6,7 @@ use quiddity::Quiddity;
 
 /// The SHA-256 of the vector file these tests were generated from.
 pub(crate) const VECTORS_SHA256: &str =
-    "7ad2fe8fd569cd75f509be095827f021839447f3f123bb2c123be6cdc080b25e";
+    "fb0ce4bc93022746265ea2e43e64043ac337d7b38ebde96a79d61e1f0598fa86";
 
 /// integer
 mod v000_integer {
@@ -5147,53 +5147,20 @@ mod v075_object_omit_empty_on_each_kind_of_empty_value {
 
     #[test]
     fn digest() {
-        let cases: ::std::vec::Vec<(&str, Root, &str)> = ::std::vec![
-            (
-                "{\"s\": \"\", \"l\": [], \"t\": [], \"m\": {}, \"b\": \"\", \"o\": {}, \"n\": 0, \"z\": null}",
-                S1 {
-                    f0: ::std::string::String::from(""),
-                    f1: ::std::vec![],
-                    f2: ::std::vec![],
-                    f3: ::std::collections::BTreeMap::from([]),
-                    f4: ::bytes::Bytes::from_static(&[]),
-                    f5: S2 { f0: None },
-                    f6: 0i128,
-                    f7: None
-                },
-                "sha256:634c3b81d9826be4f4e477ab72f60fe8a1f88ddf7058525a4663d9692ac3c319"
-            ),
-            (
-                "{\"s\": \"\", \"l\": [], \"t\": [], \"m\": {}, \"b\": [], \"o\": {\"p\": null}, \"n\": 0}",
-                S1 {
-                    f0: ::std::string::String::from(""),
-                    f1: ::std::vec![],
-                    f2: ::std::vec![],
-                    f3: ::std::collections::BTreeMap::from([]),
-                    f4: ::bytes::Bytes::from_static(&[]),
-                    f5: S2 { f0: None },
-                    f6: 0i128,
-                    f7: None
-                },
-                "sha256:634c3b81d9826be4f4e477ab72f60fe8a1f88ddf7058525a4663d9692ac3c319"
-            ),
-            (
-                "{\"s\": \" \", \"l\": [0], \"t\": [0], \"m\": {\"\": 0}, \"b\": \"AA==\", \"o\": {\"p\": 0}, \"n\": 0, \"z\": \"\"}",
-                S1 {
-                    f0: ::std::string::String::from(" "),
-                    f1: ::std::vec![0i128],
-                    f2: ::std::vec![0i128],
-                    f3: ::std::collections::BTreeMap::from([(
-                        ::std::string::String::from(""),
-                        0i128
-                    )]),
-                    f4: ::bytes::Bytes::from_static(&[0u8,]),
-                    f5: S2 { f0: Some(0i128) },
-                    f6: 0i128,
-                    f7: Some(::std::string::String::from(""))
-                },
-                "sha256:50924acb85849d1fd68532843a1c1e66610bc9700d632c968cedd7ea3ca55830"
-            ),
-        ];
+        let cases: ::std::vec::Vec<(&str, Root, &str)> = ::std::vec![(
+            "{\"s\": \" \", \"l\": [0], \"t\": [0], \"m\": {\"\": 0}, \"b\": \"AA==\", \"o\": {\"p\": 0}, \"n\": 0, \"z\": \"\"}",
+            S1 {
+                f0: ::std::string::String::from(" "),
+                f1: ::std::vec![0i128],
+                f2: ::std::vec![0i128],
+                f3: ::std::collections::BTreeMap::from([(::std::string::String::from(""), 0i128)]),
+                f4: ::bytes::Bytes::from_static(&[0u8,]),
+                f5: S2 { f0: Some(0i128) },
+                f6: 0i128,
+                f7: Some(::std::string::String::from(""))
+            },
+            "sha256:50924acb85849d1fd68532843a1c1e66610bc9700d632c968cedd7ea3ca55830"
+        ),];
         check_digest(cases);
     }
 }
@@ -8759,6 +8726,62 @@ mod d016_omission_rounding_and_sets_with_identities {
     }
 }
 
+/// Declared: omit when empty leaves out null too
+mod d017_omit_when_empty_leaves_out_null_too {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Shelf {
+        pub title: ::std::string::String,
+        #[quiddity(omit_empty)]
+        pub subtitle: ::std::option::Option<::std::string::String>,
+        #[quiddity(omit_empty)]
+        pub tags: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shelf {
+                title: ::std::string::String::from("Dune"),
+                subtitle: None,
+                tags: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"subtitle\": null, \"tags\": null}"
+        );
+        assert_eq!(
+            (Shelf {
+                title: ::std::string::String::from("Dune"),
+                subtitle: Some(::std::string::String::from("")),
+                tags: Some(::std::vec![])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"subtitle\": \"\", \"tags\": []}"
+        );
+        assert_eq!(
+            (Shelf {
+                title: ::std::string::String::from("Dune"),
+                subtitle: Some(::std::string::String::from("x")),
+                tags: Some(::std::vec![::std::string::String::from("a")])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"subtitle\": \"x\", \"tags\": [\"a\"]}"
+        );
+    }
+}
+
 // Not translated, or not built natively:
 // bytes as hex: export not compared: OPTION: hex text is a reading option, which a static type does not have
 // instant in milliseconds: export not compared: OPTION: a unit is a reading option, which a static type does not have
@@ -8778,6 +8801,8 @@ mod d016_omission_rounding_and_sets_with_identities {
 // map with instant keys in seconds: export not compared: OPTION: a unit is a reading option, which a static type does not have
 // union: null and instant in milliseconds: export not compared: OPTION: a unit is a reading option, which a static type does not have
 // union: objects told apart by member name, not by key: export not compared: MODEL: Rust's export takes a field's serde name to be its key (6.8), so it cannot tell apart objects whose renames give them the same keys
+// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": "", "o": {}, "n": : a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": [], "o": {"p": nul: a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
 // quantize a negative duration: value not built: {"d": "-PT0.5S"}: a negative duration, which Duration cannot hold
 // quantize a negative duration: value not built: {"d": "-PT1S"}: a negative duration, which Duration cannot hold
 // quantize an instant given in milliseconds: export not compared: OPTION: a unit is a reading option, which a static type does not have

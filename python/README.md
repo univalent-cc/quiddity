@@ -139,8 +139,10 @@ Each marker takes identity names after its own arguments:
 an identity, a marker scoped to it takes precedence over an unscoped one.
 
 `@q.digestible` takes `domain`, `identities` (the names besides
-`"primary"`), and `rename_all`, a case convention for every field's key
-as serde names them (`"camelCase"`, `"kebab-case"`, …). A dataclass
+`"primary"`), `rename_all`, a case convention for every field's key
+as serde names them (`"camelCase"`, `"kebab-case"`, …), and
+`encode_as="list"`, which digests the class as the list of its fields'
+values in the order they are declared, rather than as a map. A dataclass
 without the decorator is digested with the defaults.
 
 A class can also digest itself: `__quiddity__(self, identity)` returns the
@@ -220,7 +222,9 @@ changed copies, and `q.digest(identity)` is its own digest.
 ### Lists and unions
 
 An object's `order`, in an identity's JSON form, digests it as a list of its
-field values; a `NamedTuple` is always digested as a list, in field order.
+field values; a declared class with `@q.digestible(encode_as="list")` exports
+as one. A `NamedTuple` is always digested as a list, in field order, and is a
+tuple in an identity, as its JSON form is an array.
 A union type such as `int | str` reads a value with whichever alternative
 accepts its type. `Annotated[A | B, q.Tagged("type")]` is a tagged union of
 declared classes, each naming its variant in a `Literal` field; external and

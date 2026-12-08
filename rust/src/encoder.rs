@@ -63,10 +63,15 @@ impl Contribution {
         c
     }
 
-    /// Whether this is the encoding of an empty string, list, set or map
-    /// (spec 5.6): a count of 0, then the tag.
-    pub(crate) fn is_empty_value(&self) -> bool {
-        matches!(self.as_bytes(), [0, 0, 0, 0, 0, 0, 0, 0, t] if matches!(*t, tag::STRING | tag::LIST | 0x31 | tag::MAP))
+    /// Whether this is the encoding of null, or of an empty string, list,
+    /// set or map (a count of 0, then the tag): what the derive's
+    /// `omit_empty` leaves out (spec 6.5).
+    pub(crate) fn is_null_or_empty(&self) -> bool {
+        match self.as_bytes() {
+            [tag::NULL] => true,
+            [0, 0, 0, 0, 0, 0, 0, 0, t] => matches!(*t, tag::STRING | tag::LIST | 0x31 | tag::MAP),
+            _ => false,
+        }
     }
 }
 
@@ -688,12 +693,13 @@ impl FieldsEncoder<'_> {
     }
 
     /// Adds the field `name`, whose value is the one value `f` writes,
-    /// unless that value is an empty string, list, set or map: the derive's
-    /// `omit_empty` (spec 5.6). The value is written once, whatever its type.
+    /// unless that value is null or an empty string, list, set or map: the
+    /// derive's `omit_empty` (spec 6.5). The value is written once, whatever
+    /// its type.
     #[doc(hidden)]
     pub fn field_with_unless_empty(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
         let (value, ()) = contribution_of(f);
-        if !value.is_empty_value() {
+        if !value.is_null_or_empty() {
             self.field_contribution(name, &value);
         }
     }
@@ -722,7 +728,7 @@ impl FieldsEncoder<'_> {
         f: impl FnOnce(&mut Encoder),
     ) {
         let (value, ()) = contribution_of(f);
-        if !value.is_empty_value() {
+        if !value.is_null_or_empty() {
             self.write_field(name, key, &value);
         }
     }

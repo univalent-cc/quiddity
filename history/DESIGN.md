@@ -334,6 +334,19 @@ types that can be empty, so that `omit_empty` on an integer or a bool
 still fails to compile. Python, TypeScript and Elixir already allowed it,
 as spec 5.6 does.
 
+Changed 2026-12-07, decided by the maintainer from the Python harness:
+`omit_empty` leaves out null as well as an empty value, in every static API
+(Rust's derive, Elixir's derive, Python's `OmitEmpty`, which already did,
+history/PYTHON.md, PP4): for an `Option<T>`, `None` as well as `Some` of an
+empty value. All three exported such a field as omitted when null and when
+empty, since a member left out of the JSON form reads as null; Rust and
+Elixir kept a null in the digest, so a declared type's digest differed from
+its export's digest of its JSON form, and the same declaration gave Python
+a different digest. An identity's `"omit": ["empty"]` without `"none"`
+still keeps null (spec 5.6): it has no static form where the value is null,
+an approved limit of each harness (`qdecl.EMPTY_KEEPS_NULL`). The digests of
+values with a null in such a field change.
+
 ## D7. Trait structure
 
 The primary identity, the one `quiddity()` uses, is a marker type like any

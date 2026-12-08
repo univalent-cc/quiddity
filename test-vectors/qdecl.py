@@ -22,7 +22,7 @@ Field options, under the identity being digested:
               identity `name` (by default, its primary identity)
     flatten   true: a declared value's entries, or a map's, are written into
               the containing map; a key written twice is an error
-    omit      ["none"], ["empty"] or both
+    omit      ["none"], ["empty"] or both; "empty" leaves out null too
     quantize, decimals, set   as in an identity's fields (spec 5.6)
 
 A field's key is its `rename`, or else its name under the type's
@@ -30,6 +30,8 @@ A field's key is its `rename`, or else its name under the type's
 the order declared; a map is sorted anyway, and a list is not declared.
 The domain applies at the top level only (spec 4.2).
 """
+
+import copy
 
 import qident
 import qref
@@ -86,7 +88,9 @@ def entries(types, name, identity, value):
             continue
         lowered = lower(types, field["type"], nested, v)
         omit = field.get("omit", [])
-        if ("none" in omit and lowered is None) or ("empty" in omit and qident.is_empty(lowered)):
+        # A static API's "omit when empty" leaves out null too (spec 6.5).
+        if ("none" in omit and lowered is None) or (
+                "empty" in omit and (lowered is None or qident.is_empty(lowered))):
             continue
         if field.get("set"):
             lowered = qref.Set(lowered)
@@ -120,6 +124,34 @@ def value(types, name, identity, v):
     if len(set(keys)) != len(keys):
         raise DeclaredError(f"a key is written twice in {name}")
     return qref.Map(found)
+
+
+# A static API's "omit when empty" leaves out null too (spec 6.5), so an
+# identity's field omitted when empty but not when null has no static form
+# where its value is null.
+EMPTY_KEEPS_NULL = ("a null in a field omitted when empty but not when null, which a static "
+                    "API's omit_empty leaves out (spec 6.5)")
+
+
+def keeps_null(identity, source, digest):
+    """Whether the vector's `digest` of `source` differs from what a static
+    API's omission gives: a null kept in a field omitted when empty."""
+    static = copy.deepcopy(identity)
+
+    def walk(k):
+        if isinstance(k, list):
+            for x in k:
+                walk(x)
+        elif isinstance(k, dict):
+            if "fields" in k and isinstance(k["fields"], dict):
+                for f in k["fields"].values():
+                    if "empty" in f.get("omit", []) and "none" not in f["omit"]:
+                        f["omit"] = ["empty", "none"]
+            for x in k.values():
+                walk(x)
+
+    walk(static)
+    return qref.text(qident.digest(static, source)) != digest
 
 
 def digest(types, root, identity, v):

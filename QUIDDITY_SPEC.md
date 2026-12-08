@@ -1087,7 +1087,7 @@ Field attributes:
 | `identity = J` | The field's value is encoded under the field type's identity `J`: a derived value directly, and the derived values a sequence, set, map or `Option` holds, which are encoded under `J` as their container is. Without it, a field's value is encoded under the field type's primary identity, whatever identity the enclosing type is being encoded under. |
 | `with = path` | The field's value is encoded by calling `path(&field, &mut Encoder)`. |
 | `omit_none` | When the field is null, the field's entry is omitted: `None`, `()`, a `serde_json::Value` that is `Null`, or such a value behind a reference or smart pointer. `Some(x)` is not omitted, even when `x` is null. The field's type MUST be one of these; otherwise compile error. |
-| `omit_empty` | When the field's value, under the identity it is written with, is an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `Some` of such a value. A derived struct's value is empty when it has no fields, or when all of them are omitted. The field's type MUST be one that can be empty: one that encodes as a string, list, set or map, a derived struct or enum, or an `Option` of one; otherwise compile error (an integer or a bool is never empty). |
+| `omit_empty` | When the field's value, under the identity it is written with, is null, or an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `None`, or `Some` of such a value. A derived struct's value is empty when it has no fields, or when all of them are omitted. The field's type MUST be one that can be empty: one that encodes as a string, list, set or map, a derived struct or enum, or an `Option` of one; otherwise compile error (an integer or a bool is never empty). |
 | `omit_if = path` | When `path(&field)` returns `true`, the field's entry is omitted. |
 | `quantize = q` | The field's value is quantized to a multiple of `q` (5.6). The field's type MUST be an integer type, `Duration` or `SystemTime` (in nanoseconds), or an `Option` of one; otherwise compile error. |
 | `decimals = d` | The field's value is quantized to a multiple of `10^−d` (5.6), `d` from −300 to 300. The field's type MUST be `f32`, `f64` or an `Option` of one; otherwise compile error. An `f32` stands for the shortest decimal that rounds to it as a binary32. |
@@ -1228,7 +1228,8 @@ with `omit_none` exports with the condition `"none"`. A field with
 `omit_empty` exports as `{"union": ["null", k]}` with the conditions
 `"none"` and `"empty"`: serde leaves such a field out when told to skip
 empty values (`skip_serializing_if`), and a missing member reads as null
-(5.6), which is then omitted as the empty value would have been.
+(5.6), which is then omitted as the empty value would have been, and as
+the field's null is.
 
 A derived struct with named fields exports as an object kind, with
 `order` if it is encoded as a list; a newtype or transparent struct as the
