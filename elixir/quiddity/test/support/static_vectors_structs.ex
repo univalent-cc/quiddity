@@ -447,6 +447,14 @@ defmodule Declared.D000.Book do
   @derive {Quiddity.Digester,
            rename_all: :camel_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D001.Book do
@@ -454,6 +462,14 @@ defmodule Declared.D001.Book do
   @derive {Quiddity.Digester,
            rename_all: :pascal_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D002.Book do
@@ -461,6 +477,14 @@ defmodule Declared.D002.Book do
   @derive {Quiddity.Digester,
            rename_all: :snake_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D003.Book do
@@ -468,6 +492,14 @@ defmodule Declared.D003.Book do
   @derive {Quiddity.Digester,
            rename_all: :kebab_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D004.Book do
@@ -475,6 +507,14 @@ defmodule Declared.D004.Book do
   @derive {Quiddity.Digester,
            rename_all: :screaming_snake_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D005.Book do
@@ -482,6 +522,14 @@ defmodule Declared.D005.Book do
   @derive {Quiddity.Digester,
            rename_all: :screaming_kebab_case, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D006.Book do
@@ -489,6 +537,14 @@ defmodule Declared.D006.Book do
   @derive {Quiddity.Digester,
            rename_all: :lowercase, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D007.Book do
@@ -496,6 +552,14 @@ defmodule Declared.D007.Book do
   @derive {Quiddity.Digester,
            rename_all: :uppercase, fields: [subtitle_text: [rename: "subtitle"]]}
   defstruct [:title, :page_count, :first_published_year, :isbn13, :subtitle_text]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          first_published_year: integer(),
+          isbn13: String.t(),
+          subtitle_text: String.t()
+        }
 end
 
 defmodule Declared.D008.Book do
@@ -507,6 +571,14 @@ defmodule Declared.D008.Book do
              routing: [fields: [shelf: [skip: false]]]
            ]}
   defstruct [:title, :page_count, :last_opened, :shelf, :edition_count]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          last_opened: integer(),
+          shelf: String.t(),
+          edition_count: integer()
+        }
 end
 
 defmodule Declared.D009.Book do
@@ -518,6 +590,13 @@ defmodule Declared.D009.Book do
              meaning: [fields: [author_names: [rename: "by"], series_name: [rename: "series"]]]
            ]}
   defstruct [:title, :page_count, :author_names, :series_name]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          author_names: [String.t()],
+          series_name: String.t()
+        }
 end
 
 defmodule Declared.D010.Edition do
@@ -527,6 +606,7 @@ defmodule Declared.D010.Edition do
              short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
            ]}
   defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
 end
 
 defmodule Declared.D010.Book do
@@ -543,6 +623,14 @@ defmodule Declared.D010.Book do
              ]
            ]}
   defstruct [:title, :page_count, :edition, :other_editions, :first_edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D010.Edition.t(),
+          other_editions: [Declared.D010.Edition.t()],
+          first_edition: Declared.D010.Edition.t() | nil
+        }
 end
 
 defmodule Declared.D011.Edition do
@@ -552,6 +640,7 @@ defmodule Declared.D011.Edition do
              short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
            ]}
   defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
 end
 
 defmodule Declared.D011.Shelf do
@@ -568,6 +657,13 @@ defmodule Declared.D011.Shelf do
              ]
            ]}
   defstruct [:by_label, :stacked, :spare, :label]
+
+  @type t :: %__MODULE__{
+          by_label: %{optional(String.t()) => Declared.D011.Edition.t()},
+          stacked: [[Declared.D011.Edition.t()]],
+          spare: Declared.D011.Edition.t() | nil,
+          label: String.t()
+        }
 end
 
 defmodule Declared.D012.Edition do
@@ -577,36 +673,311 @@ defmodule Declared.D012.Edition do
              short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
            ]}
   defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
 end
 
-defmodule Declared.D012.Book do
+defmodule Declared.D012.Shelf do
   @moduledoc false
-  @derive {Quiddity.Digester, rename_all: :camel_case, fields: [edition: [flatten: true]]}
-  defstruct [:title, :page_count, :edition]
+  @derive {Quiddity.Digester,
+           fields: [
+             editions: [encode_as: :set],
+             spares: [identity: :short, omit_empty: true, encode_as: :set]
+           ],
+           identities: [
+             meaning: [fields: [editions: [identity: :short], spares: [identity: :primary]]]
+           ]}
+  defstruct [:label, :editions, :spares]
+
+  @type t :: %__MODULE__{
+          label: String.t(),
+          editions: [Declared.D012.Edition.t()],
+          spares: [Declared.D012.Edition.t()]
+        }
 end
 
-defmodule Declared.D013.Book do
-  @moduledoc false
-  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
-  defstruct [:title, :page_count, :extra]
-end
-
-defmodule Declared.D014.Edition do
+defmodule Declared.D013.Edition do
   @moduledoc false
   @derive {Quiddity.Digester,
            identities: [
              short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
            ]}
   defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D013.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, rename_all: :camel_case, fields: [edition: [flatten: true]]}
+  defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D013.Edition.t()
+        }
 end
 
 defmodule Declared.D014.Book do
   @moduledoc false
-  @derive {Quiddity.Digester, fields: [edition: [flatten: true]]}
-  defstruct [:isbn, :edition]
+  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
+  defstruct [:title, :page_count, :extra]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          extra: %{optional(String.t()) => integer()}
+        }
 end
 
 defmodule Declared.D015.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D015.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [edition: [flatten: true]]}
+  defstruct [:isbn, :edition]
+  @type t :: %__MODULE__{isbn: String.t(), edition: Declared.D015.Edition.t()}
+end
+
+defmodule Declared.D016.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D016.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           fields: [edition: [flatten: true]],
+           identities: [meaning: [fields: [edition: [identity: :short]]]]}
+  defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D016.Edition.t()
+        }
+end
+
+defmodule Declared.D017.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D017.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [edition: [flatten: true]]}
+  defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D017.Edition.t() | nil
+        }
+end
+
+defmodule Declared.D018.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
+  defstruct [:title, :page_count, :extra]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          extra: %{optional(String.t()) => integer()} | nil
+        }
+end
+
+defmodule Declared.D019.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D019.Shelf do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           fields: [by_label: [flatten: true]],
+           identities: [meaning: [fields: [by_label: [identity: :short]]]]}
+  defstruct [:label, :by_label]
+
+  @type t :: %__MODULE__{
+          label: String.t(),
+          by_label: %{optional(String.t()) => Declared.D019.Edition.t()}
+        }
+end
+
+defmodule Declared.D020.Printing do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:number, :run_size]
+  @type t :: %__MODULE__{number: integer(), run_size: integer()}
+end
+
+defmodule Declared.D020.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester, rename_all: :camel_case, fields: [printing: [flatten: true]]}
+  defstruct [:isbn, :binding_kind, :printing]
+
+  @type t :: %__MODULE__{
+          isbn: String.t(),
+          binding_kind: String.t(),
+          printing: Declared.D020.Printing.t()
+        }
+end
+
+defmodule Declared.D020.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, rename_all: :kebab_case, fields: [edition: [flatten: true]]}
+  defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D020.Edition.t()
+        }
+end
+
+defmodule Declared.D021.Printing do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:number]
+  @type t :: %__MODULE__{number: integer()}
+end
+
+defmodule Declared.D021.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [printing: [flatten: true]]}
+  defstruct [:isbn, :printing]
+  @type t :: %__MODULE__{isbn: String.t(), printing: Declared.D021.Printing.t()}
+end
+
+defmodule Declared.D021.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [edition: [flatten: true]]}
+  defstruct [:number, :edition]
+  @type t :: %__MODULE__{number: integer(), edition: Declared.D021.Edition.t()}
+end
+
+defmodule Declared.D022.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D022.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [edition: [flatten: true], extra: [flatten: true]]}
+  defstruct [:title, :edition, :extra]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          edition: Declared.D022.Edition.t(),
+          extra: %{optional(String.t()) => integer()}
+        }
+end
+
+defmodule Declared.D023.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           fields: [subtitle: [omit_nil: true], extra: [flatten: true]],
+           identities: [meaning: [fields: [page_count: [rename: "pages"], shelf: [skip: true]]]]}
+  defstruct [:title, :page_count, :subtitle, :shelf, :extra]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          subtitle: String.t() | nil,
+          shelf: String.t(),
+          extra: %{optional(String.t()) => integer()}
+        }
+end
+
+defmodule Declared.D024.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           fields: [extra: [flatten: true]],
+           identities: [meaning: [fields: [extra: [skip: true]]]]}
+  defstruct [:title, :extra]
+  @type t :: %__MODULE__{title: String.t(), extra: %{optional(String.t()) => integer()}}
+end
+
+defmodule Declared.D025.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
+  defstruct [:a_field_name_long_enough_to_be_written_as_a_digest, :extra]
+
+  @type t :: %__MODULE__{
+          a_field_name_long_enough_to_be_written_as_a_digest: integer(),
+          extra: %{optional(String.t()) => integer()}
+        }
+end
+
+defmodule Declared.D026.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
+  defstruct [:title, :page_count, :extra]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          extra: %{optional(String.t()) => integer() | nil}
+        }
+end
+
+defmodule Declared.D027.Note do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [note: [omit_nil: true]]}
+  defstruct [:note]
+  @type t :: %__MODULE__{note: String.t() | nil}
+end
+
+defmodule Declared.D027.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [remark: [flatten: true]]}
+  defstruct [:title, :page_count, :remark]
+  @type t :: %__MODULE__{title: String.t(), page_count: integer(), remark: Declared.D027.Note.t()}
+end
+
+defmodule Declared.D028.Extras do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [extra: [flatten: true]]}
+  defstruct [:extra]
+  @type t :: %__MODULE__{extra: %{optional(String.t()) => integer()}}
+end
+
+defmodule Declared.D028.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [extras: [omit_empty: true]]}
+  defstruct [:title, :extras]
+  @type t :: %__MODULE__{title: String.t(), extras: Declared.D028.Extras.t()}
+end
+
+defmodule Declared.D029.Edition do
   @moduledoc false
   @derive {Quiddity.Digester,
            domain: "example.edition",
@@ -614,15 +985,1224 @@ defmodule Declared.D015.Edition do
              short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
            ]}
   defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
 end
 
-defmodule Declared.D015.Book do
+defmodule Declared.D029.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, domain: "example.book", fields: [edition: [flatten: true]]}
+  defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D029.Edition.t()
+        }
+end
+
+defmodule Declared.D030.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, encode_as: :list}
+  defstruct [:x, :y, :label]
+  @type t :: %__MODULE__{x: integer(), y: integer(), label: String.t() | nil}
+end
+
+defmodule Declared.D031.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D031.Reading do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           encode_as: :list,
+           rename_all: :camel_case,
+           fields: [tags: [encode_as: :set], count: [quantize: 10], price: [decimals: 2]],
+           identities: [
+             coarse: [
+               fields: [
+                 shelf_label: [rename: "shelf"],
+                 tags: [skip: true],
+                 edition: [identity: :short]
+               ]
+             ]
+           ]}
+  defstruct [:shelf_label, :tags, :count, :price, :edition]
+
+  @type t :: %__MODULE__{
+          shelf_label: String.t(),
+          tags: [String.t()],
+          count: integer(),
+          price: float(),
+          edition: Declared.D031.Edition.t()
+        }
+end
+
+defmodule Declared.D032.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, encode_as: :list}
+  defstruct [:x, :y]
+  @type t :: %__MODULE__{x: integer(), y: integer()}
+end
+
+defmodule Declared.D032.Path do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:start, :stops, :end]
+
+  @type t :: %__MODULE__{
+          start: Declared.D032.Point.t(),
+          stops: [Declared.D032.Point.t()],
+          end: Declared.D032.Point.t() | nil
+        }
+end
+
+defmodule Declared.D033.Mark do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           encode_as: :list, identities: [meaning: [fields: [note: [skip: true]]]]}
+  defstruct [:note]
+  @type t :: %__MODULE__{note: String.t()}
+end
+
+defmodule Declared.D033.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           fields: [mark: [omit_empty: true]],
+           identities: [meaning: [fields: [mark: [identity: :meaning]]]]}
+  defstruct [:title, :mark]
+  @type t :: %__MODULE__{title: String.t(), mark: Declared.D033.Mark.t()}
+end
+
+defmodule Declared.D034.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :external,
+    variants: [
+      Declared.D034.Shape.Point,
+      Declared.D034.Shape.Circle,
+      Declared.D034.Shape.Label,
+      Declared.D034.Shape.Pair
+    ]
+
+  @type t ::
+          Declared.D034.Shape.Point.t()
+          | Declared.D034.Shape.Circle.t()
+          | Declared.D034.Shape.Label.t()
+          | Declared.D034.Shape.Pair.t()
+end
+
+defmodule Declared.D034.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D034.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D034.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D034.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D034.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D034.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D034.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D034.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D035.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :adjacent,
+    tag: "type",
+    content: "data",
+    variants: [
+      Declared.D035.Shape.Point,
+      Declared.D035.Shape.Circle,
+      Declared.D035.Shape.Label,
+      Declared.D035.Shape.Pair
+    ]
+
+  @type t ::
+          Declared.D035.Shape.Point.t()
+          | Declared.D035.Shape.Circle.t()
+          | Declared.D035.Shape.Label.t()
+          | Declared.D035.Shape.Pair.t()
+end
+
+defmodule Declared.D035.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D035.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D035.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D035.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D035.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D035.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D035.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D035.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D036.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :untagged,
+    variants: [
+      Declared.D036.Shape.Point,
+      Declared.D036.Shape.Circle,
+      Declared.D036.Shape.Label,
+      Declared.D036.Shape.Pair
+    ]
+
+  @type t ::
+          Declared.D036.Shape.Point.t()
+          | Declared.D036.Shape.Circle.t()
+          | Declared.D036.Shape.Label.t()
+          | Declared.D036.Shape.Pair.t()
+end
+
+defmodule Declared.D036.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D036.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D036.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D036.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D036.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D036.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D036.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D036.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D037.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    variants: [Declared.D037.Shape.Point, Declared.D037.Shape.Circle, Declared.D037.Shape.Square]
+
+  @type t ::
+          Declared.D037.Shape.Point.t()
+          | Declared.D037.Shape.Circle.t()
+          | Declared.D037.Shape.Square.t()
+end
+
+defmodule Declared.D037.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D037.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D037.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D037.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D037.Shape.Square do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D037.Shape}
+  defstruct [:side]
+  @type t :: %__MODULE__{side: integer()}
+end
+
+defmodule Declared.D038.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :external,
+    encode_as: :int,
+    variants: [Declared.D038.Shape.Point, Declared.D038.Shape.Circle, Declared.D038.Shape.Label]
+
+  @type t ::
+          Declared.D038.Shape.Point.t()
+          | Declared.D038.Shape.Circle.t()
+          | Declared.D038.Shape.Label.t()
+end
+
+defmodule Declared.D038.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D038.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D038.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D038.Shape, label: 10}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D038.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D038.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D039.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :adjacent,
+    tag: "type",
+    content: "data",
+    encode_as: :int,
+    variants: [Declared.D039.Shape.Point, Declared.D039.Shape.Circle, Declared.D039.Shape.Label]
+
+  @type t ::
+          Declared.D039.Shape.Point.t()
+          | Declared.D039.Shape.Circle.t()
+          | Declared.D039.Shape.Label.t()
+end
+
+defmodule Declared.D039.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D039.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D039.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D039.Shape, label: 10}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D039.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D039.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D040.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    encode_as: :int,
+    variants: [Declared.D040.Shape.Point, Declared.D040.Shape.Circle]
+
+  @type t :: Declared.D040.Shape.Point.t() | Declared.D040.Shape.Circle.t()
+end
+
+defmodule Declared.D040.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D040.Shape, label: -1}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D040.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D040.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D041.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :camel_case,
+    variants: [
+      Declared.D041.Printing.FirstEdition,
+      Declared.D041.Printing.Reprint,
+      Declared.D041.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D041.Printing.FirstEdition.t()
+          | Declared.D041.Printing.Reprint.t()
+          | Declared.D041.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D041.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D041.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D041.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D041.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D041.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D041.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D042.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :pascal_case,
+    variants: [
+      Declared.D042.Printing.FirstEdition,
+      Declared.D042.Printing.Reprint,
+      Declared.D042.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D042.Printing.FirstEdition.t()
+          | Declared.D042.Printing.Reprint.t()
+          | Declared.D042.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D042.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D042.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D042.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D042.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D042.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D042.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D043.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :snake_case,
+    variants: [
+      Declared.D043.Printing.FirstEdition,
+      Declared.D043.Printing.Reprint,
+      Declared.D043.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D043.Printing.FirstEdition.t()
+          | Declared.D043.Printing.Reprint.t()
+          | Declared.D043.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D043.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D043.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D043.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D043.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D043.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D043.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D044.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :kebab_case,
+    variants: [
+      Declared.D044.Printing.FirstEdition,
+      Declared.D044.Printing.Reprint,
+      Declared.D044.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D044.Printing.FirstEdition.t()
+          | Declared.D044.Printing.Reprint.t()
+          | Declared.D044.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D044.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D044.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D044.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D044.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D044.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D044.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D045.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :screaming_snake_case,
+    variants: [
+      Declared.D045.Printing.FirstEdition,
+      Declared.D045.Printing.Reprint,
+      Declared.D045.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D045.Printing.FirstEdition.t()
+          | Declared.D045.Printing.Reprint.t()
+          | Declared.D045.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D045.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D045.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D045.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D045.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D045.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D045.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D046.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :screaming_kebab_case,
+    variants: [
+      Declared.D046.Printing.FirstEdition,
+      Declared.D046.Printing.Reprint,
+      Declared.D046.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D046.Printing.FirstEdition.t()
+          | Declared.D046.Printing.Reprint.t()
+          | Declared.D046.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D046.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D046.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D046.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D046.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D046.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D046.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D047.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :lowercase,
+    variants: [
+      Declared.D047.Printing.FirstEdition,
+      Declared.D047.Printing.Reprint,
+      Declared.D047.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D047.Printing.FirstEdition.t()
+          | Declared.D047.Printing.Reprint.t()
+          | Declared.D047.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D047.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D047.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D047.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D047.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D047.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D047.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D048.Printing do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "kind",
+    rename_all: :uppercase,
+    variants: [
+      Declared.D048.Printing.FirstEdition,
+      Declared.D048.Printing.Reprint,
+      Declared.D048.Printing.BookClubEdition
+    ]
+
+  @type t ::
+          Declared.D048.Printing.FirstEdition.t()
+          | Declared.D048.Printing.Reprint.t()
+          | Declared.D048.Printing.BookClubEdition.t()
+end
+
+defmodule Declared.D048.Printing.FirstEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D048.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D048.Printing.Reprint do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D048.Printing}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D048.Printing.BookClubEdition do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D048.Printing, label: "club"}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D049.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D049.Holding do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    variants: [Declared.D049.Holding.Owned, Declared.D049.Holding.Lent]
+
+  @type t :: Declared.D049.Holding.Owned.t() | Declared.D049.Holding.Lent.t()
+end
+
+defmodule Declared.D049.Holding.Owned do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           variant_of: Declared.D049.Holding,
+           fields: [note: [omit_nil: true]],
+           identities: [meaning: [fields: [shelf: [skip: true], edition: [identity: :short]]]]}
+  defstruct [:shelf, :note, :edition]
+
+  @type t :: %__MODULE__{
+          shelf: String.t(),
+          note: String.t() | nil,
+          edition: Declared.D049.Edition.t()
+        }
+end
+
+defmodule Declared.D049.Holding.Lent do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           variant_of: Declared.D049.Holding, identities: [meaning: [fields: []]]}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D050.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D050.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :external,
+    variants: [
+      Declared.D050.Shape.Point,
+      Declared.D050.Shape.Circle,
+      Declared.D050.Shape.Label,
+      Declared.D050.Shape.Pair
+    ]
+
+  @type t ::
+          Declared.D050.Shape.Point.t()
+          | Declared.D050.Shape.Circle.t()
+          | Declared.D050.Shape.Label.t()
+          | Declared.D050.Shape.Pair.t()
+end
+
+defmodule Declared.D050.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D050.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D050.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D050.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D050.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D050.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D050.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D050.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D050.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D050.Shape.t()}
+end
+
+defmodule Declared.D051.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D051.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    variants: [Declared.D051.Shape.Point, Declared.D051.Shape.Circle, Declared.D051.Shape.Title]
+
+  @type t ::
+          Declared.D051.Shape.Point.t()
+          | Declared.D051.Shape.Circle.t()
+          | Declared.D051.Shape.Title.t()
+end
+
+defmodule Declared.D051.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D051.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D051.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D051.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D051.Shape.Title do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D051.Shape}
+  defstruct [:title]
+  @type t :: %__MODULE__{title: String.t()}
+end
+
+defmodule Declared.D051.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D051.Shape.t()}
+end
+
+defmodule Declared.D052.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D052.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :adjacent,
+    tag: "type",
+    content: "data",
+    variants: [
+      Declared.D052.Shape.Point,
+      Declared.D052.Shape.Circle,
+      Declared.D052.Shape.Label,
+      Declared.D052.Shape.Pair
+    ]
+
+  @type t ::
+          Declared.D052.Shape.Point.t()
+          | Declared.D052.Shape.Circle.t()
+          | Declared.D052.Shape.Label.t()
+          | Declared.D052.Shape.Pair.t()
+end
+
+defmodule Declared.D052.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D052.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D052.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D052.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D052.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D052.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D052.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D052.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D052.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D052.Shape.t()}
+end
+
+defmodule Declared.D053.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D053.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :untagged,
+    variants: [
+      Declared.D053.Shape.Point,
+      Declared.D053.Shape.Circle,
+      Declared.D053.Shape.Label,
+      Declared.D053.Shape.Pair,
+      Declared.D053.Shape.Framed
+    ]
+
+  @type t ::
+          Declared.D053.Shape.Point.t()
+          | Declared.D053.Shape.Circle.t()
+          | Declared.D053.Shape.Label.t()
+          | Declared.D053.Shape.Pair.t()
+          | Declared.D053.Shape.Framed.t()
+end
+
+defmodule Declared.D053.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D053.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D053.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D053.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D053.Shape.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D053.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: String.t()}
+end
+
+defmodule Declared.D053.Shape.Pair do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D053.Shape, encode_as: :list}
+  defstruct [:f0, :f1]
+  @type t :: %__MODULE__{f0: integer(), f1: integer()}
+end
+
+defmodule Declared.D053.Shape.Framed do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D053.Shape, transparent: true}
+  defstruct [:value]
+  @type t :: %__MODULE__{value: Declared.D053.Frame.t()}
+end
+
+defmodule Declared.D053.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D053.Shape.t()}
+end
+
+defmodule Declared.D054.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D054.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :external,
+    encode_as: :int,
+    variants: [Declared.D054.Shape.Point, Declared.D054.Shape.Circle]
+
+  @type t :: Declared.D054.Shape.Point.t() | Declared.D054.Shape.Circle.t()
+end
+
+defmodule Declared.D054.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D054.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D054.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D054.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D054.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D054.Shape.t()}
+end
+
+defmodule Declared.D055.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D055.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    encode_as: :int,
+    variants: [Declared.D055.Shape.Point, Declared.D055.Shape.Circle]
+
+  @type t :: Declared.D055.Shape.Point.t() | Declared.D055.Shape.Circle.t()
+end
+
+defmodule Declared.D055.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D055.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D055.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D055.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D055.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D055.Shape.t()}
+end
+
+defmodule Declared.D056.Frame do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:width, :height]
+  @type t :: %__MODULE__{width: integer(), height: integer()}
+end
+
+defmodule Declared.D056.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :adjacent,
+    tag: "type",
+    content: "data",
+    encode_as: :int,
+    variants: [Declared.D056.Shape.Point, Declared.D056.Shape.Circle]
+
+  @type t :: Declared.D056.Shape.Point.t() | Declared.D056.Shape.Circle.t()
+end
+
+defmodule Declared.D056.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D056.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D056.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D056.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D056.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D056.Shape.t()}
+end
+
+defmodule Declared.D057.Shape do
+  @moduledoc false
+  use Quiddity.Union,
+    style: :internal,
+    tag: "type",
+    variants: [Declared.D057.Shape.Point, Declared.D057.Shape.Circle]
+
+  @type t :: Declared.D057.Shape.Point.t() | Declared.D057.Shape.Circle.t()
+end
+
+defmodule Declared.D057.Shape.Point do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D057.Shape}
+  defstruct []
+  @type t :: %__MODULE__{}
+end
+
+defmodule Declared.D057.Shape.Circle do
+  @moduledoc false
+  @derive {Quiddity.Digester, variant_of: Declared.D057.Shape}
+  defstruct [:radius]
+  @type t :: %__MODULE__{radius: integer()}
+end
+
+defmodule Declared.D057.Drawing do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [shape: [flatten: true]]}
+  defstruct [:title, :shape]
+  @type t :: %__MODULE__{title: String.t(), shape: Declared.D057.Shape.t() | nil}
+end
+
+defmodule Declared.D058.Isbn do
+  @moduledoc false
+  @derive {Quiddity.Digester, transparent: true}
+  defstruct [:text]
+  @type t :: %__MODULE__{text: String.t()}
+end
+
+defmodule Declared.D058.Book do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:title, :page_count, :isbn, :other_isbns]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          isbn: Declared.D058.Isbn.t(),
+          other_isbns: [Declared.D058.Isbn.t()]
+        }
+end
+
+defmodule Declared.D059.Isbn do
+  @moduledoc false
+  @derive {Quiddity.Digester, transparent: true, domain: "example.isbn"}
+  defstruct [:text]
+  @type t :: %__MODULE__{text: String.t()}
+end
+
+defmodule Declared.D060.Label do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           transparent: true,
+           fields: [folded: [skip: true]],
+           identities: [meaning: [fields: [text: [skip: true], folded: [skip: false]]]]}
+  defstruct [:text, :folded]
+  @type t :: %__MODULE__{text: String.t(), folded: String.t()}
+end
+
+defmodule Declared.D061.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D061.Current do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           transparent: true, identities: [meaning: [fields: [edition: [identity: :short]]]]}
+  defstruct [:edition]
+  @type t :: %__MODULE__{edition: Declared.D061.Edition.t()}
+end
+
+defmodule Declared.D062.Printing do
+  @moduledoc false
+  @derive {Quiddity.Digester, transparent: true}
+  defstruct [:number]
+  @type t :: %__MODULE__{number: integer() | nil}
+end
+
+defmodule Declared.D062.Book do
+  @moduledoc false
+  @derive {Quiddity.Digester, fields: [printing: [omit_nil: true], reprint: [omit_empty: true]]}
+  defstruct [:title, :page_count, :printing, :reprint]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          printing: Declared.D062.Printing.t() | nil,
+          reprint: Declared.D062.Printing.t() | nil
+        }
+end
+
+defmodule Declared.D063.Price do
+  @moduledoc false
+  @derive {Quiddity.Digester, transparent: true, fields: [cents: [quantize: 100]]}
+  defstruct [:cents]
+  @type t :: %__MODULE__{cents: integer()}
+end
+
+defmodule Declared.D063.Book do
+  @moduledoc false
+  @derive Quiddity.Digester
+  defstruct [:title, :page_count, :price]
+  @type t :: %__MODULE__{title: String.t(), page_count: integer(), price: Declared.D063.Price.t()}
+end
+
+defmodule Declared.D064.Edition do
+  @moduledoc false
+  @derive {Quiddity.Digester,
+           domain: "example.edition",
+           identities: [
+             short: [fields: [printing: [skip: true], binding_kind: [rename: "binding"]]]
+           ]}
+  defstruct [:isbn, :printing, :binding_kind]
+  @type t :: %__MODULE__{isbn: String.t(), printing: integer(), binding_kind: String.t()}
+end
+
+defmodule Declared.D064.Book do
   @moduledoc false
   @derive {Quiddity.Digester, domain: "example.book", identities: [meaning: [fields: []]]}
   defstruct [:title, :page_count, :edition]
+
+  @type t :: %__MODULE__{
+          title: String.t(),
+          page_count: integer(),
+          edition: Declared.D064.Edition.t()
+        }
 end
 
-defmodule Declared.D016.Reading do
+defmodule Declared.D065.Reading do
   @moduledoc false
   @derive {Quiddity.Digester,
            fields: [
@@ -633,10 +2213,18 @@ defmodule Declared.D016.Reading do
            ],
            identities: [coarse: [fields: [tags: [skip: true]]]]}
   defstruct [:label, :tags, :count, :price]
+
+  @type t :: %__MODULE__{
+          label: String.t() | nil,
+          tags: [String.t()],
+          count: integer(),
+          price: float()
+        }
 end
 
-defmodule Declared.D017.Shelf do
+defmodule Declared.D066.Shelf do
   @moduledoc false
   @derive {Quiddity.Digester, fields: [subtitle: [omit_empty: true], tags: [omit_empty: true]]}
   defstruct [:title, :subtitle, :tags]
+  @type t :: %__MODULE__{title: String.t(), subtitle: String.t() | nil, tags: [String.t()] | nil}
 end

@@ -36,7 +36,9 @@ same thing have the same digest: dict keys in any order, `1` and `1.0`, a
 tuple and a list. Where the data model says more than JSON, it is kept: a
 `datetime` is an instant, the same in any time zone; a `set` is a set,
 whose order does not count; bytes are bytes; and dict keys keep their
-types. What has no data-model value is an error, which says where:
+types. A `date`, a `Decimal`, a `UUID`, a `Digest`, a path and an IP
+address are strings, written as every quiddity implementation writes them
+(spec 2.8). What has no data-model value is an error, which says where:
 
 ```python
 >>> q.digest({"steps": [1, 2j]})
@@ -131,8 +133,8 @@ given identity names applies under those identities only:
 | `Quantize(n)` | Round an integer, a `datetime` or a `timedelta` down to a multiple of `n`, in nanoseconds for times (`1_000_000_000` is to the second). |
 | `Decimals(d)` | Round a number down to `d` decimal places (to hundreds with `-2`), taking a float as the shortest decimal that reads back as it, and one equal to an integer as that integer. |
 | `AsSet()` | Digest a list as a set: the order of its items does not count. Repeated items are kept. |
-| `Flatten()` | Write the members of a nested class or dict into the containing class's map. |
-| `Nested("name")` | Digest a nested declared class under its identity `name`: the field's value, or each declared value in the list, set or dict it holds. |
+| `Flatten()` | Write the members of a nested class or dict into the containing class's map; `None` adds none. A key written twice is an error; a field that is skipped or omitted writes no key, so it cannot clash (spec 5.11). A flattened class's fields export as the containing class's; a flattened dict, or an optional class, cannot be exported, since no object kind describes its members. |
+| `Nested("name")` | Digest a nested declared class under its identity `name`: the field's value, or each declared value in the list, set or dict it holds. On a type given to `q.Identity`, as in `Annotated[A \| B, q.Tagged("type"), q.Nested("meaning")]`, it reads the classes in that type under `name`. |
 
 Each marker takes identity names after its own arguments:
 `Rename("sort", "meaning")` renames the field under `meaning` only. Under
@@ -142,8 +144,42 @@ an identity, a marker scoped to it takes precedence over an unscoped one.
 `"primary"`), `rename_all`, a case convention for every field's key
 as serde names them (`"camelCase"`, `"kebab-case"`, …), and
 `encode_as="list"`, which digests the class as the list of its fields'
-values in the order they are declared, rather than as a map. A dataclass
-without the decorator is digested with the defaults.
+values in the order they are declared, rather than as a map, and
+`transparent=True`, which digests a class with one field as that field's
+value. A dataclass without the decorator is digested with the defaults.
+
+### Tagged unions
+
+A class with `style` is a tagged union, whose variants are its subclasses,
+as Rust's enums are (spec 5.11):
+
+```python
+>>> @q.digestible(style="adjacent", tag="type", content="data")
+... class Shape:
+...     pass
+>>> @dataclass
+... class Point(Shape):
+...     pass
+>>> @dataclass
+... class Circle(Shape):
+...     radius: int
+>>> q.digest(Circle(radius=3)) == q.digest({"type": "Circle", "data": {"radius": 3}})
+True
+>>> q.digest(Point()) == q.digest({"type": "Point"})
+True
+
+```
+
+`style` is `"external"` (`{label: value}`), `"internal"` (the variant's
+fields with `tag: label`), `"adjacent"` (`{tag: label, content: value}`) or
+`"untagged"` (the value alone). A variant without fields is a unit variant,
+one with `transparent=True` holds one value, one with `encode_as="list"`
+several, and any other its fields. A variant's label is its class's name,
+in the union's `rename_all`, or its own `label`; with `encode_as="int"` on
+the union, its label is a discriminant, its own `label` or one more than
+the previous variant's, the first being 0. A variant's value is tagged
+wherever it is digested, and `q.identity_of(Shape)` exports the union as a
+tagged kind.
 
 A class can also digest itself: `__quiddity__(self, identity)` returns the
 value to digest in its place.

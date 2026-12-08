@@ -221,6 +221,31 @@ def test_tagged_unions() -> None:
         q.Identity(Annotated[Circle | Row, q.Tagged("type")])
 
 
+@q.digestible(identities=["meaning"])
+class Held(TypedDict):
+    type: Literal["held"]
+    shelf: Annotated[str, q.Skip("meaning")]
+
+
+@q.digestible(identities=["meaning"])
+class Lent(TypedDict):
+    type: Literal["lent"]
+
+
+def test_a_type_under_one_of_its_identities() -> None:
+    """Nested on the type given to Identity, as on a field, reads the
+    declared classes in it under that identity."""
+    holding = q.Identity(Annotated[Held | Lent, q.Tagged("type"), q.Nested("meaning")])
+    assert holding.to_json()["root"]["tagged"]["variants"] == {"held": {}, "lent": {}}
+    # Under "meaning", the shelf is skipped.
+    held = {"type": "held", "shelf": "B4"}
+    assert holding.digest(held) == q.digest({"type": "held"})
+    assert q.Identity(Annotated[Held, q.Nested("meaning")]).digest(held) == q.digest(
+        {"type": "held"}
+    )
+    assert q.Identity(Held).digest(held) == q.digest(held)
+
+
 class Key(enum.Enum):
     A = "a"
 

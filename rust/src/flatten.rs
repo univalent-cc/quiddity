@@ -4,7 +4,7 @@
 
 use alloc::vec::Vec;
 
-use crate::encoder::{Contribution, Entries, key_contribution};
+use crate::encoder::{Contribution, Entries, key_contribution, tag};
 use crate::{Encoder, IdentityMarker, Quiddity};
 
 /// The map of a struct with a flattened field: its own fields and the
@@ -76,9 +76,28 @@ impl Flattened<'_> {
         self.entries.value(value);
     }
 
+    /// Adds the member `name`, as `field_with_key` does, unless its value is
+    /// null: the derive's `omit_none` (spec 5.11).
+    pub fn field_with_key_unless_null(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        let (value, ()) = crate::encoder::contribution_of(f);
+        if value.is_null() {
+            return;
+        }
+        if name.len() >= 24 {
+            self.long_names.push(name);
+        }
+        self.entries.key(Contribution::from_slice(key));
+        self.entries.value(value);
+    }
+
     /// Adds the member `name`, whose value is the one value `f` writes,
     /// unless that value is null or an empty string, list, set or map: the
-    /// derive's `omit_empty` (spec 6.5).
+    /// derive's `omit_empty` (spec 5.11).
     pub fn field_with_unless_empty(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
         let (value, ()) = crate::encoder::contribution_of(f);
         if value.is_null_or_empty() {
@@ -104,12 +123,46 @@ impl Flattened<'_> {
             .value_with(|e| <V as Quiddity<I>>::encode(value, e));
     }
 
+    /// Adds the entries of the one value `f` writes (spec 5.11): none if it
+    /// is null, and a map's entries, taken from its encoding, which can be
+    /// read from its end (spec 3.1). `what` names the value for the message
+    /// if it is anything else, which panics.
+    pub fn value_with(&mut self, what: &str, f: impl FnOnce(&mut Encoder)) {
+        let mut e = Encoder::buffer(Vec::new());
+        f(&mut e);
+        let encoding = e.into_buffer();
+        match encoding.as_slice() {
+            [tag::NULL] => {}
+            [body @ .., c0, c1, c2, c3, c4, c5, c6, c7, tag::MAP] => {
+                let count = u64::from_be_bytes([*c0, *c1, *c2, *c3, *c4, *c5, *c6, *c7]);
+                let mut children = Vec::new();
+                let mut end = body.len();
+                while end > 0 {
+                    let len = contribution_len(&body[..end]);
+                    children.push(&body[end - len..end]);
+                    end -= len;
+                }
+                assert_eq!(
+                    children.len() as u64,
+                    2 * count,
+                    "quiddity: a malformed map"
+                );
+                for pair in children.rchunks(2) {
+                    // Read from the end, each pair is (value, key).
+                    self.entries.key(Contribution::from_slice(pair[1]));
+                    self.entries.value(Contribution::from_slice(pair[0]));
+                }
+            }
+            _ => self.cannot_flatten(what),
+        }
+    }
+
     /// Panics: `what` has no members to flatten, as serde reports when
     /// serializing it.
     pub fn cannot_flatten(&self, what: &str) -> ! {
         panic!(
-            "quiddity: cannot flatten {what} while digesting `{}`: only structs, maps and \
-             tagged enums have members to flatten",
+            "quiddity: cannot flatten {what} while digesting `{}`: its value is neither null \
+             nor a map, so it has no members to flatten (spec 5.11)",
             self.type_name
         );
     }
@@ -132,6 +185,32 @@ impl Flattened<'_> {
                  which has no single meaning (spec 2.7). Rename one of them."
             )
         });
+    }
+}
+
+/// The length of the contribution (spec 3.6) at the end of `bytes`: an
+/// encoding of at most 32 bytes, or a digest, each read from its tag back
+/// (spec 3.1).
+fn contribution_len(bytes: &[u8]) -> usize {
+    let n = bytes.len();
+    let count = || {
+        let c: [u8; 8] = bytes[n - 9..n - 1].try_into().unwrap();
+        u64::from_be_bytes(c) as usize
+    };
+    match bytes[n - 1] {
+        tag::NULL | tag::FALSE | tag::TRUE => 1,
+        tag::FLOAT => 9,
+        tag::DIGEST => 33,
+        tag::INT | tag::STRING => 9 + count(),
+        t @ (tag::LIST | tag::SET | tag::MAP) => {
+            let children = if t == tag::MAP { 2 * count() } else { count() };
+            let mut end = n - 9;
+            for _ in 0..children {
+                end -= contribution_len(&bytes[..end]);
+            }
+            n - end
+        }
+        t => panic!("quiddity: an encoding with the unknown tag {t:#04x}"),
     }
 }
 

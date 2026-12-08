@@ -44,6 +44,21 @@ harness can tell which cases an interface it tests cannot represent. Tags:
                         for it, as Elixir's JSON (the BEAM has no infinities),
                         or one that refuses it, as serde_json without its
                         arbitrary_precision feature, cannot read it
+    year-outside-1-to-9999
+                        a date whose year is before 1 or after 9999, which
+                        Python's dates cannot hold
+    unnormalized-path   a path that a path type which normalizes as it is
+                        made, as Python's pathlib does (`a//b` is `a/b`),
+                        cannot hold
+    ip-zone             an IPv6 address with a zone, which Rust's Ipv6Addr
+                        cannot hold
+
+The "types" section gives values of the types of spec 2.8, such as dates
+and IP addresses, by their parts, as qtypes.py describes them, each with
+its data-model value (a string) and its digest. A harness makes each value
+in every type its language has for such values, and each must digest as the
+case says. A harness whose types cannot hold a tagged case's value checks
+that they cannot, so that a type that comes to hold it is tested.
 
 The "custom_types" section is laid out as "identities" is, but its sources
 may contain values of a custom type: a type with its own identity, as a
@@ -71,6 +86,7 @@ import elixir_static
 import python_static
 import qdecl
 import qident
+import qtypes
 import rust_static
 from qref import Map, Set, digest, enc, from_json, in_domain, text
 
@@ -1684,6 +1700,20 @@ EDITION = {"identities": ["short"], "fields": [
 ]}
 EDITION_VALUE = {"isbn": "978-0441172719", "printing": 3, "binding_kind": "cloth"}
 
+# The variants of a shape, one of each form, and a value of each.
+SHAPE_VARIANTS = [
+    {"name": "Point"},
+    {"name": "Circle", "fields": [{"name": "radius", "type": "integer"}]},
+    {"name": "Label", "type": "string"},
+    {"name": "Pair", "types": ["integer", "integer"]},
+]
+SHAPE_VALUES = [
+    {"variant": "Point"},
+    {"variant": "Circle", "value": {"radius": 3}},
+    {"variant": "Label", "value": "a"},
+    {"variant": "Pair", "value": [1, 2]},
+]
+
 DECLARED = [
     *[(f"rename_all {rule}", {"Book": {"rename_all": rule, "fields": book_fields(
         {"name": "first_published_year", "type": "integer"},
@@ -1728,6 +1758,20 @@ DECLARED = [
          "stacked": [[EDITION_VALUE], []], "spare": EDITION_VALUE, "label": "B4"},
         {"by_label": {}, "stacked": [], "spare": None, "label": "B4"},
     ]),
+    # A set's items are digested under the field's identity, as a list's are.
+    ("a set of nested types under one of their identities", {
+        "Edition": EDITION,
+        "Shelf": {"identities": ["meaning"], "fields": [
+            {"name": "label", "type": "string"},
+            {"name": "editions", "type": {"list": {"declared": "Edition"}}, "set": True,
+             "identity": {"meaning": "short"}},
+            {"name": "spares", "type": {"list": {"declared": "Edition"}}, "set": True,
+             "identity": {"primary": "short"}, "omit": ["empty"]},
+        ]}}, "Shelf", [
+        {"label": "B4", "editions": [{**EDITION_VALUE, "printing": 9}, EDITION_VALUE],
+         "spares": [EDITION_VALUE, {**EDITION_VALUE, "isbn": "978-0340960196"}]},
+        {"label": "B4", "editions": [], "spares": []},
+    ]),
     ("flatten a nested type", {
         "Edition": EDITION,
         "Book": {"rename_all": "camelCase", "fields": book_fields(
@@ -1747,6 +1791,269 @@ DECLARED = [
                             {"name": "edition", "type": {"declared": "Edition"}, "flatten": True}]}}, "Book", [
         {"isbn": "x", "edition": EDITION_VALUE},
     ]),
+    # Flatten (spec 5.11).
+    ("flatten a nested type under one of its identities", {
+        "Edition": EDITION,
+        "Book": {"identities": ["meaning"], "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True,
+             "identity": {"meaning": "short"}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE},
+    ]),
+    ("flatten an optional nested type", {
+        "Edition": EDITION,
+        "Book": {"fields": book_fields(
+            {"name": "edition", "type": {"optional": {"declared": "Edition"}}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE},
+        {"title": "Dune", "page_count": 412, "edition": None},
+    ]),
+    ("flatten an optional map", {"Book": {"fields": book_fields(
+        {"name": "extra", "type": {"optional": {"map": "integer"}}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "extra": {"copies": 3}},
+        {"title": "Dune", "page_count": 412, "extra": {}},
+        {"title": "Dune", "page_count": 412, "extra": None},
+    ]),
+    ("flatten a map of nested types under one of their identities", {
+        "Edition": EDITION,
+        "Shelf": {"identities": ["meaning"], "fields": [
+            {"name": "label", "type": "string"},
+            {"name": "by_label", "type": {"map": {"declared": "Edition"}}, "flatten": True,
+             "identity": {"meaning": "short"}},
+        ]}}, "Shelf", [
+        {"label": "B4", "by_label": {"a": EDITION_VALUE, "b": {**EDITION_VALUE, "printing": 9}}},
+        # A member with the key of the field beside it.
+        {"label": "B4", "by_label": {"label": EDITION_VALUE}},
+    ]),
+    ("flatten through two levels, each type with its own case convention", {
+        "Printing": {"fields": [{"name": "number", "type": "integer"}, {"name": "run_size", "type": "integer"}]},
+        "Edition": {"rename_all": "camelCase", "fields": [
+            {"name": "isbn", "type": "string"},
+            {"name": "binding_kind", "type": "string"},
+            {"name": "printing", "type": {"declared": "Printing"}, "flatten": True}]},
+        "Book": {"rename_all": "kebab-case", "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412,
+         "edition": {"isbn": "978-0441172719", "binding_kind": "cloth", "printing": {"number": 3, "run_size": 5000}}},
+    ]),
+    ("flatten through two levels, a key written twice across them", {
+        "Printing": {"fields": [{"name": "number", "type": "integer"}]},
+        "Edition": {"fields": [
+            {"name": "isbn", "type": "string"},
+            {"name": "printing", "type": {"declared": "Printing"}, "flatten": True}]},
+        "Book": {"fields": [
+            {"name": "number", "type": "integer"},
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True}]}}, "Book", [
+        {"number": 1, "edition": {"isbn": "978-0441172719", "printing": {"number": 3}}},
+    ]),
+    ("flatten two fields", {
+        "Edition": EDITION,
+        "Book": {"fields": [
+            {"name": "title", "type": "string"},
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True},
+            {"name": "extra", "type": {"map": "integer"}, "flatten": True}]}}, "Book", [
+        {"title": "Dune", "edition": EDITION_VALUE, "extra": {"copies": 3}},
+        {"title": "Dune", "edition": EDITION_VALUE, "extra": {}},
+        # Two flattened members with one key.
+        {"title": "Dune", "edition": EDITION_VALUE, "extra": {"printing": 3}},
+    ]),
+    ("a key is written twice only where both entries are written", {"Book": {
+        "identities": ["meaning"], "fields": [
+            {"name": "title", "type": "string"},
+            {"name": "page_count", "type": "integer", "rename": {"meaning": "pages"}},
+            {"name": "subtitle", "type": {"optional": "string"}, "omit": ["none"]},
+            {"name": "shelf", "type": "string", "skip": ["meaning"]},
+            {"name": "extra", "type": {"map": "integer"}, "flatten": True}]}}, "Book", [
+        # The field is omitted: its key is not written.
+        {"title": "Dune", "page_count": 412, "subtitle": None, "shelf": "B4", "extra": {"subtitle": 1}},
+        {"title": "Dune", "page_count": 412, "subtitle": "x", "shelf": "B4", "extra": {"subtitle": 1}},
+        # The field is skipped under one identity only.
+        {"title": "Dune", "page_count": 412, "subtitle": None, "shelf": "B4", "extra": {"shelf": 2}},
+        # The field is renamed under one identity only.
+        {"title": "Dune", "page_count": 412, "subtitle": None, "shelf": "B4", "extra": {"page_count": 2}},
+        {"title": "Dune", "page_count": 412, "subtitle": None, "shelf": "B4", "extra": {"pages": 2}},
+    ]),
+    ("a flattened field skipped under one identity", {"Book": {
+        "identities": ["meaning"], "fields": [
+            {"name": "title", "type": "string"},
+            {"name": "extra", "type": {"map": "integer"}, "flatten": True, "skip": ["meaning"]}]}}, "Book", [
+        {"title": "Dune", "extra": {"copies": 3}},
+        {"title": "Dune", "extra": {"title": 3}},
+    ]),
+    ("a long key written twice", {"Book": {"fields": [
+        {"name": "a_field_name_long_enough_to_be_written_as_a_digest", "type": "integer"},
+        {"name": "extra", "type": {"map": "integer"}, "flatten": True}]}}, "Book", [
+        {"a_field_name_long_enough_to_be_written_as_a_digest": 1,
+         "extra": {"a_field_name_long_enough_to_be_written_as_a_digest_too": 2}},
+        {"a_field_name_long_enough_to_be_written_as_a_digest": 1,
+         "extra": {"a_field_name_long_enough_to_be_written_as_a_digest": 2}},
+    ]),
+    ("flattened members keep their nulls", {"Book": {"fields": book_fields(
+        {"name": "extra", "type": {"map": {"optional": "integer"}}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "extra": {"copies": None, "shelves": 2}},
+    ]),
+    ("flatten a nested type whose fields are all omitted", {
+        "Note": {"fields": [{"name": "note", "type": {"optional": "string"}, "omit": ["none"]}]},
+        "Book": {"fields": book_fields(
+            {"name": "remark", "type": {"declared": "Note"}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "remark": {"note": None}},
+        {"title": "Dune", "page_count": 412, "remark": {"note": "signed"}},
+    ]),
+    ("omit when empty on a value whose entries are all flattened", {
+        "Extras": {"fields": [{"name": "extra", "type": {"map": "integer"}, "flatten": True}]},
+        "Book": {"fields": [
+            {"name": "title", "type": "string"},
+            {"name": "extras", "type": {"declared": "Extras"}, "omit": ["empty"]}]}}, "Book", [
+        {"title": "Dune", "extras": {"extra": {}}},
+        {"title": "Dune", "extras": {"extra": {"copies": 3}}},
+    ]),
+    ("a flattened type's domain does not apply", {
+        "Edition": {**EDITION, "domain": "example.edition"},
+        "Book": {"domain": "example.book", "fields": book_fields(
+            {"name": "edition", "type": {"declared": "Edition"}, "flatten": True})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "edition": EDITION_VALUE},
+    ]),
+    # A record type encoded as a list (spec 5.11).
+    ("a record encoded as a list", {"Point": {"encode_as": "list", "fields": [
+        {"name": "x", "type": "integer"}, {"name": "y", "type": "integer"},
+        {"name": "label", "type": {"optional": "string"}}]}}, "Point", [
+        {"x": 1, "y": -2, "label": "origin"},
+        {"x": 1, "y": -2, "label": None},
+    ]),
+    ("a record encoded as a list, with identities and field options", {
+        "Edition": EDITION,
+        "Reading": {"identities": ["coarse"], "encode_as": "list", "rename_all": "camelCase", "fields": [
+            {"name": "shelf_label", "type": "string", "rename": {"coarse": "shelf"}},
+            {"name": "tags", "type": {"list": "string"}, "set": True, "skip": ["coarse"]},
+            {"name": "count", "type": "integer", "quantize": 10},
+            {"name": "price", "type": "number", "decimals": 2},
+            {"name": "edition", "type": {"declared": "Edition"}, "identity": {"coarse": "short"}}]}}, "Reading", [
+        {"shelf_label": "B4", "tags": ["y", "x"], "count": 17, "price": 12.989, "edition": EDITION_VALUE},
+    ]),
+    ("records encoded as lists, nested", {
+        "Point": {"encode_as": "list", "fields": [{"name": "x", "type": "integer"}, {"name": "y", "type": "integer"}]},
+        "Path": {"fields": [
+            {"name": "start", "type": {"declared": "Point"}},
+            {"name": "stops", "type": {"list": {"declared": "Point"}}},
+            {"name": "end", "type": {"optional": {"declared": "Point"}}}]}}, "Path", [
+        {"start": {"x": 0, "y": 0}, "stops": [{"x": 1, "y": 2}, {"x": 3, "y": 4}], "end": {"x": 5, "y": 6}},
+        {"start": {"x": 0, "y": 0}, "stops": [], "end": None},
+    ]),
+    ("a record encoded as a list with no participating fields is empty", {
+        "Mark": {"identities": ["meaning"], "encode_as": "list", "fields": [
+            {"name": "note", "type": "string", "skip": ["meaning"]}]},
+        "Book": {"identities": ["meaning"], "fields": [
+            {"name": "title", "type": "string"},
+            {"name": "mark", "type": {"declared": "Mark"}, "omit": ["empty"], "identity": {"meaning": "meaning"}}]}},
+     "Book", [
+        {"title": "Dune", "mark": {"note": "signed"}},
+    ]),
+    # Tagged unions (spec 5.11, 5.8). Shapes with each form of variant.
+    *[(f"a tagged union, {style}", {"Shape": {**extra, "variants": SHAPE_VARIANTS}}, "Shape", SHAPE_VALUES)
+      for style, extra in [
+          ("external", {}),
+          ("adjacent", {"style": "adjacent", "tag": "type", "content": "data"}),
+          ("untagged", {"style": "untagged"})]],
+    ("a tagged union, internal", {"Shape": {"style": "internal", "tag": "type", "variants": [
+        {"name": "Point"}, *SHAPE_VARIANTS[1:2], {"name": "Square", "fields": [{"name": "side", "type": "integer"}]}]}},
+     "Shape", [{"variant": "Point"}, {"variant": "Circle", "value": {"radius": 3}},
+               {"variant": "Square", "value": {"side": 2}}]),
+    *[(f"a tagged union with integer labels, {style}", {"Shape": {
+        **extra, "encode_as": "int",
+        "variants": [{"name": "Point"}, {**SHAPE_VARIANTS[1], "discriminant": 10}, SHAPE_VARIANTS[2]]}},
+       "Shape", SHAPE_VALUES[:3]) for style, extra in [
+          ("external", {}),
+          ("adjacent", {"style": "adjacent", "tag": "type", "content": "data"})]],
+    ("a tagged union with integer labels, internal", {"Shape": {
+        "style": "internal", "tag": "type", "encode_as": "int",
+        "variants": [{"name": "Point", "discriminant": -1}, SHAPE_VARIANTS[1]]}},
+     "Shape", SHAPE_VALUES[:2]),
+    *[(f"variant names in {rule}", {"Printing": {"style": "internal", "tag": "kind", "rename_all": rule, "variants": [
+        {"name": "FirstEdition"}, {"name": "Reprint"}, {"name": "BookClubEdition", "rename": "club"}]}},
+       "Printing", [{"variant": "FirstEdition"}, {"variant": "Reprint"}, {"variant": "BookClubEdition"}])
+      for rule in RULES],
+    ("a struct variant's fields under the union's identities", {
+        "Edition": EDITION,
+        "Holding": {"identities": ["meaning"], "style": "internal", "tag": "type", "variants": [
+            {"name": "Owned", "fields": [
+                {"name": "shelf", "type": "string", "skip": ["meaning"]},
+                {"name": "note", "type": {"optional": "string"}, "omit": ["none"]},
+                {"name": "edition", "type": {"declared": "Edition"}, "identity": {"meaning": "short"}}]},
+            {"name": "Lent"}]}}, "Holding", [
+        {"variant": "Owned", "value": {"shelf": "B4", "note": None, "edition": EDITION_VALUE}},
+        {"variant": "Owned", "value": {"shelf": "B4", "note": "signed", "edition": EDITION_VALUE}},
+        {"variant": "Lent"},
+    ]),
+    # Flattened tagged unions: a value that is a map adds its entries; null
+    # adds none; any other value is an error (spec 5.11).
+    *[(f"flatten a tagged union, {style}", {
+        "Frame": {"fields": [{"name": "width", "type": "integer"}, {"name": "height", "type": "integer"}]},
+        "Shape": {**extra, "variants": variants},
+        "Drawing": {"fields": [{"name": "title", "type": "string"},
+                               {"name": "shape", "type": {"declared": "Shape"}, "flatten": True}]}},
+       "Drawing", [{"title": "Sketch", "shape": v} for v in values])
+      for style, extra, variants, values in [
+          ("external", {}, SHAPE_VARIANTS, SHAPE_VALUES),
+          ("internal", {"style": "internal", "tag": "type"},
+           [{"name": "Point"}, *SHAPE_VARIANTS[1:2], {"name": "Title", "fields": [{"name": "title", "type": "string"}]}],
+           [{"variant": "Point"}, {"variant": "Circle", "value": {"radius": 3}},
+            {"variant": "Title", "value": {"title": "x"}}]),
+          ("adjacent", {"style": "adjacent", "tag": "type", "content": "data"}, SHAPE_VARIANTS, SHAPE_VALUES),
+          ("untagged", {"style": "untagged"},
+           [*SHAPE_VARIANTS, {"name": "Framed", "type": {"declared": "Frame"}}],
+           [*SHAPE_VALUES, {"variant": "Framed", "value": {"width": 2, "height": 3}}]),
+          ("external with integer labels", {"encode_as": "int"}, SHAPE_VARIANTS[:2], SHAPE_VALUES[:2]),
+          ("internal with integer labels", {"style": "internal", "tag": "type", "encode_as": "int"},
+           [{"name": "Point"}, *SHAPE_VARIANTS[1:2]], SHAPE_VALUES[:2]),
+          ("adjacent with integer labels", {"style": "adjacent", "tag": "type", "content": "data", "encode_as": "int"},
+           SHAPE_VARIANTS[:2], SHAPE_VALUES[:2])]],
+    ("flatten an optional tagged union", {
+        "Shape": {"style": "internal", "tag": "type", "variants": [{"name": "Point"}, SHAPE_VARIANTS[1]]},
+        "Drawing": {"fields": [{"name": "title", "type": "string"},
+                               {"name": "shape", "type": {"optional": {"declared": "Shape"}}, "flatten": True}]}},
+     "Drawing", [{"title": "Sketch", "shape": None}, {"title": "Sketch", "shape": {"variant": "Point"}}]),
+    # Transparent record types (spec 5.11).
+    ("a transparent type", {
+        "Isbn": {"transparent": True, "fields": [{"name": "text", "type": "string"}]},
+        "Book": {"fields": book_fields(
+            {"name": "isbn", "type": {"declared": "Isbn"}},
+            {"name": "other_isbns", "type": {"list": {"declared": "Isbn"}}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "isbn": {"text": "9780441172719"},
+         "other_isbns": [{"text": "9780340960196"}]},
+    ]),
+    ("a transparent type at the top level, in its domain", {
+        "Isbn": {"transparent": True, "domain": "example.isbn",
+                 "fields": [{"name": "text", "type": "string"}]}}, "Isbn", [
+        {"text": "9780441172719"},
+    ]),
+    ("a transparent type whose field differs by identity", {
+        "Label": {"transparent": True, "identities": ["meaning"], "fields": [
+            {"name": "text", "type": "string", "skip": ["meaning"]},
+            {"name": "folded", "type": "string", "skip": ["primary"]}]}}, "Label", [
+        {"text": "Dune", "folded": "dune"},
+    ]),
+    ("a transparent type holding a nested type under one of its identities", {
+        "Edition": EDITION,
+        "Current": {"transparent": True, "identities": ["meaning"], "fields": [
+            {"name": "edition", "type": {"declared": "Edition"}, "identity": {"meaning": "short"}}]}},
+     "Current", [
+        {"edition": EDITION_VALUE},
+    ]),
+    # A transparent value whose field is null is null, so a field omitted
+    # when null leaves it out, whatever the language's type for it.
+    ("omit a transparent value holding null", {
+        "Printing": {"transparent": True, "fields": [{"name": "number", "type": {"optional": "integer"}}]},
+        "Book": {"fields": book_fields(
+            {"name": "printing", "type": {"optional": {"declared": "Printing"}}, "omit": ["none"]},
+            {"name": "reprint", "type": {"optional": {"declared": "Printing"}}, "omit": ["empty"]})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "printing": None, "reprint": None},
+        {"title": "Dune", "page_count": 412, "printing": {"number": None}, "reprint": {"number": None}},
+        {"title": "Dune", "page_count": 412, "printing": {"number": 3}, "reprint": {"number": 4}},
+    ]),
+    # A kind has no quantization, so the type cannot be exported.
+    ("a transparent type whose field is quantized", {
+        "Price": {"transparent": True, "fields": [{"name": "cents", "type": "integer", "quantize": 100}]},
+        "Book": {"fields": book_fields({"name": "price", "type": {"declared": "Price"}})}}, "Book", [
+        {"title": "Dune", "page_count": 412, "price": {"cents": 1299}},
+    ]),
     ("a domain applies at the top level only", {
         "Edition": {**EDITION, "domain": "example.edition"},
         "Book": {"domain": "example.book", "identities": ["meaning"], "fields": book_fields(
@@ -1762,7 +2069,7 @@ DECLARED = [
         {"label": None, "tags": [], "count": 17, "price": 12.989},
         {"label": "a", "tags": ["y", "x", "y"], "count": -1, "price": 2.675},
     ]),
-    # A static API's "omit when empty" leaves out null as well (spec 6.5).
+    # A static API's "omit when empty" leaves out null as well (spec 5.11).
     ("omit when empty leaves out null too", {"Shelf": {"fields": [
         {"name": "title", "type": "string"},
         {"name": "subtitle", "type": {"optional": "string"}, "omit": ["empty"]},
@@ -1874,6 +2181,84 @@ TEXT_FORMS += [
 ]
 
 
+# Values of the types of spec 2.8, by their parts (qtypes.py).
+TYPES = [
+    ("a date", "date", {"year": 2024, "month": 1, "day": 15}),
+    ("the first date of year 1", "date", {"year": 1, "month": 1, "day": 1}),
+    ("the last date of year 9999", "date", {"year": 9999, "month": 12, "day": 31}),
+    Tagged(("a date in year 0, a leap year", "date", {"year": 0, "month": 2, "day": 29}), "year-outside-1-to-9999"),
+    Tagged(("a date after year 9999", "date", {"year": 10000, "month": 1, "day": 1}), "year-outside-1-to-9999"),
+    Tagged(("a date before year 0", "date", {"year": -1, "month": 12, "day": 31}), "year-outside-1-to-9999"),
+    ("a year and month", "year_month", {"year": 2024, "month": 1}),
+    ("a year and month after year 9999", "year_month", {"year": 10000, "month": 1}),
+    ("a month and day", "month_day", {"month": 2, "day": 29}),
+    ("a decimal with a trailing zero", "decimal", {"sign": 0, "coefficient": "150", "exponent": -2}),
+    ("a decimal", "decimal", {"sign": 0, "coefficient": "15", "exponent": -1}),
+    ("a decimal with a positive exponent", "decimal", {"sign": 0, "coefficient": "15", "exponent": 2}),
+    ("a decimal power of ten", "decimal", {"sign": 0, "coefficient": "1", "exponent": 3}),
+    ("a decimal integer", "decimal", {"sign": 0, "coefficient": "100", "exponent": 0}),
+    ("a negative decimal zero", "decimal", {"sign": 1, "coefficient": "0", "exponent": 0}),
+    ("a decimal zero with an exponent", "decimal", {"sign": 0, "coefficient": "0", "exponent": -7}),
+    ("a small decimal, in plain notation", "decimal", {"sign": 0, "coefficient": "123", "exponent": -8}),
+    ("a smaller decimal, in exponential notation", "decimal",
+     {"sign": 0, "coefficient": "123", "exponent": -9}),
+    ("a long negative decimal", "decimal",
+     {"sign": 1, "coefficient": "12345678901234567890123456789", "exponent": -10}),
+    ("a decimal infinity", "decimal", {"sign": 0, "special": "Infinity"}),
+    ("a negative decimal infinity", "decimal", {"sign": 1, "special": "Infinity"}),
+    ("a decimal NaN", "decimal", {"sign": 0, "special": "NaN"}),
+    ("a UUID", "uuid", {"hex": "67e5504410b1426f9247bb680e5fe0c8"}),
+    ("the nil UUID", "uuid", {"hex": "00000000000000000000000000000000"}),
+    ("a digest", "digest", {"hex": "f6" * 32}),
+    ("a 128-bit digest", "digest", {"hex": "0a" * 16}),
+    ("a 64-bit digest", "digest", {"hex": "2b9a626f5983b54b"}),
+    ("a relative path", "path", {"unix": "a/b".encode().hex()}),
+    ("an absolute path", "path", {"unix": "/usr/share/dict/words".encode().hex()}),
+    ("a path of non-ASCII text", "path", {"unix": "\u00e9t\u00e9/caf\u00e9".encode().hex()}),
+    ("a path whose bytes are not UTF-8", "path", {"unix": "666fff"}),
+    Tagged(("a path with a repeated separator", "path", {"unix": "a//b".encode().hex()}), "unnormalized-path"),
+    Tagged(("a path that begins with a dot", "path", {"unix": "./a/b".encode().hex()}), "unnormalized-path"),
+    ("an IPv4 address", "ipv4", {"octets": [192, 0, 2, 1]}),
+    ("the unspecified IPv4 address", "ipv4", {"octets": [0, 0, 0, 0]}),
+    ("an IPv6 address", "ipv6", {"segments": [0x2001, 0xdb8, 0, 0, 0, 0, 0, 1]}),
+    ("the unspecified IPv6 address", "ipv6", {"segments": [0] * 8}),
+    ("the IPv6 loopback address", "ipv6", {"segments": [0] * 7 + [1]}),
+    ("an IPv6 address with a single zero group", "ipv6", {"segments": [0x2001, 0xdb8, 0, 1, 1, 1, 1, 1]}),
+    ("an IPv6 address with two equally long runs of zeros", "ipv6",
+     {"segments": [0x2001, 0xdb8, 0, 0, 1, 0, 0, 1]}),
+    ("an IPv6 address with a shorter and a longer run of zeros", "ipv6",
+     {"segments": [0x2001, 0, 0, 1, 0, 0, 0, 1]}),
+    ("an IPv6 address without zeros", "ipv6",
+     {"segments": [0x2001, 0xDB8, 0xAAAA, 0xBBBB, 0xCCCC, 0xDDDD, 0xEEEE, 0x0FFF]}),
+    ("an IPv4-mapped IPv6 address", "ipv6", {"segments": [0, 0, 0, 0, 0, 0xffff, 0xc000, 0x201]}),
+    ("an IPv4-compatible IPv6 address", "ipv6", {"segments": [0, 0, 0, 0, 0, 0, 0xc000, 0x201]}),
+    ("an IPv6 address near the IPv4-mapped ones", "ipv6",
+     {"segments": [0, 0, 0, 0, 0xffff, 0, 0xc000, 0x201]}),
+    Tagged(("an IPv6 address with a zone", "ipv6", {"segments": [0xfe80, 0, 0, 0, 0, 0, 0, 1], "zone": "eth0"}), "ip-zone"),
+    ("an IPv4 socket address", "socket_v4", {"octets": [192, 0, 2, 1], "port": 443}),
+    ("an IPv6 socket address", "socket_v6",
+     {"segments": [0x2001, 0xdb8, 0, 0, 0, 0, 0, 1], "port": 443, "scope_id": 0, "flowinfo": 0}),
+    ("an IPv6 socket address with a scope and a flow label", "socket_v6",
+     {"segments": [0xfe80, 0, 0, 0, 0, 0, 0, 1], "port": 8080, "scope_id": 3, "flowinfo": 7}),
+]
+
+
+def check_type(t, of, out):
+    """Cross-checks qtypes.py against Python's own decimals and IPv6
+    addresses, which write the same text by design."""
+    import decimal
+    import ipaddress
+    if t == "decimal":
+        d = (decimal.Decimal(("-" if of["sign"] else "") + of["special"]) if "special" in of
+             else decimal.Decimal((of["sign"], tuple(map(int, of["coefficient"])), of["exponent"])))
+        assert str(d) == out, (of, str(d), out)
+    if t == "ipv6" and not of.get("zone") and of["segments"][:6] != [0, 0, 0, 0, 0, 0xFFFF]:
+        n = 0
+        for seg in of["segments"]:
+            n = n << 16 | seg
+        assert str(ipaddress.IPv6Address(n)) == out, (of, out)
+
+
 def digests(d):
     return {"digest": text(d), "digest128": text(d[:16]), "digest64": text(d[:8])}
 
@@ -1886,6 +2271,14 @@ def build():
             "name": name, "value": js, "encoding": enc(py).hex(), **digests(digest(py)),
             **tags_field(tags),
         })
+    type_values = []
+    for entry in TYPES:
+        (name, t, of), tags = untag(entry)
+        out = qtypes.text(t, of)
+        check_type(t, of, out)
+        js = {"bytes": out.hex()} if isinstance(out, bytes) else {"string": out}
+        type_values.append({"name": name, "type": t, "of": of, "value": js, "encoding": enc(out).hex(),
+                            **digests(digest(out)), **tags_field(tags)})
     domains = []
     for name, (py, js), label in DOMAINS:
         s = digest(py)
@@ -1995,16 +2388,26 @@ def build():
         root_identities = ["primary", *types[root].get("identities", [])]
         out = []
         for v in cases:
+            case = {"value": v, "digests": {}, "errors": []}
+            for i in root_identities:
+                try:
+                    case["digests"][i] = text(qdecl.digest(types, root, i, v))
+                except qdecl.DeclaredError:
+                    case["errors"].append(i)
+            out.append(case)
+        exports, export_errors = {}, []
+        for i in root_identities:
             try:
-                out.append({"value": v, "digests": {
-                    i: text(qdecl.digest(types, root, i, v)) for i in root_identities}})
-            except qdecl.DeclaredError:
-                out.append({"value": v, "error": True})
-        declared.append({"name": name, "types": types, "root": root, "cases": out})
+                exports[i] = qdecl.export(types, root, i)
+            except qdecl.ExportError:
+                export_errors.append(i)
+        declared.append({"name": name, "types": types, "root": root, "cases": out,
+                         "exports": exports, "export_errors": export_errors})
     return {
         "spec": "QUIDDITY_SPEC.md, version 1 (draft)",
         "generator": "test-vectors/generate.py",
         "values": values,
+        "types": type_values,
         "domains": domains,
         "json": json_cases,
         "identity_of_identities": {"identity": META, "identity_digest": meta_digest},

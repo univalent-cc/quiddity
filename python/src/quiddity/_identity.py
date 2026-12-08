@@ -17,6 +17,7 @@ from ._markers import (
     AsSet,
     Decimals,
     FieldMarker,
+    Nested,
     OmitEmpty,
     OmitNone,
     Quantize,
@@ -79,7 +80,15 @@ class Identity:
 
     def __init__(self, kind: Any, *, domain: str | None = None) -> None:
         b = Builder()
-        root = b.kind(kind)
+        # ``Annotated[T, Nested("name")]`` reads the declared classes in T
+        # under their identity ``name``, as on a field.
+        metadata = _declared.split_annotated(kind)[1]
+        nested = [
+            m.identity
+            for m in metadata
+            if isinstance(m, Nested) and m.applies_to(_declared.PRIMARY) is not False
+        ]
+        root = b.kind(kind, nested[-1] if nested else _declared.PRIMARY)
         if domain is None and isinstance(kind, type) and _declared.sources(kind) is not None:
             domain = _declared.config(kind).domain
         self._set(*_checked(root, b.defs, domain))
@@ -399,8 +408,9 @@ def identity_of(cls: type, identity: str = _declared.PRIMARY) -> Identity:
     >>> q.identity_of(Point).to_json()["definitions"]["Point"]
     {'object': {'fields': {'x': {'kind': 'integer'}, 'y': {'kind': 'integer'}}}}
     """
-    if not isinstance(cls, type) or _declared.sources(cls) is None:
+    union = _declared.is_union(cls)
+    if not union and (not isinstance(cls, type) or _declared.sources(cls) is None):
         raise TypeError(f"{cls!r} is not a declared class")
     b = Builder()
-    root = b.declared(cls, identity)
-    return Identity._make(root, b.defs, _declared.config(cls).domain)
+    root = b.union(cls, identity) if union else b.declared(cls, identity)
+    return Identity._make(root, b.defs, _declared.domain_of(cls))

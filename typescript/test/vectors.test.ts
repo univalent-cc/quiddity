@@ -62,12 +62,56 @@ function checkDigests(d: q.Digest, c: Case): void {
   assert.equal(String(d.micro()), c["digest64"]);
 }
 
+const Temporal = (globalThis as { Temporal?: any }).Temporal;
+
+/** A number of a `types` case's parts. */
+function n(x: RawJson | undefined): number {
+  return Number((x as RawNumber).text);
+}
+
+function bytesOf(hexText: string): Uint8Array {
+  return Uint8Array.from(hexText.match(/../g) ?? [], (h) => parseInt(h, 16));
+}
+
+// The `types` cases (spec 2.8) as values of each of JavaScript's own types
+// that holds such values. Temporal is the runtime's (npm test runs Node with
+// --harmony-temporal).
+const NATIVE: Record<string, (of: Record<string, RawJson>) => unknown[]> = {
+  date: (of) => [new Temporal.PlainDate(n(of["year"]), n(of["month"]), n(of["day"]))],
+  year_month: (of) => [new Temporal.PlainYearMonth(n(of["year"]), n(of["month"]))],
+  month_day: (of) => [new Temporal.PlainMonthDay(n(of["month"]), n(of["day"]))],
+  digest: (of) => [new q.Digest(bytesOf(of["hex"] as string))],
+};
+
+// The types of the `types` cases that JavaScript has no type for.
+const NO_TYPE: Record<string, string> = {
+  decimal: "JavaScript has no decimal type",
+  uuid: "JavaScript has no UUID type: crypto.randomUUID() gives a string",
+  path: "JavaScript has no path type",
+  ipv4: "JavaScript has no IP address type",
+  ipv6: "JavaScript has no IP address type",
+  socket_v4: "JavaScript has no socket address type",
+  socket_v6: "JavaScript has no socket address type",
+};
+
 describe("test vectors", { skip: VECTORS === undefined ? "the test vectors are not present" : false }, () => {
   test("values", () => {
     for (const c of cases("values")) {
       const v = value(c["value"]!);
       assert.equal(hex(q.encoding(v)), c["encoding"], c["name"] as string);
       checkDigests(q.digest(v), c);
+    }
+  });
+
+  test("types", () => {
+    for (const c of cases("types")) {
+      const t = c["type"] as string;
+      assert.ok((t in NATIVE) !== (t in NO_TYPE), t);
+      if (t in NO_TYPE) continue;
+      for (const v of NATIVE[t]!(c["of"] as Record<string, RawJson>)) {
+        assert.equal(hex(q.encoding(v)), c["encoding"], c["name"] as string);
+        checkDigests(q.digest(v), c);
+      }
     }
   });
 

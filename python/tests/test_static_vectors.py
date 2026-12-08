@@ -18,7 +18,7 @@ from static_vectors import check_digest, check_export, check_types, instant
 
 import quiddity as q
 
-VECTORS_SHA256 = "fb0ce4bc93022746265ea2e43e64043ac337d7b38ebde96a79d61e1f0598fa86"
+VECTORS_SHA256 = "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b"
 
 
 def test_generated_from_the_current_vector_file() -> None:
@@ -932,16 +932,32 @@ class D012_Edition:
     binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
 
 
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D012_Shelf:
+    label: "str"
+    editions: "Annotated[list[D012_Edition], q.Nested('short', 'meaning'), q.AsSet()]"
+    spares: "Annotated[list[D012_Edition], q.Nested('short', 'primary'), q.OmitEmpty(), q.AsSet()]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D013_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
 @q.digestible(rename_all="camelCase")
 @dataclass(eq=False)
-class D012_Book:
+class D013_Book:
     title: "str"
     page_count: "int"
-    edition: "Annotated[D012_Edition, q.Flatten()]"
+    edition: "Annotated[D013_Edition, q.Flatten()]"
 
 
 @dataclass(eq=False)
-class D013_Book:
+class D014_Book:
     title: "str"
     page_count: "int"
     extra: "Annotated[dict[str, int], q.Flatten()]"
@@ -949,21 +965,870 @@ class D013_Book:
 
 @q.digestible(identities=["short"])
 @dataclass(eq=False)
-class D014_Edition:
+class D015_Edition:
     isbn: "str"
     printing: "Annotated[int, q.Skip('short')]"
     binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
 
 
 @dataclass(eq=False)
-class D014_Book:
+class D015_Book:
     isbn: "str"
-    edition: "Annotated[D014_Edition, q.Flatten()]"
+    edition: "Annotated[D015_Edition, q.Flatten()]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D016_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D016_Book:
+    title: "str"
+    page_count: "int"
+    edition: "Annotated[D016_Edition, q.Nested('short', 'meaning'), q.Flatten()]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D017_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@dataclass(eq=False)
+class D017_Book:
+    title: "str"
+    page_count: "int"
+    edition: "Annotated[D017_Edition | None, q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D018_Book:
+    title: "str"
+    page_count: "int"
+    extra: "Annotated[dict[str, int] | None, q.Flatten()]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D019_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D019_Shelf:
+    label: "str"
+    by_label: "Annotated[dict[str, D019_Edition], q.Nested('short', 'meaning'), q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D020_Printing:
+    number: "int"
+    run_size: "int"
+
+
+@q.digestible(rename_all="camelCase")
+@dataclass(eq=False)
+class D020_Edition:
+    isbn: "str"
+    binding_kind: "str"
+    printing: "Annotated[D020_Printing, q.Flatten()]"
+
+
+@q.digestible(rename_all="kebab-case")
+@dataclass(eq=False)
+class D020_Book:
+    title: "str"
+    page_count: "int"
+    edition: "Annotated[D020_Edition, q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D021_Printing:
+    number: "int"
+
+
+@dataclass(eq=False)
+class D021_Edition:
+    isbn: "str"
+    printing: "Annotated[D021_Printing, q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D021_Book:
+    number: "int"
+    edition: "Annotated[D021_Edition, q.Flatten()]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D022_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@dataclass(eq=False)
+class D022_Book:
+    title: "str"
+    edition: "Annotated[D022_Edition, q.Flatten()]"
+    extra: "Annotated[dict[str, int], q.Flatten()]"
+
+
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D023_Book:
+    title: "str"
+    page_count: "Annotated[int, q.Rename('pages', 'meaning')]"
+    subtitle: "Annotated[str | None, q.OmitNone()]"
+    shelf: "Annotated[str, q.Skip('meaning')]"
+    extra: "Annotated[dict[str, int], q.Flatten()]"
+
+
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D024_Book:
+    title: "str"
+    extra: "Annotated[dict[str, int], q.Skip('meaning'), q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D025_Book:
+    a_field_name_long_enough_to_be_written_as_a_digest: "int"
+    extra: "Annotated[dict[str, int], q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D026_Book:
+    title: "str"
+    page_count: "int"
+    extra: "Annotated[dict[str, int | None], q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D027_Note:
+    note: "Annotated[str | None, q.OmitNone()]"
+
+
+@dataclass(eq=False)
+class D027_Book:
+    title: "str"
+    page_count: "int"
+    remark: "Annotated[D027_Note, q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D028_Extras:
+    extra: "Annotated[dict[str, int], q.Flatten()]"
+
+
+@dataclass(eq=False)
+class D028_Book:
+    title: "str"
+    extras: "Annotated[D028_Extras, q.OmitEmpty()]"
 
 
 @q.digestible(domain="example.edition", identities=["short"])
 @dataclass(eq=False)
-class D015_Edition:
+class D029_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@q.digestible(domain="example.book")
+@dataclass(eq=False)
+class D029_Book:
+    title: "str"
+    page_count: "int"
+    edition: "Annotated[D029_Edition, q.Flatten()]"
+
+
+@q.digestible(encode_as="list")
+@dataclass(eq=False)
+class D030_Point:
+    x: "int"
+    y: "int"
+    label: "str | None"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D031_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@q.digestible(rename_all="camelCase", identities=["coarse"], encode_as="list")
+@dataclass(eq=False)
+class D031_Reading:
+    shelf_label: "Annotated[str, q.Rename('shelf', 'coarse')]"
+    tags: "Annotated[list[str], q.Skip('coarse'), q.AsSet()]"
+    count: "Annotated[int, q.Quantize(10)]"
+    price: "Annotated[float, q.Decimals(2)]"
+    edition: "Annotated[D031_Edition, q.Nested('short', 'coarse')]"
+
+
+@q.digestible(encode_as="list")
+@dataclass(eq=False)
+class D032_Point:
+    x: "int"
+    y: "int"
+
+
+@dataclass(eq=False)
+class D032_Path:
+    start: "D032_Point"
+    stops: "list[D032_Point]"
+    end: "D032_Point | None"
+
+
+@q.digestible(identities=["meaning"], encode_as="list")
+@dataclass(eq=False)
+class D033_Mark:
+    note: "Annotated[str, q.Skip('meaning')]"
+
+
+@q.digestible(identities=["meaning"])
+@dataclass(eq=False)
+class D033_Book:
+    title: "str"
+    mark: "Annotated[D033_Mark, q.Nested('meaning', 'meaning'), q.OmitEmpty()]"
+
+
+class D034:
+    @q.digestible(style="external")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+
+class D035:
+    @q.digestible(style="adjacent", tag="type", content="data")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+
+class D036:
+    @q.digestible(style="untagged")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+
+class D037:
+    @q.digestible(style="internal", tag="type")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Square(Shape):
+        side: "int"
+
+
+class D038:
+    @q.digestible(style="external", encode_as="int")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @q.digestible(label=10)
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+
+class D039:
+    @q.digestible(style="adjacent", tag="type", content="data", encode_as="int")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @q.digestible(label=10)
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+
+class D040:
+    @q.digestible(style="internal", tag="type", encode_as="int")
+    class Shape:
+        pass
+
+    @q.digestible(label=-1)
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+
+class D041:
+    @q.digestible(style="internal", tag="kind", rename_all="camelCase")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D042:
+    @q.digestible(style="internal", tag="kind", rename_all="PascalCase")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D043:
+    @q.digestible(style="internal", tag="kind", rename_all="snake_case")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D044:
+    @q.digestible(style="internal", tag="kind", rename_all="kebab-case")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D045:
+    @q.digestible(style="internal", tag="kind", rename_all="SCREAMING_SNAKE_CASE")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D046:
+    @q.digestible(style="internal", tag="kind", rename_all="SCREAMING-KEBAB-CASE")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D047:
+    @q.digestible(style="internal", tag="kind", rename_all="lowercase")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D048:
+    @q.digestible(style="internal", tag="kind", rename_all="UPPERCASE")
+    class Printing:
+        pass
+
+    @dataclass(eq=False)
+    class FirstEdition(Printing):
+        pass
+
+    @dataclass(eq=False)
+    class Reprint(Printing):
+        pass
+
+    @q.digestible(label="club")
+    @dataclass(eq=False)
+    class BookClubEdition(Printing):
+        pass
+
+
+class D049:
+    @q.digestible(identities=["short"])
+    @dataclass(eq=False)
+    class Edition:
+        isbn: "str"
+        printing: "Annotated[int, q.Skip('short')]"
+        binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+    @q.digestible(style="internal", tag="type", identities=["meaning"])
+    class Holding:
+        pass
+
+    @dataclass(eq=False)
+    class Owned(Holding):
+        shelf: "Annotated[str, q.Skip('meaning')]"
+        note: "Annotated[str | None, q.OmitNone()]"
+        edition: "Annotated[D049.Edition, q.Nested('short', 'meaning')]"
+
+    @dataclass(eq=False)
+    class Lent(Holding):
+        pass
+
+
+class D050:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="external")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D050.Shape, q.Flatten()]"
+
+
+class D051:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="internal", tag="type")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Title(Shape):
+        title: "str"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D051.Shape, q.Flatten()]"
+
+
+class D052:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="adjacent", tag="type", content="data")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D052.Shape, q.Flatten()]"
+
+
+class D053:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="untagged")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Label(Shape):
+        value: "str"
+
+    @q.digestible(encode_as="list")
+    @dataclass(eq=False)
+    class Pair(Shape):
+        f0: "int"
+        f1: "int"
+
+    @q.digestible(transparent=True)
+    @dataclass(eq=False)
+    class Framed(Shape):
+        value: "D053.Frame"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D053.Shape, q.Flatten()]"
+
+
+class D054:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="external", encode_as="int")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D054.Shape, q.Flatten()]"
+
+
+class D055:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="internal", tag="type", encode_as="int")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D055.Shape, q.Flatten()]"
+
+
+class D056:
+    @dataclass(eq=False)
+    class Frame:
+        width: "int"
+        height: "int"
+
+    @q.digestible(style="adjacent", tag="type", content="data", encode_as="int")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D056.Shape, q.Flatten()]"
+
+
+class D057:
+    @q.digestible(style="internal", tag="type")
+    class Shape:
+        pass
+
+    @dataclass(eq=False)
+    class Point(Shape):
+        pass
+
+    @dataclass(eq=False)
+    class Circle(Shape):
+        radius: "int"
+
+    @dataclass(eq=False)
+    class Drawing:
+        title: "str"
+        shape: "Annotated[D057.Shape | None, q.Flatten()]"
+
+
+@q.digestible(transparent=True)
+@dataclass(eq=False)
+class D058_Isbn:
+    text: "str"
+
+
+@dataclass(eq=False)
+class D058_Book:
+    title: "str"
+    page_count: "int"
+    isbn: "D058_Isbn"
+    other_isbns: "list[D058_Isbn]"
+
+
+@q.digestible(domain="example.isbn", transparent=True)
+@dataclass(eq=False)
+class D059_Isbn:
+    text: "str"
+
+
+@q.digestible(identities=["meaning"], transparent=True)
+@dataclass(eq=False)
+class D060_Label:
+    text: "Annotated[str, q.Skip('meaning')]"
+    folded: "Annotated[str, q.Skip('primary')]"
+
+
+@q.digestible(identities=["short"])
+@dataclass(eq=False)
+class D061_Edition:
+    isbn: "str"
+    printing: "Annotated[int, q.Skip('short')]"
+    binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
+
+
+@q.digestible(identities=["meaning"], transparent=True)
+@dataclass(eq=False)
+class D061_Current:
+    edition: "Annotated[D061_Edition, q.Nested('short', 'meaning')]"
+
+
+@q.digestible(transparent=True)
+@dataclass(eq=False)
+class D062_Printing:
+    number: "int | None"
+
+
+@dataclass(eq=False)
+class D062_Book:
+    title: "str"
+    page_count: "int"
+    printing: "Annotated[D062_Printing | None, q.OmitNone()]"
+    reprint: "Annotated[D062_Printing | None, q.OmitEmpty()]"
+
+
+@q.digestible(transparent=True)
+@dataclass(eq=False)
+class D063_Price:
+    cents: "Annotated[int, q.Quantize(100)]"
+
+
+@dataclass(eq=False)
+class D063_Book:
+    title: "str"
+    page_count: "int"
+    price: "D063_Price"
+
+
+@q.digestible(domain="example.edition", identities=["short"])
+@dataclass(eq=False)
+class D064_Edition:
     isbn: "str"
     printing: "Annotated[int, q.Skip('short')]"
     binding_kind: "Annotated[str, q.Rename('binding', 'short')]"
@@ -971,15 +1836,15 @@ class D015_Edition:
 
 @q.digestible(domain="example.book", identities=["meaning"])
 @dataclass(eq=False)
-class D015_Book:
+class D064_Book:
     title: "str"
     page_count: "int"
-    edition: "D015_Edition"
+    edition: "D064_Edition"
 
 
 @q.digestible(identities=["coarse"])
 @dataclass(eq=False)
-class D016_Reading:
+class D065_Reading:
     label: "Annotated[str | None, q.OmitNone()]"
     tags: "Annotated[list[str], q.Skip('coarse'), q.OmitEmpty(), q.AsSet()]"
     count: "Annotated[int, q.Quantize(10)]"
@@ -987,7 +1852,7 @@ class D016_Reading:
 
 
 @dataclass(eq=False)
-class D017_Shelf:
+class D066_Shelf:
     title: "str"
     subtitle: "Annotated[str | None, q.OmitEmpty()]"
     tags: "Annotated[list[str] | None, q.OmitEmpty()]"
@@ -9528,6 +10393,19 @@ def test_declared_000_rename_all_camelcase() -> None:
     )
 
 
+def test_declared_000_rename_all_camelcase_export() -> None:
+    check_export(
+        q.identity_of(D000_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "pageCount": {"kin'
+            'd": "integer"}, "firstPublishedYear": {"kind": "integer"}, "'
+            'isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}'
+            "}}}}"
+        ),
+    )
+
+
 def test_declared_001_rename_all_pascalcase() -> None:
     assert (
         str(
@@ -9543,6 +10421,19 @@ def test_declared_001_rename_all_pascalcase() -> None:
             )
         )
         == "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d"
+    )
+
+
+def test_declared_001_rename_all_pascalcase_export() -> None:
+    check_export(
+        q.identity_of(D001_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"Title": {"kind": "string"}, "PageCount": {"kin'
+            'd": "integer"}, "FirstPublishedYear": {"kind": "integer"}, "'
+            'Isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}'
+            "}}}}"
+        ),
     )
 
 
@@ -9564,6 +10455,19 @@ def test_declared_002_rename_all_snake_case() -> None:
     )
 
 
+def test_declared_002_rename_all_snake_case_export() -> None:
+    check_export(
+        q.identity_of(D002_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "first_published_year": {"kind": "integer"}'
+            ', "isbn13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
+    )
+
+
 def test_declared_003_rename_all_kebab_case() -> None:
     assert (
         str(
@@ -9579,6 +10483,19 @@ def test_declared_003_rename_all_kebab_case() -> None:
             )
         )
         == "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82"
+    )
+
+
+def test_declared_003_rename_all_kebab_case_export() -> None:
+    check_export(
+        q.identity_of(D003_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page-count": {"ki'
+            'nd": "integer"}, "first-published-year": {"kind": "integer"}'
+            ', "isbn13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
     )
 
 
@@ -9600,6 +10517,19 @@ def test_declared_004_rename_all_screaming_snake_case() -> None:
     )
 
 
+def test_declared_004_rename_all_screaming_snake_case_export() -> None:
+    check_export(
+        q.identity_of(D004_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"TITLE": {"kind": "string"}, "PAGE_COUNT": {"ki'
+            'nd": "integer"}, "FIRST_PUBLISHED_YEAR": {"kind": "integer"}'
+            ', "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
+    )
+
+
 def test_declared_005_rename_all_screaming_kebab_case() -> None:
     assert (
         str(
@@ -9615,6 +10545,19 @@ def test_declared_005_rename_all_screaming_kebab_case() -> None:
             )
         )
         == "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401"
+    )
+
+
+def test_declared_005_rename_all_screaming_kebab_case_export() -> None:
+    check_export(
+        q.identity_of(D005_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"TITLE": {"kind": "string"}, "PAGE-COUNT": {"ki'
+            'nd": "integer"}, "FIRST-PUBLISHED-YEAR": {"kind": "integer"}'
+            ', "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
     )
 
 
@@ -9636,6 +10579,19 @@ def test_declared_006_rename_all_lowercase() -> None:
     )
 
 
+def test_declared_006_rename_all_lowercase_export() -> None:
+    check_export(
+        q.identity_of(D006_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "first_published_year": {"kind": "integer"}'
+            ', "isbn13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
+    )
+
+
 def test_declared_007_rename_all_uppercase() -> None:
     assert (
         str(
@@ -9651,6 +10607,19 @@ def test_declared_007_rename_all_uppercase() -> None:
             )
         )
         == "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+    )
+
+
+def test_declared_007_rename_all_uppercase_export() -> None:
+    check_export(
+        q.identity_of(D007_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"TITLE": {"kind": "string"}, "PAGE_COUNT": {"ki'
+            'nd": "integer"}, "FIRST_PUBLISHED_YEAR": {"kind": "integer"}'
+            ', "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string'
+            '"}}}}}}'
+        ),
     )
 
 
@@ -9702,6 +10671,34 @@ def test_declared_008_skip_under_every_identity_and_under_some() -> None:
     )
 
 
+def test_declared_008_skip_under_every_identity_and_under_some_export() -> None:
+    check_export(
+        q.identity_of(D008_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "edition_count": {"kind": "integer"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D008_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'age_count": {"kind": "integer"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D008_Book, "routing"),
+        (
+            '{"root": {"ref": "Book/routing"}, "definitions": {"Book/rout'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'age_count": {"kind": "integer"}, "shelf": {"kind": "string"}'
+            ', "edition_count": {"kind": "integer"}}}}}}'
+        ),
+    )
+
+
 def test_declared_009_rename_under_some_identities() -> None:
     assert (
         str(
@@ -9730,6 +10727,27 @@ def test_declared_009_rename_under_some_identities() -> None:
             )
         )
         == "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a"
+    )
+
+
+def test_declared_009_rename_under_some_identities_export() -> None:
+    check_export(
+        q.identity_of(D009_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "pageCount": {"kin'
+            'd": "integer"}, "authors": {"kind": {"list": "string"}}, "se'
+            'riesName": {"kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D009_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'ageCount": {"kind": "integer"}, "by": {"kind": {"list": "str'
+            'ing"}}, "series": {"kind": "string"}}}}}}'
+        ),
     )
 
 
@@ -9806,6 +10824,39 @@ def test_declared_010_a_nested_type_under_one_of_its_identities() -> None:
     )
 
 
+def test_declared_010_a_nested_type_under_one_of_its_identities_export() -> None:
+    check_export(
+        q.identity_of(D010_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "edition": {"kind": {"ref": "Edition"}}, "o'
+            'ther_editions": {"kind": {"list": {"ref": "Edition"}}}, "fir'
+            'st_edition": {"kind": {"union": ["null", {"ref": "Edition/sh'
+            'ort"}]}}}}}, "Edition": {"object": {"fields": {"isbn": {"kin'
+            'd": "string"}, "printing": {"kind": "integer"}, "binding_kin'
+            'd": {"kind": "string"}}}}, "Edition/short": {"object": {"fie'
+            'lds": {"isbn": {"kind": "string"}, "binding": {"kind": "stri'
+            'ng"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D010_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'age_count": {"kind": "integer"}, "edition": {"kind": {"ref":'
+            ' "Edition/short"}}, "other_editions": {"kind": {"list": {"re'
+            'f": "Edition/short"}}}, "first_edition": {"kind": {"union": '
+            '["null", {"ref": "Edition"}]}}}}}, "Edition/short": {"object'
+            '": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind'
+            '": "string"}}}}, "Edition": {"object": {"fields": {"isbn": {'
+            '"kind": "string"}, "printing": {"kind": "integer"}, "binding'
+            '_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
 def test_declared_011_nested_types_in_a_map_a_list_and_an_option_under_o() -> None:
     assert (
         str(
@@ -9857,14 +10908,123 @@ def test_declared_011_nested_types_in_a_map_a_list_and_an_option_under_o() -> No
     )
 
 
-def test_declared_012_flatten_a_nested_type() -> None:
+def test_declared_011_nested_types_in_a_map_a_list_and_an_option_under_o_export() -> None:
+    check_export(
+        q.identity_of(D011_Shelf, "primary"),
+        (
+            '{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object'
+            '": {"fields": {"by_label": {"kind": {"map": {"key": "string"'
+            ', "value": {"ref": "Edition"}}}}, "stacked": {"kind": {"list'
+            '": {"list": {"ref": "Edition"}}}}, "spare": {"kind": {"union'
+            '": ["null", {"ref": "Edition"}]}}, "label": {"kind": "string'
+            '"}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "s'
+            'tring"}, "printing": {"kind": "integer"}, "binding_kind": {"'
+            'kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D011_Shelf, "meaning"),
+        (
+            '{"root": {"ref": "Shelf/meaning"}, "definitions": {"Shelf/me'
+            'aning": {"object": {"fields": {"by_label": {"kind": {"map": '
+            '{"key": "string", "value": {"ref": "Edition/short"}}}}, "sta'
+            'cked": {"kind": {"list": {"list": {"ref": "Edition/short"}}}'
+            '}, "spare": {"kind": {"union": ["null", {"ref": "Edition/sho'
+            'rt"}]}}, "label": {"kind": "string"}}}}, "Edition/short": {"'
+            'object": {"fields": {"isbn": {"kind": "string"}, "binding": '
+            '{"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_012_a_set_of_nested_types_under_one_of_their_identitie() -> None:
     assert (
         str(
             q.digest(
-                D012_Book(
+                D012_Shelf(
+                    label="B4",
+                    editions=[
+                        D012_Edition(isbn="978-0441172719", printing=9, binding_kind="cloth"),
+                        D012_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    ],
+                    spares=[
+                        D012_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                        D012_Edition(isbn="978-0340960196", printing=3, binding_kind="cloth"),
+                    ],
+                ),
+                "primary",
+            )
+        )
+        == "sha256:588a5a3ed08de8e7711940466dedb9f5dcbcfaba64e6fe54a0663ad161ca350c"
+    )
+    assert (
+        str(
+            q.digest(
+                D012_Shelf(
+                    label="B4",
+                    editions=[
+                        D012_Edition(isbn="978-0441172719", printing=9, binding_kind="cloth"),
+                        D012_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    ],
+                    spares=[
+                        D012_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                        D012_Edition(isbn="978-0340960196", printing=3, binding_kind="cloth"),
+                    ],
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:9bf95c9371f614aa8c551bc0870a80ee0dd45c5d7adaf1b15cfc6148affd6479"
+    )
+    assert (
+        str(q.digest(D012_Shelf(label="B4", editions=[], spares=[]), "primary"))
+        == "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5"
+    )
+    assert (
+        str(q.digest(D012_Shelf(label="B4", editions=[], spares=[]), "meaning"))
+        == "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5"
+    )
+
+
+def test_declared_012_a_set_of_nested_types_under_one_of_their_identitie_export() -> None:
+    check_export(
+        q.identity_of(D012_Shelf, "primary"),
+        (
+            '{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object'
+            '": {"fields": {"label": {"kind": "string"}, "editions": {"ki'
+            'nd": {"set": {"ref": "Edition"}}}, "spares": {"kind": {"unio'
+            'n": ["null", {"set": {"ref": "Edition/short"}}]}, "omit": ["'
+            'empty", "none"]}}}}, "Edition": {"object": {"fields": {"isbn'
+            '": {"kind": "string"}, "printing": {"kind": "integer"}, "bin'
+            'ding_kind": {"kind": "string"}}}}, "Edition/short": {"object'
+            '": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind'
+            '": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D012_Shelf, "meaning"),
+        (
+            '{"root": {"ref": "Shelf/meaning"}, "definitions": {"Shelf/me'
+            'aning": {"object": {"fields": {"label": {"kind": "string"}, '
+            '"editions": {"kind": {"set": {"ref": "Edition/short"}}}, "sp'
+            'ares": {"kind": {"union": ["null", {"set": {"ref": "Edition"'
+            '}}]}, "omit": ["empty", "none"]}}}}, "Edition/short": {"obje'
+            'ct": {"fields": {"isbn": {"kind": "string"}, "binding": {"ki'
+            'nd": "string"}}}}, "Edition": {"object": {"fields": {"isbn":'
+            ' {"kind": "string"}, "printing": {"kind": "integer"}, "bindi'
+            'ng_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_013_flatten_a_nested_type() -> None:
+    assert (
+        str(
+            q.digest(
+                D013_Book(
                     title="Dune",
                     page_count=412,
-                    edition=D012_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    edition=D013_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
                 ),
                 "primary",
             )
@@ -9873,11 +11033,23 @@ def test_declared_012_flatten_a_nested_type() -> None:
     )
 
 
-def test_declared_013_flatten_a_map() -> None:
+def test_declared_013_flatten_a_nested_type_export() -> None:
+    check_export(
+        q.identity_of(D013_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "pageCount": {"kin'
+            'd": "integer"}, "isbn": {"kind": "string"}, "printing": {"ki'
+            'nd": "integer"}, "binding_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_014_flatten_a_map() -> None:
     assert (
         str(
             q.digest(
-                D013_Book(
+                D014_Book(
                     title="Dune",
                     page_count=412,
                     extra={"copies": 3, "a key long enough to be written as a digest": 1},
@@ -9888,31 +11060,1530 @@ def test_declared_013_flatten_a_map() -> None:
         == "sha256:a5778302fbee58dd26683d2fa1c0401cc7c2939fb31c0e5dc257507e7e3460bf"
     )
     assert (
-        str(q.digest(D013_Book(title="Dune", page_count=412, extra={}), "primary"))
+        str(q.digest(D014_Book(title="Dune", page_count=412, extra={}), "primary"))
         == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
     )
     with pytest.raises(q.QuiddityError):
-        q.digest(D013_Book(title="Dune", page_count=412, extra={"title": 1}))
+        q.digest(D014_Book(title="Dune", page_count=412, extra={"title": 1}), "primary")
 
 
-def test_declared_014_flatten_a_nested_type_whose_members_clash_with_a_f() -> None:
+def test_declared_014_flatten_a_map_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D014_Book, "primary")
+
+
+def test_declared_015_flatten_a_nested_type_whose_members_clash_with_a_f() -> None:
     with pytest.raises(q.QuiddityError):
         q.digest(
-            D014_Book(
+            D015_Book(
                 isbn="x",
-                edition=D014_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
-            )
+                edition=D015_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+            ),
+            "primary",
         )
 
 
-def test_declared_015_a_domain_applies_at_the_top_level_only() -> None:
+def test_declared_015_flatten_a_nested_type_whose_members_clash_with_a_f_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D015_Book, "primary")
+
+
+def test_declared_016_flatten_a_nested_type_under_one_of_its_identities() -> None:
     assert (
         str(
             q.digest(
-                D015_Book(
+                D016_Book(
                     title="Dune",
                     page_count=412,
-                    edition=D015_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    edition=D016_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e"
+    )
+    assert (
+        str(
+            q.digest(
+                D016_Book(
+                    title="Dune",
+                    page_count=412,
+                    edition=D016_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:500da8aea6b7b0b34ddaad9e18c0257f515e7cc36eba40846c3dac1be9840719"
+    )
+
+
+def test_declared_016_flatten_a_nested_type_under_one_of_its_identities_export() -> None:
+    check_export(
+        q.identity_of(D016_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "isbn": {"kind": "string"}, "printing": {"k'
+            'ind": "integer"}, "binding_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D016_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'age_count": {"kind": "integer"}, "isbn": {"kind": "string"},'
+            ' "binding": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_017_flatten_an_optional_nested_type() -> None:
+    assert (
+        str(
+            q.digest(
+                D017_Book(
+                    title="Dune",
+                    page_count=412,
+                    edition=D017_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e"
+    )
+    assert (
+        str(q.digest(D017_Book(title="Dune", page_count=412, edition=None), "primary"))
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+
+
+def test_declared_017_flatten_an_optional_nested_type_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D017_Book, "primary")
+
+
+def test_declared_018_flatten_an_optional_map() -> None:
+    assert (
+        str(q.digest(D018_Book(title="Dune", page_count=412, extra={"copies": 3}), "primary"))
+        == "sha256:1253e87c7cd7d876f01d3c846782864fe5ff9a0dc91c7242f985b4cb88550528"
+    )
+    assert (
+        str(q.digest(D018_Book(title="Dune", page_count=412, extra={}), "primary"))
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+    assert (
+        str(q.digest(D018_Book(title="Dune", page_count=412, extra=None), "primary"))
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+
+
+def test_declared_018_flatten_an_optional_map_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D018_Book, "primary")
+
+
+def test_declared_019_flatten_a_map_of_nested_types_under_one_of_their_i() -> None:
+    assert (
+        str(
+            q.digest(
+                D019_Shelf(
+                    label="B4",
+                    by_label={
+                        "a": D019_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                        "b": D019_Edition(isbn="978-0441172719", printing=9, binding_kind="cloth"),
+                    },
+                ),
+                "primary",
+            )
+        )
+        == "sha256:c0be5ca482708c911c2f8550cd30c19da1440b1b0749674fdcd3e31cadf971cd"
+    )
+    assert (
+        str(
+            q.digest(
+                D019_Shelf(
+                    label="B4",
+                    by_label={
+                        "a": D019_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                        "b": D019_Edition(isbn="978-0441172719", printing=9, binding_kind="cloth"),
+                    },
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:4f465d57d7bdad6d78fbd5e2eaed5aef095cfba77bd212456d62378e364e5bce"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D019_Shelf(
+                label="B4",
+                by_label={
+                    "label": D019_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth")
+                },
+            ),
+            "primary",
+        )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D019_Shelf(
+                label="B4",
+                by_label={
+                    "label": D019_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth")
+                },
+            ),
+            "meaning",
+        )
+
+
+def test_declared_019_flatten_a_map_of_nested_types_under_one_of_their_i_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D019_Shelf, "primary")
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D019_Shelf, "meaning")
+
+
+def test_declared_020_flatten_through_two_levels_each_type_with_its_own() -> None:
+    assert (
+        str(
+            q.digest(
+                D020_Book(
+                    title="Dune",
+                    page_count=412,
+                    edition=D020_Edition(
+                        isbn="978-0441172719",
+                        binding_kind="cloth",
+                        printing=D020_Printing(number=3, run_size=5000),
+                    ),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:faf724450acb9eebdf57f26c02da1d2dee3e501dafd027950f5a0d99e4780cd7"
+    )
+
+
+def test_declared_020_flatten_through_two_levels_each_type_with_its_own_export() -> None:
+    check_export(
+        q.identity_of(D020_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page-count": {"ki'
+            'nd": "integer"}, "isbn": {"kind": "string"}, "bindingKind": '
+            '{"kind": "string"}, "number": {"kind": "integer"}, "run_size'
+            '": {"kind": "integer"}}}}}}'
+        ),
+    )
+
+
+def test_declared_021_flatten_through_two_levels_a_key_written_twice_acr() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D021_Book(
+                number=1,
+                edition=D021_Edition(isbn="978-0441172719", printing=D021_Printing(number=3)),
+            ),
+            "primary",
+        )
+
+
+def test_declared_021_flatten_through_two_levels_a_key_written_twice_acr_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D021_Book, "primary")
+
+
+def test_declared_022_flatten_two_fields() -> None:
+    assert (
+        str(
+            q.digest(
+                D022_Book(
+                    title="Dune",
+                    edition=D022_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    extra={"copies": 3},
+                ),
+                "primary",
+            )
+        )
+        == "sha256:2452632f9e4ef668eab41ac8e92796a991bc9efe5eecbcea5da86a729e7a616f"
+    )
+    assert (
+        str(
+            q.digest(
+                D022_Book(
+                    title="Dune",
+                    edition=D022_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    extra={},
+                ),
+                "primary",
+            )
+        )
+        == "sha256:8e177d97e143f449c1b9a8260892aa45ccfcee5a425195c202ba9cac8f310f92"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D022_Book(
+                title="Dune",
+                edition=D022_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                extra={"printing": 3},
+            ),
+            "primary",
+        )
+
+
+def test_declared_022_flatten_two_fields_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D022_Book, "primary")
+
+
+def test_declared_023_a_key_is_written_twice_only_where_both_entries_are() -> None:
+    assert (
+        str(
+            q.digest(
+                D023_Book(
+                    title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"subtitle": 1}
+                ),
+                "primary",
+            )
+        )
+        == "sha256:6a58e1806f600fcc92f61dd1f7d26e2e994911a635ef85d7d1ae112f8c879551"
+    )
+    assert (
+        str(
+            q.digest(
+                D023_Book(
+                    title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"subtitle": 1}
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:4d89d31b20d1bcf48da31f4be0aba48496b0c31e3e0fb62a9b5f5567bc0ce9f6"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D023_Book(
+                title="Dune", page_count=412, subtitle="x", shelf="B4", extra={"subtitle": 1}
+            ),
+            "primary",
+        )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D023_Book(
+                title="Dune", page_count=412, subtitle="x", shelf="B4", extra={"subtitle": 1}
+            ),
+            "meaning",
+        )
+    assert (
+        str(
+            q.digest(
+                D023_Book(
+                    title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"shelf": 2}
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:42776dbec685680819babbb9c8c755e56cbf8ac332d20de621fca36c09da113f"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D023_Book(title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"shelf": 2}),
+            "primary",
+        )
+    assert (
+        str(
+            q.digest(
+                D023_Book(
+                    title="Dune",
+                    page_count=412,
+                    subtitle=None,
+                    shelf="B4",
+                    extra={"page_count": 2},
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:c9545f3e29a9ff1bbd80c030e5ac0d3fa1ae792ab974a607faa39a8359bee6c4"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D023_Book(
+                title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"page_count": 2}
+            ),
+            "primary",
+        )
+    assert (
+        str(
+            q.digest(
+                D023_Book(
+                    title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"pages": 2}
+                ),
+                "primary",
+            )
+        )
+        == "sha256:5e6248694329a59805b8f9fdd39a9a5fb7866699b938318df371f65429c07374"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D023_Book(title="Dune", page_count=412, subtitle=None, shelf="B4", extra={"pages": 2}),
+            "meaning",
+        )
+
+
+def test_declared_023_a_key_is_written_twice_only_where_both_entries_are_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D023_Book, "primary")
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D023_Book, "meaning")
+
+
+def test_declared_024_a_flattened_field_skipped_under_one_identity() -> None:
+    assert (
+        str(q.digest(D024_Book(title="Dune", extra={"copies": 3}), "primary"))
+        == "sha256:6735cac44b97436666dd1297196cdd408f3cebf37ec81e7b6c640707aca9e14f"
+    )
+    assert (
+        str(q.digest(D024_Book(title="Dune", extra={"copies": 3}), "meaning"))
+        == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+    )
+    assert (
+        str(q.digest(D024_Book(title="Dune", extra={"title": 3}), "meaning"))
+        == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(D024_Book(title="Dune", extra={"title": 3}), "primary")
+
+
+def test_declared_024_a_flattened_field_skipped_under_one_identity_export() -> None:
+    check_export(
+        q.identity_of(D024_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}}}}}'
+            "}"
+        ),
+    )
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D024_Book, "primary")
+
+
+def test_declared_025_a_long_key_written_twice() -> None:
+    assert (
+        str(
+            q.digest(
+                D025_Book(
+                    a_field_name_long_enough_to_be_written_as_a_digest=1,
+                    extra={"a_field_name_long_enough_to_be_written_as_a_digest_too": 2},
+                ),
+                "primary",
+            )
+        )
+        == "sha256:457df8a5ec577ca0893a19531b93da61c6e38590aecbb814f59ed3fb1057e77e"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(
+            D025_Book(
+                a_field_name_long_enough_to_be_written_as_a_digest=1,
+                extra={"a_field_name_long_enough_to_be_written_as_a_digest": 2},
+            ),
+            "primary",
+        )
+
+
+def test_declared_025_a_long_key_written_twice_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D025_Book, "primary")
+
+
+def test_declared_026_flattened_members_keep_their_nulls() -> None:
+    assert (
+        str(
+            q.digest(
+                D026_Book(title="Dune", page_count=412, extra={"copies": None, "shelves": 2}),
+                "primary",
+            )
+        )
+        == "sha256:70a06269f0acf21b17b8bf7e2664fcc76528a8ae45a7886983a47f47dac5ceb5"
+    )
+
+
+def test_declared_026_flattened_members_keep_their_nulls_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D026_Book, "primary")
+
+
+def test_declared_027_flatten_a_nested_type_whose_fields_are_all_omitted() -> None:
+    assert (
+        str(
+            q.digest(
+                D027_Book(title="Dune", page_count=412, remark=D027_Note(note=None)), "primary"
+            )
+        )
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+    assert (
+        str(
+            q.digest(
+                D027_Book(title="Dune", page_count=412, remark=D027_Note(note="signed")), "primary"
+            )
+        )
+        == "sha256:23a5dfb2c94f8a5108c47d0f701d4c6a61e0249fd3f2056389cb4f948f6500a2"
+    )
+
+
+def test_declared_027_flatten_a_nested_type_whose_fields_are_all_omitted_export() -> None:
+    check_export(
+        q.identity_of(D027_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "note": {"kind": {"union": ["null", "string'
+            '"]}, "omit": ["none"]}}}}}}'
+        ),
+    )
+
+
+def test_declared_028_omit_when_empty_on_a_value_whose_entries_are_all_f() -> None:
+    assert (
+        str(q.digest(D028_Book(title="Dune", extras=D028_Extras(extra={})), "primary"))
+        == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+    )
+    assert (
+        str(q.digest(D028_Book(title="Dune", extras=D028_Extras(extra={"copies": 3})), "primary"))
+        == "sha256:549720fcaffe99a3e66f7c96389bc8fd92e134bfc1b9c1a2e0324b4913c6a124"
+    )
+
+
+def test_declared_028_omit_when_empty_on_a_value_whose_entries_are_all_f_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D028_Book, "primary")
+
+
+def test_declared_029_a_flattened_type_s_domain_does_not_apply() -> None:
+    assert (
+        str(
+            q.digest(
+                D029_Book(
+                    title="Dune",
+                    page_count=412,
+                    edition=D029_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:0ac5e4842cdc0525440082e282f7106d218eeac4ac470558fa0f8b15e1428485"
+    )
+
+
+def test_declared_029_a_flattened_type_s_domain_does_not_apply_export() -> None:
+    check_export(
+        q.identity_of(D029_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "isbn": {"kind": "string"}, "printing": {"k'
+            'ind": "integer"}, "binding_kind": {"kind": "string"}}}}}, "d'
+            'omain": "example.book"}'
+        ),
+    )
+
+
+def test_declared_030_a_record_encoded_as_a_list() -> None:
+    assert (
+        str(q.digest(D030_Point(x=1, y=-2, label="origin"), "primary"))
+        == "sha256:c9cddf4e1e7c57a7e5b5712fc6a27b8820ee82e719c6c88f9e63438db645c813"
+    )
+    assert (
+        str(q.digest(D030_Point(x=1, y=-2, label=None), "primary"))
+        == "sha256:4911e0b54f8262630c133514a934d02f0ae3dc954d9b3d1a99d9eb58d23813be"
+    )
+
+
+def test_declared_030_a_record_encoded_as_a_list_export() -> None:
+    check_export(
+        q.identity_of(D030_Point, "primary"),
+        (
+            '{"root": {"ref": "Point"}, "definitions": {"Point": {"object'
+            '": {"fields": {"x": {"kind": "integer"}, "y": {"kind": "inte'
+            'ger"}, "label": {"kind": {"union": ["null", "string"]}}}, "o'
+            'rder": ["x", "y", "label"]}}}}'
+        ),
+    )
+
+
+def test_declared_031_a_record_encoded_as_a_list_with_identities_and_fie() -> None:
+    assert (
+        str(
+            q.digest(
+                D031_Reading(
+                    shelf_label="B4",
+                    tags=["y", "x"],
+                    count=17,
+                    price=12.989,
+                    edition=D031_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:82ddad0e43b7ff48f85e21836de6c19789b365e5938e3a07e954aa47f7ddde2c"
+    )
+    assert (
+        str(
+            q.digest(
+                D031_Reading(
+                    shelf_label="B4",
+                    tags=["y", "x"],
+                    count=17,
+                    price=12.989,
+                    edition=D031_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "coarse",
+            )
+        )
+        == "sha256:082e552490e69a7205aa5d85e1634b94c033997ccd3d9ae2340cdb65788b36c9"
+    )
+
+
+def test_declared_031_a_record_encoded_as_a_list_with_identities_and_fie_export() -> None:
+    check_export(
+        q.identity_of(D031_Reading, "primary"),
+        (
+            '{"root": {"ref": "Reading"}, "definitions": {"Reading": {"ob'
+            'ject": {"fields": {"shelfLabel": {"kind": "string"}, "tags":'
+            ' {"kind": {"set": "string"}}, "count": {"kind": "integer", "'
+            'quantize": 10}, "price": {"kind": "number", "decimals": 2}, '
+            '"edition": {"kind": {"ref": "Edition"}}}, "order": ["shelfLa'
+            'bel", "tags", "count", "price", "edition"]}}, "Edition": {"o'
+            'bject": {"fields": {"isbn": {"kind": "string"}, "printing": '
+            '{"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D031_Reading, "coarse"),
+        (
+            '{"root": {"ref": "Reading/coarse"}, "definitions": {"Reading'
+            '/coarse": {"object": {"fields": {"shelf": {"kind": "string"}'
+            ', "count": {"kind": "integer", "quantize": 10}, "price": {"k'
+            'ind": "number", "decimals": 2}, "edition": {"kind": {"ref": '
+            '"Edition/short"}}}, "order": ["shelf", "count", "price", "ed'
+            'ition"]}}, "Edition/short": {"object": {"fields": {"isbn": {'
+            '"kind": "string"}, "binding": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_032_records_encoded_as_lists_nested() -> None:
+    assert (
+        str(
+            q.digest(
+                D032_Path(
+                    start=D032_Point(x=0, y=0),
+                    stops=[D032_Point(x=1, y=2), D032_Point(x=3, y=4)],
+                    end=D032_Point(x=5, y=6),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:f634480989b2c1b750880c8375b9f02e9f2fb844db903bed69c8823fd2e17c53"
+    )
+    assert (
+        str(q.digest(D032_Path(start=D032_Point(x=0, y=0), stops=[], end=None), "primary"))
+        == "sha256:c6866a10cb539accd32ce595ae51f63e9ddfe1785f76bb61f2e340b00f1172cb"
+    )
+
+
+def test_declared_032_records_encoded_as_lists_nested_export() -> None:
+    check_export(
+        q.identity_of(D032_Path, "primary"),
+        (
+            '{"root": {"ref": "Path"}, "definitions": {"Path": {"object":'
+            ' {"fields": {"start": {"kind": {"ref": "Point"}}, "stops": {'
+            '"kind": {"list": {"ref": "Point"}}}, "end": {"kind": {"union'
+            '": ["null", {"ref": "Point"}]}}}}}, "Point": {"object": {"fi'
+            'elds": {"x": {"kind": "integer"}, "y": {"kind": "integer"}},'
+            ' "order": ["x", "y"]}}}}'
+        ),
+    )
+
+
+def test_declared_033_a_record_encoded_as_a_list_with_no_participating_f() -> None:
+    assert (
+        str(q.digest(D033_Book(title="Dune", mark=D033_Mark(note="signed")), "primary"))
+        == "sha256:57fd7cc232f137e9a82e42c9d156672671cb3677dbaefd685cafd20946b72bd2"
+    )
+    assert (
+        str(q.digest(D033_Book(title="Dune", mark=D033_Mark(note="signed")), "meaning"))
+        == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+    )
+
+
+def test_declared_033_a_record_encoded_as_a_list_with_no_participating_f_export() -> None:
+    check_export(
+        q.identity_of(D033_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "mark": {"kind": {'
+            '"union": ["null", {"ref": "Mark"}]}, "omit": ["empty", "none'
+            '"]}}}}, "Mark": {"object": {"fields": {"note": {"kind": "str'
+            'ing"}}, "order": ["note"]}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D033_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "m'
+            'ark": {"kind": {"union": ["null", {"ref": "Mark/meaning"}]},'
+            ' "omit": ["empty", "none"]}}}}, "Mark/meaning": {"object": {'
+            '"fields": {}, "order": []}}}}'
+        ),
+    )
+
+
+def test_declared_034_a_tagged_union_external() -> None:
+    assert (
+        str(q.digest(D034.Point(), "primary"))
+        == "sha256:57b7235dd94f12a168ab21f07cf19777e32bb852358251f5a6a5bda4cd706cf4"
+    )
+    assert (
+        str(q.digest(D034.Circle(radius=3), "primary"))
+        == "sha256:33feec0caf587e7d0c680678a744035d55a4f8333f8cc041e266e07aa58078c0"
+    )
+    assert (
+        str(q.digest(D034.Label(value="a"), "primary"))
+        == "sha256:497c1aaf3302e36acd712fbfc577103fa652b5ce3aeaab4985fd04748ac4c22e"
+    )
+    assert (
+        str(q.digest(D034.Pair(f0=1, f1=2), "primary"))
+        == "sha256:b503e6ec2b4b21e37a2ce6bd2a4dde6bef4646d11121bc3f9eaa7152e37315bf"
+    )
+
+
+def test_declared_034_a_tagged_union_external_export() -> None:
+    check_export(
+        q.identity_of(D034.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {}, "Circle": {"kind": {"object": '
+            '{"fields": {"radius": {"kind": "integer"}}}}}, "Label": {"ki'
+            'nd": "string"}, "Pair": {"kind": {"tuple": ["integer", "inte'
+            'ger"]}}}}}}}'
+        ),
+    )
+
+
+def test_declared_035_a_tagged_union_adjacent() -> None:
+    assert (
+        str(q.digest(D035.Point(), "primary"))
+        == "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+    )
+    assert (
+        str(q.digest(D035.Circle(radius=3), "primary"))
+        == "sha256:45140ad7384544f8af5a991dd0def8fe11e383be6dce4426f92cf67b41b41b3b"
+    )
+    assert (
+        str(q.digest(D035.Label(value="a"), "primary"))
+        == "sha256:8475a00020a1db49437ac4f48087918809f0f40f484aa5f9dbbe07ce0d906819"
+    )
+    assert (
+        str(q.digest(D035.Pair(f0=1, f1=2), "primary"))
+        == "sha256:d3181102c838d27269c42db796af2f7c943fa7fa17ce237e06dad1e1104513c4"
+    )
+
+
+def test_declared_035_a_tagged_union_adjacent_export() -> None:
+    check_export(
+        q.identity_of(D035.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {}, "Circle": {"kind": {"object": '
+            '{"fields": {"radius": {"kind": "integer"}}}}}, "Label": {"ki'
+            'nd": "string"}, "Pair": {"kind": {"tuple": ["integer", "inte'
+            'ger"]}}}, "style": "adjacent", "tag": "type", "content": "da'
+            'ta"}}}}'
+        ),
+    )
+
+
+def test_declared_036_a_tagged_union_untagged() -> None:
+    assert (
+        str(q.digest(D036.Point(), "primary"))
+        == "sha256:9b33f75d21a313761583c755e50288efa6ccb37c900dc413d3951395aada56c3"
+    )
+    assert (
+        str(q.digest(D036.Circle(radius=3), "primary"))
+        == "sha256:c85d173ca4aa8f321aa8a59a362fe2eb9e5cb5c2d150fe98c1ba2c892b57e052"
+    )
+    assert (
+        str(q.digest(D036.Label(value="a"), "primary"))
+        == "sha256:0c5e6442aeba354df983cdeb8d149971d02caa5e542a84f929c3dd7faa0d14a6"
+    )
+    assert (
+        str(q.digest(D036.Pair(f0=1, f1=2), "primary"))
+        == "sha256:bf870ad50f4b5d4b88b3571ce3be68bdd54dc517b56fc76504042458644c90b3"
+    )
+
+
+def test_declared_036_a_tagged_union_untagged_export() -> None:
+    check_export(
+        q.identity_of(D036.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"union"'
+            ': ["null", {"object": {"fields": {"radius": {"kind": "intege'
+            'r"}}}}, "string", {"tuple": ["integer", "integer"]}]}}}'
+        ),
+    )
+
+
+def test_declared_037_a_tagged_union_internal() -> None:
+    assert (
+        str(q.digest(D037.Point(), "primary"))
+        == "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+    )
+    assert (
+        str(q.digest(D037.Circle(radius=3), "primary"))
+        == "sha256:8d345e8dd6124f947d3172e8df7fa777949688cc0146022afb1bc25899d4cf1a"
+    )
+    assert (
+        str(q.digest(D037.Square(side=2), "primary"))
+        == "sha256:d0257ccc22eddc78e83508a0b6c32dc324db22db49f803a9f5fe4477756b71ef"
+    )
+
+
+def test_declared_037_a_tagged_union_internal_export() -> None:
+    check_export(
+        q.identity_of(D037.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {}, "Circle": {"kind": {"object": '
+            '{"fields": {"radius": {"kind": "integer"}}}}}, "Square": {"k'
+            'ind": {"object": {"fields": {"side": {"kind": "integer"}}}}}'
+            '}, "style": "internal", "tag": "type"}}}}'
+        ),
+    )
+
+
+def test_declared_038_a_tagged_union_with_integer_labels_external() -> None:
+    assert (
+        str(q.digest(D038.Point(), "primary"))
+        == "sha256:1c6e2c7c95d2fd9b5bb439aac67a11822e9f3b28ee12899bf743818a389672c7"
+    )
+    assert (
+        str(q.digest(D038.Circle(radius=3), "primary"))
+        == "sha256:37feeca02c776902f18ebd2e5f01397b4caf524654657bf99628152244c4af10"
+    )
+    assert (
+        str(q.digest(D038.Label(value="a"), "primary"))
+        == "sha256:7236fa5cb21bd7a17cf050c8774b0422efca53fce3c091d09786775efad49d30"
+    )
+
+
+def test_declared_038_a_tagged_union_with_integer_labels_external_export() -> None:
+    check_export(
+        q.identity_of(D038.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {"discriminant": 0}, "Circle": {"k'
+            'ind": {"object": {"fields": {"radius": {"kind": "integer"}}}'
+            '}, "discriminant": 10}, "Label": {"kind": "string", "discrim'
+            'inant": 11}}, "encode_as": "int"}}}}'
+        ),
+    )
+
+
+def test_declared_039_a_tagged_union_with_integer_labels_adjacent() -> None:
+    assert (
+        str(q.digest(D039.Point(), "primary"))
+        == "sha256:85dc9d5c403a64b27cce7f4b0bc14f27b5e66bd0ea13aface63d045ff0fffd32"
+    )
+    assert (
+        str(q.digest(D039.Circle(radius=3), "primary"))
+        == "sha256:25e778694b0ec5179e483ef737a78277387f595dfcc53503648907145e8f047a"
+    )
+    assert (
+        str(q.digest(D039.Label(value="a"), "primary"))
+        == "sha256:a7873905c869d86f1cacc78bba3dfe05c9b3309d1a9adbbfece986b7e45cc29e"
+    )
+
+
+def test_declared_039_a_tagged_union_with_integer_labels_adjacent_export() -> None:
+    check_export(
+        q.identity_of(D039.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {"discriminant": 0}, "Circle": {"k'
+            'ind": {"object": {"fields": {"radius": {"kind": "integer"}}}'
+            '}, "discriminant": 10}, "Label": {"kind": "string", "discrim'
+            'inant": 11}}, "style": "adjacent", "tag": "type", "content":'
+            ' "data", "encode_as": "int"}}}}'
+        ),
+    )
+
+
+def test_declared_040_a_tagged_union_with_integer_labels_internal() -> None:
+    assert (
+        str(q.digest(D040.Point(), "primary"))
+        == "sha256:09c77a4ec56d5e585c60d3d300f3e577b908dc6c23301584f95c645ccc804f9b"
+    )
+    assert (
+        str(q.digest(D040.Circle(radius=3), "primary"))
+        == "sha256:dd1041ad63a9e126b1dd7f108d31084476cdc11b28f018e3e46896d918db3d72"
+    )
+
+
+def test_declared_040_a_tagged_union_with_integer_labels_internal_export() -> None:
+    check_export(
+        q.identity_of(D040.Shape, "primary"),
+        (
+            '{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged'
+            '": {"variants": {"Point": {"discriminant": -1}, "Circle": {"'
+            'kind": {"object": {"fields": {"radius": {"kind": "integer"}}'
+            '}}, "discriminant": 0}}, "style": "internal", "tag": "type",'
+            ' "encode_as": "int"}}}}'
+        ),
+    )
+
+
+def test_declared_041_variant_names_in_camelcase() -> None:
+    assert (
+        str(q.digest(D041.FirstEdition(), "primary"))
+        == "sha256:27b1ffcb4909568d7a63fdf38f7dcddbd46a352def70b5d11113ff6db2d59fe6"
+    )
+    assert (
+        str(q.digest(D041.Reprint(), "primary"))
+        == "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+    )
+    assert (
+        str(q.digest(D041.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_041_variant_names_in_camelcase_export() -> None:
+    check_export(
+        q.identity_of(D041.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "firstEdit'
+            'ion"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": '
+            '{"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_042_variant_names_in_pascalcase() -> None:
+    assert (
+        str(q.digest(D042.FirstEdition(), "primary"))
+        == "sha256:8830dbef002f71162f8b958127ec07268b917b48972a000c146989d45cbba55f"
+    )
+    assert (
+        str(q.digest(D042.Reprint(), "primary"))
+        == "sha256:fd689781eaa1f3fdc4981854d38a0dd8b0cfdf39f5cfe1ad18a084d4d9c9c408"
+    )
+    assert (
+        str(q.digest(D042.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_042_variant_names_in_pascalcase_export() -> None:
+    check_export(
+        q.identity_of(D042.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {}, "Reprint": {}, "B'
+            'ookClubEdition": {"rename": "club"}}, "style": "internal", "'
+            'tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_043_variant_names_in_snake_case() -> None:
+    assert (
+        str(q.digest(D043.FirstEdition(), "primary"))
+        == "sha256:cf476e304419dba066225dc2cb1026d84deb096e238591229300deeb67b46e5c"
+    )
+    assert (
+        str(q.digest(D043.Reprint(), "primary"))
+        == "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+    )
+    assert (
+        str(q.digest(D043.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_043_variant_names_in_snake_case_export() -> None:
+    check_export(
+        q.identity_of(D043.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "first_edi'
+            'tion"}, "Reprint": {"rename": "reprint"}, "BookClubEdition":'
+            ' {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_044_variant_names_in_kebab_case() -> None:
+    assert (
+        str(q.digest(D044.FirstEdition(), "primary"))
+        == "sha256:aff830db55bbaa18cecf1e14550d9b1d4d2504e7aaea7b2650c3bf38dd581547"
+    )
+    assert (
+        str(q.digest(D044.Reprint(), "primary"))
+        == "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+    )
+    assert (
+        str(q.digest(D044.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_044_variant_names_in_kebab_case_export() -> None:
+    check_export(
+        q.identity_of(D044.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "first-edi'
+            'tion"}, "Reprint": {"rename": "reprint"}, "BookClubEdition":'
+            ' {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_045_variant_names_in_screaming_snake_case() -> None:
+    assert (
+        str(q.digest(D045.FirstEdition(), "primary"))
+        == "sha256:a2739d00b032350392614e966c24609b6c643330d88b43d458a68d2cf8f68226"
+    )
+    assert (
+        str(q.digest(D045.Reprint(), "primary"))
+        == "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+    )
+    assert (
+        str(q.digest(D045.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_045_variant_names_in_screaming_snake_case_export() -> None:
+    check_export(
+        q.identity_of(D045.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "FIRST_EDI'
+            'TION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition":'
+            ' {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_046_variant_names_in_screaming_kebab_case() -> None:
+    assert (
+        str(q.digest(D046.FirstEdition(), "primary"))
+        == "sha256:b582141d4a5dcc7b33f4fb888226b87489a330b57b937a1c2e1c47685a94fa52"
+    )
+    assert (
+        str(q.digest(D046.Reprint(), "primary"))
+        == "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+    )
+    assert (
+        str(q.digest(D046.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_046_variant_names_in_screaming_kebab_case_export() -> None:
+    check_export(
+        q.identity_of(D046.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "FIRST-EDI'
+            'TION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition":'
+            ' {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_047_variant_names_in_lowercase() -> None:
+    assert (
+        str(q.digest(D047.FirstEdition(), "primary"))
+        == "sha256:e878603cbd327681265c08d67fbff776782844957dbb4de9b73939ae22bbb40b"
+    )
+    assert (
+        str(q.digest(D047.Reprint(), "primary"))
+        == "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+    )
+    assert (
+        str(q.digest(D047.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_047_variant_names_in_lowercase_export() -> None:
+    check_export(
+        q.identity_of(D047.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "firstedit'
+            'ion"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": '
+            '{"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_048_variant_names_in_uppercase() -> None:
+    assert (
+        str(q.digest(D048.FirstEdition(), "primary"))
+        == "sha256:d2edec3520830284a83678d56669c18a0d5f4d81235c3718e635b314b75283a5"
+    )
+    assert (
+        str(q.digest(D048.Reprint(), "primary"))
+        == "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+    )
+    assert (
+        str(q.digest(D048.BookClubEdition(), "primary"))
+        == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+    )
+
+
+def test_declared_048_variant_names_in_uppercase_export() -> None:
+    check_export(
+        q.identity_of(D048.Printing, "primary"),
+        (
+            '{"root": {"ref": "Printing"}, "definitions": {"Printing": {"'
+            'tagged": {"variants": {"FirstEdition": {"rename": "FIRSTEDIT'
+            'ION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition": '
+            '{"rename": "club"}}, "style": "internal", "tag": "kind"}}}}'
+        ),
+    )
+
+
+def test_declared_049_a_struct_variant_s_fields_under_the_union_s_identi() -> None:
+    assert (
+        str(
+            q.digest(
+                D049.Owned(
+                    shelf="B4",
+                    note=None,
+                    edition=D049.Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:db78acd938d3f90ace59275f916f13388f447959c91ea1bc406604ae3c4c9322"
+    )
+    assert (
+        str(
+            q.digest(
+                D049.Owned(
+                    shelf="B4",
+                    note=None,
+                    edition=D049.Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:18b5fdddcdda6068c74cb94710c5265acb3a2d000c91d5a325842f7d66f34c6b"
+    )
+    assert (
+        str(
+            q.digest(
+                D049.Owned(
+                    shelf="B4",
+                    note="signed",
+                    edition=D049.Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:2d9e2c3aa2ccddd2256bb623d4e2575d56cf652066ffee8c7f1280104fdd9d2c"
+    )
+    assert (
+        str(
+            q.digest(
+                D049.Owned(
+                    shelf="B4",
+                    note="signed",
+                    edition=D049.Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:9b02c394a8b3fda4938fd1060e64d5e26c758a30a96f68cd04e94a3aab1b398f"
+    )
+    assert (
+        str(q.digest(D049.Lent(), "primary"))
+        == "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb"
+    )
+    assert (
+        str(q.digest(D049.Lent(), "meaning"))
+        == "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb"
+    )
+
+
+def test_declared_049_a_struct_variant_s_fields_under_the_union_s_identi_export() -> None:
+    check_export(
+        q.identity_of(D049.Holding, "primary"),
+        (
+            '{"root": {"ref": "Holding"}, "definitions": {"Holding": {"ta'
+            'gged": {"variants": {"Owned": {"kind": {"object": {"fields":'
+            ' {"shelf": {"kind": "string"}, "note": {"kind": {"union": ["'
+            'null", "string"]}, "omit": ["none"]}, "edition": {"kind": {"'
+            'ref": "Edition"}}}}}}, "Lent": {}}, "style": "internal", "ta'
+            'g": "type"}}, "Edition": {"object": {"fields": {"isbn": {"ki'
+            'nd": "string"}, "printing": {"kind": "integer"}, "binding_ki'
+            'nd": {"kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D049.Holding, "meaning"),
+        (
+            '{"root": {"ref": "Holding/meaning"}, "definitions": {"Holdin'
+            'g/meaning": {"tagged": {"variants": {"Owned": {"kind": {"obj'
+            'ect": {"fields": {"note": {"kind": {"union": ["null", "strin'
+            'g"]}, "omit": ["none"]}, "edition": {"kind": {"ref": "Editio'
+            'n/short"}}}}}}, "Lent": {}}, "style": "internal", "tag": "ty'
+            'pe"}}, "Edition/short": {"object": {"fields": {"isbn": {"kin'
+            'd": "string"}, "binding": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_050_flatten_a_tagged_union_external() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.digest(D050.Drawing(title="Sketch", shape=D050.Point()), "primary")
+    assert (
+        str(q.digest(D050.Drawing(title="Sketch", shape=D050.Circle(radius=3)), "primary"))
+        == "sha256:1028334e0dbc02f6c0df502033e10dc4ece7a725a2d52491ca17880915e54d44"
+    )
+    assert (
+        str(q.digest(D050.Drawing(title="Sketch", shape=D050.Label(value="a")), "primary"))
+        == "sha256:25609beafaed7d58eef612ef947f2d8980ebfa92764bd83e4ee8ba4283f52be1"
+    )
+    assert (
+        str(q.digest(D050.Drawing(title="Sketch", shape=D050.Pair(f0=1, f1=2)), "primary"))
+        == "sha256:bf0c13e99217cc2dd94456a12cfd08a91511d0a84ae307fd87efa8ce157f6c94"
+    )
+
+
+def test_declared_050_flatten_a_tagged_union_external_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D050.Drawing, "primary")
+
+
+def test_declared_051_flatten_a_tagged_union_internal() -> None:
+    assert (
+        str(q.digest(D051.Drawing(title="Sketch", shape=D051.Point()), "primary"))
+        == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+    )
+    assert (
+        str(q.digest(D051.Drawing(title="Sketch", shape=D051.Circle(radius=3)), "primary"))
+        == "sha256:bca0de6812f262d020217d89d0f5a9c9476a7f4f202f5b9fe450caf127bf8123"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(D051.Drawing(title="Sketch", shape=D051.Title(title="x")), "primary")
+
+
+def test_declared_051_flatten_a_tagged_union_internal_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D051.Drawing, "primary")
+
+
+def test_declared_052_flatten_a_tagged_union_adjacent() -> None:
+    assert (
+        str(q.digest(D052.Drawing(title="Sketch", shape=D052.Point()), "primary"))
+        == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+    )
+    assert (
+        str(q.digest(D052.Drawing(title="Sketch", shape=D052.Circle(radius=3)), "primary"))
+        == "sha256:a7e3af31695e3305d68b82ef9d0f39ac2c02b7f0fe27e3d352ccb4b8d92f8574"
+    )
+    assert (
+        str(q.digest(D052.Drawing(title="Sketch", shape=D052.Label(value="a")), "primary"))
+        == "sha256:ef2cdda6623cf5d6a3e6b452620b2c4e8aae5a0497e968173b8ad7b9121baf58"
+    )
+    assert (
+        str(q.digest(D052.Drawing(title="Sketch", shape=D052.Pair(f0=1, f1=2)), "primary"))
+        == "sha256:539715ccab32b05475dbf00dd61df94c15a714b7dfe0584099c5f543fa296acb"
+    )
+
+
+def test_declared_052_flatten_a_tagged_union_adjacent_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D052.Drawing, "primary")
+
+
+def test_declared_053_flatten_a_tagged_union_untagged() -> None:
+    assert (
+        str(q.digest(D053.Drawing(title="Sketch", shape=D053.Point()), "primary"))
+        == "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+    )
+    assert (
+        str(q.digest(D053.Drawing(title="Sketch", shape=D053.Circle(radius=3)), "primary"))
+        == "sha256:2bf5d83d3c2ad6d2fd3e9be68bd732cb38740e79c9e77aa594b19d545be99633"
+    )
+    with pytest.raises(q.QuiddityError):
+        q.digest(D053.Drawing(title="Sketch", shape=D053.Label(value="a")), "primary")
+    with pytest.raises(q.QuiddityError):
+        q.digest(D053.Drawing(title="Sketch", shape=D053.Pair(f0=1, f1=2)), "primary")
+    assert (
+        str(
+            q.digest(
+                D053.Drawing(
+                    title="Sketch", shape=D053.Framed(value=D053.Frame(width=2, height=3))
+                ),
+                "primary",
+            )
+        )
+        == "sha256:1d5e8e66604bf22f7ff3d9c987c1f25e42cf356c2861aea6a4c6c7cc5961492b"
+    )
+
+
+def test_declared_053_flatten_a_tagged_union_untagged_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D053.Drawing, "primary")
+
+
+def test_declared_054_flatten_a_tagged_union_external_with_integer_label() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.digest(D054.Drawing(title="Sketch", shape=D054.Point()), "primary")
+    with pytest.raises(q.QuiddityError):
+        q.digest(D054.Drawing(title="Sketch", shape=D054.Circle(radius=3)), "primary")
+
+
+def test_declared_054_flatten_a_tagged_union_external_with_integer_label_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D054.Drawing, "primary")
+
+
+def test_declared_055_flatten_a_tagged_union_internal_with_integer_label() -> None:
+    assert (
+        str(q.digest(D055.Drawing(title="Sketch", shape=D055.Point()), "primary"))
+        == "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+    )
+    assert (
+        str(q.digest(D055.Drawing(title="Sketch", shape=D055.Circle(radius=3)), "primary"))
+        == "sha256:04c0ac2fa584722b1a66bb092ae27f64bbefc09e420f0dbd187d6528b9419206"
+    )
+
+
+def test_declared_055_flatten_a_tagged_union_internal_with_integer_label_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D055.Drawing, "primary")
+
+
+def test_declared_056_flatten_a_tagged_union_adjacent_with_integer_label() -> None:
+    assert (
+        str(q.digest(D056.Drawing(title="Sketch", shape=D056.Point()), "primary"))
+        == "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+    )
+    assert (
+        str(q.digest(D056.Drawing(title="Sketch", shape=D056.Circle(radius=3)), "primary"))
+        == "sha256:2633d19d312191b08d0c0980f9b6ee6ccb3b7e0e2cc7110e7a2b3472aaed2224"
+    )
+
+
+def test_declared_056_flatten_a_tagged_union_adjacent_with_integer_label_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D056.Drawing, "primary")
+
+
+def test_declared_057_flatten_an_optional_tagged_union() -> None:
+    assert (
+        str(q.digest(D057.Drawing(title="Sketch", shape=None), "primary"))
+        == "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+    )
+    assert (
+        str(q.digest(D057.Drawing(title="Sketch", shape=D057.Point()), "primary"))
+        == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+    )
+
+
+def test_declared_057_flatten_an_optional_tagged_union_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D057.Drawing, "primary")
+
+
+def test_declared_058_a_transparent_type() -> None:
+    assert (
+        str(
+            q.digest(
+                D058_Book(
+                    title="Dune",
+                    page_count=412,
+                    isbn=D058_Isbn(text="9780441172719"),
+                    other_isbns=[D058_Isbn(text="9780340960196")],
+                ),
+                "primary",
+            )
+        )
+        == "sha256:fb3deeee749c556242bf32708473e4cc6180f40c4ddbbefa852c70113566551d"
+    )
+
+
+def test_declared_058_a_transparent_type_export() -> None:
+    check_export(
+        q.identity_of(D058_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "isbn": {"kind": "string"}, "other_isbns": '
+            '{"kind": {"list": "string"}}}}}}}'
+        ),
+    )
+
+
+def test_declared_059_a_transparent_type_at_the_top_level_in_its_domain() -> None:
+    assert (
+        str(q.digest(D059_Isbn(text="9780441172719"), "primary"))
+        == "sha256:2b2a2edb9c25976728273f36a63df879784d59d40f6dcb8e995402b8f097f6d9"
+    )
+
+
+def test_declared_059_a_transparent_type_at_the_top_level_in_its_domain_export() -> None:
+    check_export(
+        q.identity_of(D059_Isbn, "primary"),
+        ('{"root": "string", "definitions": {}, "domain": "example.isbn"}'),
+    )
+
+
+def test_declared_060_a_transparent_type_whose_field_differs_by_identity() -> None:
+    assert (
+        str(q.digest(D060_Label(text="Dune", folded="dune"), "primary"))
+        == "sha256:367d1c4788ddd079206b30345d2a6d7d14bd3959ebd9f6f9c039a11f2156fc09"
+    )
+    assert (
+        str(q.digest(D060_Label(text="Dune", folded="dune"), "meaning"))
+        == "sha256:0c6c43f974c09762306e47d58cbf32f347ea406edbed736c95e949b3bf8665a1"
+    )
+
+
+def test_declared_060_a_transparent_type_whose_field_differs_by_identity_export() -> None:
+    check_export(q.identity_of(D060_Label, "primary"), '{"root": "string", "definitions": {}}')
+    check_export(q.identity_of(D060_Label, "meaning"), '{"root": "string", "definitions": {}}')
+
+
+def test_declared_061_a_transparent_type_holding_a_nested_type_under_one() -> None:
+    assert (
+        str(
+            q.digest(
+                D061_Current(
+                    edition=D061_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth")
+                ),
+                "primary",
+            )
+        )
+        == "sha256:a934aedf2e9d6bd1fc6358aa76022a5074237808dabe2aa098609332bcb1c60c"
+    )
+    assert (
+        str(
+            q.digest(
+                D061_Current(
+                    edition=D061_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth")
+                ),
+                "meaning",
+            )
+        )
+        == "sha256:d4f21b9560df96eae8ce587c61c1de0573532d47103706a5ea3c27974102b11b"
+    )
+
+
+def test_declared_061_a_transparent_type_holding_a_nested_type_under_one_export() -> None:
+    check_export(
+        q.identity_of(D061_Current, "primary"),
+        (
+            '{"root": {"ref": "Edition"}, "definitions": {"Edition": {"ob'
+            'ject": {"fields": {"isbn": {"kind": "string"}, "printing": {'
+            '"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D061_Current, "meaning"),
+        (
+            '{"root": {"ref": "Edition/short"}, "definitions": {"Edition/'
+            'short": {"object": {"fields": {"isbn": {"kind": "string"}, "'
+            'binding": {"kind": "string"}}}}}}'
+        ),
+    )
+
+
+def test_declared_062_omit_a_transparent_value_holding_null() -> None:
+    assert (
+        str(
+            q.digest(
+                D062_Book(title="Dune", page_count=412, printing=None, reprint=None), "primary"
+            )
+        )
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+    assert (
+        str(
+            q.digest(
+                D062_Book(
+                    title="Dune",
+                    page_count=412,
+                    printing=D062_Printing(number=None),
+                    reprint=D062_Printing(number=None),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+    )
+    assert (
+        str(
+            q.digest(
+                D062_Book(
+                    title="Dune",
+                    page_count=412,
+                    printing=D062_Printing(number=3),
+                    reprint=D062_Printing(number=4),
+                ),
+                "primary",
+            )
+        )
+        == "sha256:3c38c54d03a4fde87377cb4b33b9d94a6e8ee761ccc205c5a362baaf6fde099e"
+    )
+
+
+def test_declared_062_omit_a_transparent_value_holding_null_export() -> None:
+    check_export(
+        q.identity_of(D062_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "printing": {"kind": {"union": ["null", {"u'
+            'nion": ["null", "integer"]}]}, "omit": ["none"]}, "reprint":'
+            ' {"kind": {"union": ["null", {"union": ["null", "integer"]}]'
+            '}, "omit": ["empty", "none"]}}}}}}'
+        ),
+    )
+
+
+def test_declared_063_a_transparent_type_whose_field_is_quantized() -> None:
+    assert (
+        str(
+            q.digest(
+                D063_Book(title="Dune", page_count=412, price=D063_Price(cents=1299)), "primary"
+            )
+        )
+        == "sha256:19ed82c068c9ed9cfffeabfc321fb190d5fade0add0ca75b0e93f87c5db1adde"
+    )
+
+
+def test_declared_063_a_transparent_type_whose_field_is_quantized_export() -> None:
+    with pytest.raises(q.QuiddityError):
+        q.identity_of(D063_Book, "primary")
+
+
+def test_declared_064_a_domain_applies_at_the_top_level_only() -> None:
+    assert (
+        str(
+            q.digest(
+                D064_Book(
+                    title="Dune",
+                    page_count=412,
+                    edition=D064_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
                 ),
                 "primary",
             )
@@ -9922,10 +12593,10 @@ def test_declared_015_a_domain_applies_at_the_top_level_only() -> None:
     assert (
         str(
             q.digest(
-                D015_Book(
+                D064_Book(
                     title="Dune",
                     page_count=412,
-                    edition=D015_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
+                    edition=D064_Edition(isbn="978-0441172719", printing=3, binding_kind="cloth"),
                 ),
                 "meaning",
             )
@@ -9934,19 +12605,44 @@ def test_declared_015_a_domain_applies_at_the_top_level_only() -> None:
     )
 
 
-def test_declared_016_omission_rounding_and_sets_with_identities() -> None:
+def test_declared_064_a_domain_applies_at_the_top_level_only_export() -> None:
+    check_export(
+        q.identity_of(D064_Book, "primary"),
+        (
+            '{"root": {"ref": "Book"}, "definitions": {"Book": {"object":'
+            ' {"fields": {"title": {"kind": "string"}, "page_count": {"ki'
+            'nd": "integer"}, "edition": {"kind": {"ref": "Edition"}}}}},'
+            ' "Edition": {"object": {"fields": {"isbn": {"kind": "string"'
+            '}, "printing": {"kind": "integer"}, "binding_kind": {"kind":'
+            ' "string"}}}}}, "domain": "example.book"}'
+        ),
+    )
+    check_export(
+        q.identity_of(D064_Book, "meaning"),
+        (
+            '{"root": {"ref": "Book/meaning"}, "definitions": {"Book/mean'
+            'ing": {"object": {"fields": {"title": {"kind": "string"}, "p'
+            'age_count": {"kind": "integer"}, "edition": {"kind": {"ref":'
+            ' "Edition"}}}}}, "Edition": {"object": {"fields": {"isbn": {'
+            '"kind": "string"}, "printing": {"kind": "integer"}, "binding'
+            '_kind": {"kind": "string"}}}}}, "domain": "example.book"}'
+        ),
+    )
+
+
+def test_declared_065_omission_rounding_and_sets_with_identities() -> None:
     assert (
-        str(q.digest(D016_Reading(label=None, tags=[], count=17, price=12.989), "primary"))
+        str(q.digest(D065_Reading(label=None, tags=[], count=17, price=12.989), "primary"))
         == "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785"
     )
     assert (
-        str(q.digest(D016_Reading(label=None, tags=[], count=17, price=12.989), "coarse"))
+        str(q.digest(D065_Reading(label=None, tags=[], count=17, price=12.989), "coarse"))
         == "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785"
     )
     assert (
         str(
             q.digest(
-                D016_Reading(label="a", tags=["y", "x", "y"], count=-1, price=2.675), "primary"
+                D065_Reading(label="a", tags=["y", "x", "y"], count=-1, price=2.675), "primary"
             )
         )
         == "sha256:2ba0f58adbf6ec0149fbc4060fe52f6a4fc8036e0fbb3478f565ea40036558cc"
@@ -9954,25 +12650,62 @@ def test_declared_016_omission_rounding_and_sets_with_identities() -> None:
     assert (
         str(
             q.digest(
-                D016_Reading(label="a", tags=["y", "x", "y"], count=-1, price=2.675), "coarse"
+                D065_Reading(label="a", tags=["y", "x", "y"], count=-1, price=2.675), "coarse"
             )
         )
         == "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51"
     )
 
 
-def test_declared_017_omit_when_empty_leaves_out_null_too() -> None:
+def test_declared_065_omission_rounding_and_sets_with_identities_export() -> None:
+    check_export(
+        q.identity_of(D065_Reading, "primary"),
+        (
+            '{"root": {"ref": "Reading"}, "definitions": {"Reading": {"ob'
+            'ject": {"fields": {"label": {"kind": {"union": ["null", "str'
+            'ing"]}, "omit": ["none"]}, "tags": {"kind": {"union": ["null'
+            '", {"set": "string"}]}, "omit": ["empty", "none"]}, "count":'
+            ' {"kind": "integer", "quantize": 10}, "price": {"kind": "num'
+            'ber", "decimals": 2}}}}}}'
+        ),
+    )
+    check_export(
+        q.identity_of(D065_Reading, "coarse"),
+        (
+            '{"root": {"ref": "Reading/coarse"}, "definitions": {"Reading'
+            '/coarse": {"object": {"fields": {"label": {"kind": {"union":'
+            ' ["null", "string"]}, "omit": ["none"]}, "count": {"kind": "'
+            'integer", "quantize": 10}, "price": {"kind": "number", "deci'
+            'mals": 2}}}}}}'
+        ),
+    )
+
+
+def test_declared_066_omit_when_empty_leaves_out_null_too() -> None:
     assert (
-        str(q.digest(D017_Shelf(title="Dune", subtitle=None, tags=None), "primary"))
+        str(q.digest(D066_Shelf(title="Dune", subtitle=None, tags=None), "primary"))
         == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
     )
     assert (
-        str(q.digest(D017_Shelf(title="Dune", subtitle="", tags=[]), "primary"))
+        str(q.digest(D066_Shelf(title="Dune", subtitle="", tags=[]), "primary"))
         == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
     )
     assert (
-        str(q.digest(D017_Shelf(title="Dune", subtitle="x", tags=["a"]), "primary"))
+        str(q.digest(D066_Shelf(title="Dune", subtitle="x", tags=["a"]), "primary"))
         == "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85"
+    )
+
+
+def test_declared_066_omit_when_empty_leaves_out_null_too_export() -> None:
+    check_export(
+        q.identity_of(D066_Shelf, "primary"),
+        (
+            '{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object'
+            '": {"fields": {"title": {"kind": "string"}, "subtitle": {"ki'
+            'nd": {"union": ["null", "string"]}, "omit": ["empty", "none"'
+            ']}, "tags": {"kind": {"union": ["null", {"list": "string"}]}'
+            ', "omit": ["empty", "none"]}}}}}}'
+        ),
     )
 
 
@@ -10062,16 +12795,16 @@ def test_declared_017_omit_when_empty_leaves_out_null_too() -> None:
 # union: string and tagged with only value variants: no Python type for its root
 # object: omit empty on each kind of empty value: value not built:
 #   {"s":"","l":[],"t":[],"m":{},"b":"","o":{},"n":0,"z":null}: a null in a field omitted when
-#   empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+#   empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
 # object: omit empty on each kind of empty value: value not built:
 #   {"s":"","l":[],"t":[],"m":{},"b":[],"o":{"p":null},"n":0}: a null in a field omitted when
-#   empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+#   empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
 # object: omit empty on each kind of empty value: not read by its types:
 #   {"s":"","l":[],"t":[],"m":{},"b":"","o":{},"n":0,"z":null}: a null in a field omitted when
-#   empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+#   empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
 # object: omit empty on each kind of empty value: not read by its types:
 #   {"s":"","l":[],"t":[],"m":{},"b":[],"o":{"p":null},"n":0}: a null in a field omitted when
-#   empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+#   empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
 # quantize a negative duration: value not built: {"d":"PT0.999999999S"}: a duration with
 #   nanoseconds, which a timedelta does not hold
 # externally tagged: a variant of kind null is not a unit variant: no Python type for its root

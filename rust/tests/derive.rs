@@ -120,8 +120,8 @@ struct WithFlattened {
 
 /// `omit_empty` on a field of a derived type: the field is left out when
 /// its value, under the identity it is written with, is an empty map, as
-/// when all its fields are omitted (spec 5.6). An `Option` is empty when it
-/// is `Some` of an empty value.
+/// when all its fields are omitted (spec 5.6). An `Option` is left out when
+/// it is `None`, or `Some` of an empty value.
 #[test]
 fn omit_empty_on_derived_types() {
     let book = |edition, subtitle| Shelved {
@@ -155,10 +155,7 @@ fn omit_empty_on_derived_types() {
             None
         )
         .quiddity_as::<Meaning>(),
-        Map::new()
-            .with("title", "Dune")
-            .with("subtitle", ())
-            .quiddity()
+        Map::new().with("title", "Dune").quiddity()
     );
     assert_eq!(
         book(
@@ -172,7 +169,6 @@ fn omit_empty_on_derived_types() {
         Map::new()
             .with("title", "Dune")
             .with("edition", Map::new().with("note", "x"))
-            .with("subtitle", ())
             .quiddity()
     );
 }
@@ -888,8 +884,8 @@ fn omit_none_on_nullable_types() {
         c: (),
         d: Some(None),
     };
-    // `Some(None)` is not omitted: only the outer `None` is.
-    assert_eq!(n.quiddity(), Map::new().with("d", ()).quiddity());
+    // `Some(None)` is null, so it is omitted too (spec 5.11).
+    assert_eq!(n.quiddity(), Map::new().quiddity());
     let n = Nulls {
         a: Some(1),
         b: Box::new(Some(2)),

@@ -138,10 +138,13 @@ impl<I: crate::IdentityMarker> crate::Quiddity<I> for url::Url {
     }
 }
 
-/// chrono's date and time types as instants and durations (spec 2.6).
+/// chrono's date and time types as instants and durations (spec 2.6), and
+/// its dates as text (spec 2.8).
 #[cfg(feature = "chrono")]
 mod chrono_impls {
-    use chrono::{DateTime, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
+    use chrono::{
+        DateTime, Datelike, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike,
+    };
 
     use crate::{Encoder, IdentityMarker, Quiddity};
 
@@ -165,6 +168,40 @@ mod chrono_impls {
         fn encode(&self, e: &mut Encoder) {
             Quiddity::<I>::encode(&self.and_utc(), e);
         }
+    }
+
+    /// The text of the day (spec 2.8): `YYYY-MM-DD` for a year from 0 to
+    /// 9999, and otherwise a sign and the year in six digits, as ECMAScript
+    /// writes it: `+010000-01-01`.
+    impl<I: IdentityMarker> Quiddity<I> for NaiveDate {
+        describe!(|cx| Kd::String);
+
+        fn encode(&self, e: &mut Encoder) {
+            let mut text = [0u8; 14];
+            let year = self.year();
+            let mut n = 0;
+            if !(0..=9999).contains(&year) {
+                // chrono's years are within ±262 143, which six digits hold.
+                text[0] = if year < 0 { b'-' } else { b'+' };
+                n = 1;
+            }
+            let width = if n == 0 { 4 } else { 6 };
+            n = digits(&mut text, n, year.unsigned_abs(), width);
+            text[n] = b'-';
+            n = digits(&mut text, n + 1, self.month(), 2);
+            text[n] = b'-';
+            n = digits(&mut text, n + 1, self.day(), 2);
+            e.str(core::str::from_utf8(&text[..n]).expect("ASCII"));
+        }
+    }
+
+    /// Writes `value` in `width` decimal digits at `at`, and returns the
+    /// position after them.
+    fn digits(text: &mut [u8], at: usize, value: u32, width: u32) -> usize {
+        for i in 0..width {
+            text[at + i as usize] = b'0' + (value / 10u32.pow(width - 1 - i) % 10) as u8;
+        }
+        at + width as usize
     }
 
     /// Integer nanoseconds since midnight.

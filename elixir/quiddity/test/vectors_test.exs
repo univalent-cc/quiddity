@@ -83,6 +83,54 @@ defmodule Quiddity.VectorsTest do
       end
     end
 
+    # The `types` cases (spec 2.8) as values of each of Elixir's own types
+    # that holds such values. Decimal is an optional dependency of quiddity,
+    # which its tests have.
+    defp native("date", of), do: [Date.new!(of["year"], of["month"], of["day"])]
+    defp native("digest", of), do: [%Digest{bytes: Base.decode16!(of["hex"], case: :lower)}]
+
+    defp native("decimal", %{"special" => special} = of),
+      do: [%Decimal{sign: decimal_sign(of), coef: %{"Infinity" => :inf, "NaN" => :NaN}[special]}]
+
+    defp native("decimal", of),
+      do: [
+        %Decimal{
+          sign: decimal_sign(of),
+          coef: String.to_integer(of["coefficient"]),
+          exp: of["exponent"]
+        }
+      ]
+
+    defp native(_type, _of), do: nil
+
+    defp decimal_sign(%{"sign" => 0}), do: 1
+    defp decimal_sign(%{"sign" => 1}), do: -1
+
+    # The types of the `types` cases that Elixir has no type for.
+    @no_type %{
+      "year_month" => "Elixir has no type for a year and month",
+      "month_day" => "Elixir has no type for a month and day",
+      "uuid" => "Elixir has no UUID type: Ecto.UUID is a string",
+      "path" => "Elixir has no path type: a path is a string",
+      "ipv4" => "Elixir has no IP address type: :inet's is a tuple",
+      "ipv6" => "Elixir has no IP address type: :inet's is a tuple",
+      "socket_v4" => "Elixir has no socket address type",
+      "socket_v6" => "Elixir has no socket address type"
+    }
+
+    test "types" do
+      for c <- vectors()["types"] do
+        values = native(c["type"], c["of"])
+        assert is_nil(values) == Map.has_key?(@no_type, c["type"]), c["type"]
+
+        for v <- values || [] do
+          e = Encoding.iodata(v) |> IO.iodata_to_binary()
+          assert hex(e) == c["encoding"], c["name"]
+          check_digests(Quiddity.digest!(v), c)
+        end
+      end
+    end
+
     test "domains" do
       for c <- vectors()["domains"] do
         structural = Encoding.digest(encoding(c["value"]))

@@ -89,6 +89,29 @@ export function temporalDurationNs(d: TemporalDuration): bigint {
   );
 }
 
+/**
+ * A `Temporal.PlainDate`, `PlainYearMonth` or `PlainMonthDay` as its text in
+ * the ISO 8601 calendar (spec 2.8): a date in another calendar is the same
+ * day, written without the calendar; a year and month or a month and day in
+ * another calendar, whose months are not ISO months, is an error.
+ */
+export function temporalDateText(x: object, kind: string, path: string): string {
+  const t = x as {
+    calendarId?: string;
+    calendar?: { id?: string };
+    toString(options?: { calendarName: "never" }): string;
+  };
+  // `calendarId` in Temporal as standardized; `calendar.id` in earlier
+  // drafts, which Node 24's --harmony-temporal implements.
+  const calendar = t.calendarId ?? t.calendar?.id ?? String(t.calendar);
+  if (kind !== "PlainDate" && calendar !== "iso8601") {
+    throw new QuiddityError(
+      `a Temporal.${kind} in the ${calendar} calendar has no ISO 8601 text (spec 2.8)`, path,
+    );
+  }
+  return t.toString({ calendarName: "never" });
+}
+
 /** A `Temporal.PlainDateTime` as the instant it would be in UTC (spec 2.6). */
 export function plainDateTimeNs(d: { toZonedDateTime(timeZone: string): { epochNanoseconds: bigint } }): bigint {
   return d.toZonedDateTime("UTC").epochNanoseconds;
@@ -229,7 +252,7 @@ function writeTemporal(x: object, kind: string, w: Writer, path: string): void {
     case "PlainDate":
     case "PlainYearMonth":
     case "PlainMonthDay":
-      return w.string(wtf8(String(x)));
+      return w.string(wtf8(temporalDateText(x, kind, path)));
     default:
       throw new QuiddityError(`a Temporal.${kind} has no data-model value`, path);
   }

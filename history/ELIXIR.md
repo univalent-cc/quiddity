@@ -697,6 +697,27 @@ to be revisited. Each says what was chosen, the alternatives, and why.
   that would not be a valid kind. A flattened field cannot be exported,
   and is an error. Elixir structs declare no field types besides
   typespecs (Elixir 1.20 infers types but exposes none to libraries).
+  Changed 2026-12-08 (spec 5.11): a flattened struct's fields export as
+  the containing struct's, as in Rust and Python; a flattened map, or a
+  struct the typespec allows to be `nil`, is still an error. A nested
+  struct whose identity cannot be exported is now an error too, as in Rust
+  and Python, where it had been exported as `:any`. ash_quiddity exports a
+  flattened embedded resource that is not `allow_nil?` the same way.
+- **Tagged unions** (added 2026-12-08, from the tagged-union vectors, spec
+  5.11): a module with `use Quiddity.Union` (`style`, `tag`, `content`,
+  `encode_as: :int`, `rename_all`, `domain`, and its `variants` in order)
+  is a tagged union, and each variant a struct deriving `Quiddity.Digester`
+  with `variant_of:` naming it: one without fields a unit variant, one with
+  `transparent: true` (new, also for any struct) a newtype variant, one with
+  `encode_as: :list` a tuple variant, and any other a struct variant, with
+  `label:` for its own label. A variant's name is its module's last
+  segment. Its value is tagged wherever it is digested, and
+  `Quiddity.identity/2` exports the union, or a variant, as a tagged kind.
+  Elixir had no declared tagged union before.
+  Changed 2026-12-08, from the transparent-type vectors (spec 5.11): a
+  transparent struct at the top level exports in its domain, which it had
+  dropped, and one whose field has `quantize:` or `decimals:` cannot be
+  exported, rather than exporting its field's kind without them.
 - **P12. `flatten` in the derive** merges the field's data-model map into
   the struct's; `nil` adds nothing; a repeated key is a `Quiddity.Error`
   (not a crash, since digesting returns errors in Elixir).
@@ -762,3 +783,7 @@ digest after removing a field, and the identity's own digest) agree.
   `hide_fields` and `include_nil_values?`). ULP's resources (fragments,
   field policies, translations as calculations) are the next test.
 
+Changed 2026-12-08 (spec 2.8): a `Date` whose year is outside 0 to 9999
+was written as `Date.to_iso8601/1` writes it (`10000-01-01`,
+`-0001-12-31`); it is now a sign and the year in six digits, as ECMAScript
+and spec 2.8 write it (`+010000-01-01`, `-000001-12-31`).

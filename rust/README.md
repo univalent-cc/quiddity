@@ -37,7 +37,7 @@ Rust crate.
 | `uuid` | no | `Uuid` | |
 | `bytes` | no | `Bytes` and `BytesMut` | `alloc` |
 | `url` | no | `Url` | `std` |
-| `chrono` | no | `DateTime`, `NaiveDateTime`, `NaiveTime` and `TimeDelta` | |
+| `chrono` | no | `DateTime`, `NaiveDateTime`, `NaiveDate`, `NaiveTime` and `TimeDelta` | |
 | `identity` | no | [Dynamic identities](#dynamic-identities): identities as data, read and written in any serde format, and digests of `Serialize` values under them | `alloc`, `serde` |
 
 With `default-features = false`, `quiddity` is `no_std` and needs no
@@ -237,11 +237,11 @@ different digests, however close they are.
 | `rename = "…"` | Provide another name that the field or enum variant is hashed under. |
 | `identity = A` | Encode this nested value using its identity `A`. |
 | `with = path` | Digest this field with `path(&value, &mut Encoder)`, for types that do not implement `Quiddity` (see [Foreign types](#foreign-types-and-custom-field-encoding)). |
-| `flatten` | Write the members of this field into the containing struct's map, as serde's `flatten` does, so the digest is that of the flattened object. Works on structs, enums, maps, and `Option`. Duplicate keys will panic. Requires the `alloc` feature. |
-| `encode_as = set` | Digest this sequence field (`Vec`, slice, array, `VecDeque`, …) as a set, so that the order of its items does not affect the digest. Repeated items are kept. On any other type, such as an `Option`, it is a compile error; for a set that may be absent, use a `Vec` with `omit_empty`. |
+| `flatten` | Write the members of this field into the containing struct's map, as serde's `flatten` does, so the digest is that of the flattened object. Works on structs, enums, maps, types with `encode_as = serde`, and `Option` (`None` adds nothing): a value that is a map adds its entries, and any other value, such as an externally tagged unit variant, panics. A key written twice panics; a field that is skipped or omitted writes no key, so it cannot clash (spec 5.11). A flattened struct's fields export as the containing struct's; a flattened map or `Option` cannot be exported, since no object kind describes its members. Requires the `alloc` feature. |
+| `encode_as = set` | Digest this sequence field (`Vec`, slice, array, `VecDeque`, …) as a set, so that the order of its items does not affect the digest. Repeated items are kept, and with `identity`, they are digested under it. On any other type, such as an `Option`, it is a compile error; for a set that may be absent, use a `Vec` with `omit_empty`. |
 | `encode_as = display` | Encode this field as its `Display` output, a string. For types that implement `Display` but not `Quiddity`. |
 | `encode_as = serde` | With the `serde` feature: encode this field through its `Serialize` impl. Panics if serialization fails (see [Direct from `serde`](#direct-from-serde)). |
-| `omit_none` | When the field is null (`None`, `()`, JSON `null`), omit it, as if the key were missing, rather than hashing it as null. Only valid on types that can be null: `Option`, `()`, `serde_json::Value`, and references and smart pointers to them. `Some(None)` is not omitted. |
+| `omit_none` | When the field is null (`None`, `()`, JSON `null`), omit it, as if the key were missing, rather than hashing it as null. Only valid on types that can be null: `Option`, `()`, `serde_json::Value`, and references and smart pointers to them. A value whose encoding is null is omitted too, such as `Some(None)`. |
 | `omit_empty` | When the field is null, or an empty string, sequence, set or map, omit it. On an `Option`, both `None` and `Some` of an empty value are omitted. On a derived struct or enum, it is omitted when its value is empty, as a struct whose fields are all omitted is. On a type that is never empty, such as an integer, it is a compile error. |
 | `omit_if = path` | Omit the field when `path(&value)` returns `true`, for conditions the two above do not cover. The cost of the check is the caller's. |
 | `quantize = n` | Round the field's value down to a multiple of `n`, so that smaller differences do not change the digest. For integers, and for `Duration` and `SystemTime` in nanoseconds (`quantize = 1_000_000_000` is to the second), or an `Option` of one. |
@@ -451,7 +451,9 @@ Each of these features implements `Quiddity` for the named crate's types:
   `NaiveDateTime` the instant it would be in UTC; a `TimeDelta` is a
   duration, and a `NaiveTime` the duration since midnight. They have the
   same digests as `SystemTime` and `Duration` values of the same time. A
-  leap second counts as the first second of the next minute.
+  leap second counts as the first second of the next minute. A
+  `NaiveDate` is its text, `2024-01-15`, as a date is in every quiddity
+  implementation (spec 2.8).
 
 ### Direct from `serde`
 

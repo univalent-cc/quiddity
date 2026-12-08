@@ -3,7 +3,7 @@ defmodule AshQuiddityTest do
   require Ash.Query
   require Spark.Test
 
-  alias AshQuiddity.Test.{Article, Book, Publisher}
+  alias AshQuiddity.Test.{Article, Book, Listing, MaybeListing, Publisher}
   alias Quiddity.{Digest, Identity}
 
   defp book(overrides \\ %{}) do
@@ -162,6 +162,30 @@ defmodule AshQuiddityTest do
     }
 
     assert Quiddity.digest!(json, identity) == Quiddity.digest!(b)
+  end
+
+  test "a flattened embedded resource: its members digest and export as the record's (spec 5.11)" do
+    publisher = %Publisher{name: "Harper & Brothers", city: "New York", contact: "x"}
+    listing = %Listing{title: "Moby Dick", publisher: publisher}
+    json = %{"title" => "Moby Dick", "name" => "Harper & Brothers", "city" => "New York"}
+    assert Quiddity.digest!(listing) == Quiddity.digest!(json)
+
+    {:ok, identity} = Quiddity.identity(Listing)
+    fields = Identity.to_json(identity)["definitions"]["Listing"]["object"]["fields"]
+    assert fields |> Map.keys() |> Enum.sort() == ["city", "name", "title"]
+    assert Quiddity.digest!(json, identity) == Quiddity.digest!(listing)
+
+    # A flattened member that is nil is kept, as a field of the record is.
+    unnamed = %Listing{title: "Moby Dick", publisher: %{publisher | name: nil}}
+    assert Quiddity.digest!(unnamed) == Quiddity.digest!(%{json | "name" => nil})
+
+    # A publisher that may be nil adds all its members or none, which no
+    # object kind describes.
+    assert Quiddity.digest!(%MaybeListing{title: "Moby Dick", publisher: nil}) ==
+             Quiddity.digest!(%{"title" => "Moby Dick"})
+
+    assert {:error, %Quiddity.Error{message: message}} = Quiddity.identity(MaybeListing)
+    assert message =~ "a flattened field can be exported only if"
   end
 
   test "the section is checked when the resource is compiled" do

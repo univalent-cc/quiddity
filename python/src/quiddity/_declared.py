@@ -62,6 +62,15 @@ class Config:
     identities: tuple[str, ...] = ()
     rename_all: str | None = None
     as_list: bool = False
+    transparent: bool = False
+    # A variant's label: a string, or with integer labels its discriminant.
+    label: str | int | None = None
+    # A tagged union (spec 5.11): its style, tag and content, and whether its
+    # labels are discriminants.
+    style: str | None = None
+    tag: str | None = None
+    content: str | None = None
+    int_labels: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -106,6 +115,7 @@ class Plan:
     domain: str | None
     fields: tuple[FieldPlan, ...]
     as_list: bool = False
+    transparent: bool = False
 
 
 _configs: weakref.WeakKeyDictionary[type, Config] = weakref.WeakKeyDictionary()
@@ -118,6 +128,9 @@ _namespaces: weakref.WeakKeyDictionary[type, dict[str, Any]] = weakref.WeakKeyDi
 C = TypeVar("C", bound=type)
 
 
+Style = Literal["external", "internal", "adjacent", "untagged"]
+
+
 @typing.overload
 def digestible(cls: C, /) -> C: ...
 
@@ -128,7 +141,12 @@ def digestible(
     domain: str | None = None,
     identities: Sequence[str] = (),
     rename_all: RenameRule | None = None,
-    encode_as: Literal["map", "list"] = "map",
+    encode_as: Literal["map", "list", "string", "int"] | None = None,
+    transparent: bool = False,
+    style: Style | None = None,
+    tag: str | None = None,
+    content: str | None = None,
+    label: str | int | None = None,
 ) -> Callable[[C], C]: ...
 
 
@@ -139,7 +157,12 @@ def digestible(
     domain: str | None = None,
     identities: Sequence[str] = (),
     rename_all: RenameRule | None = None,
-    encode_as: Literal["map", "list"] = "map",
+    encode_as: Literal["map", "list", "string", "int"] | None = None,
+    transparent: bool = False,
+    style: Style | None = None,
+    tag: str | None = None,
+    content: str | None = None,
+    label: str | int | None = None,
 ) -> C | Callable[[C], C]:
     """Declares how a class is digested as a whole.
 
@@ -165,6 +188,25 @@ def digestible(
       5.6). Its fields cannot be left out (``OmitNone``, ``OmitEmpty``,
       ``Flatten``), since the list has a place for each. ``"map"`` is the
       default.
+    - ``transparent``: the class's value is that of its one field.
+
+    A class with ``style`` is a tagged union (spec 5.11), whose variants are
+    its subclasses, each a declared class: one without fields is a unit
+    variant, one with ``transparent`` a newtype variant, one with
+    ``encode_as="list"`` a tuple variant, and any other a struct variant.
+    A variant's value is tagged wherever it is digested.
+
+    - ``style``: ``"external"`` (``{label: value}``), ``"internal"`` (its
+      fields with ``tag: label``), ``"adjacent"`` (``{tag: label, content:
+      value}``) or ``"untagged"`` (its value alone), as spec 5.8 writes them.
+    - ``tag`` and ``content``: the members holding the label and the value.
+    - ``encode_as``: ``"int"`` labels variants by discriminant rather than
+      by name (``"string"``, the default).
+    - ``rename_all``: the case convention of the variants' names.
+
+    On a variant, ``label`` is its label: its name otherwise, in its
+    union's convention; or with ``"int"``, its discriminant, which is
+    otherwise one more than the previous variant's, the first being 0.
     """
     if domain is not None and (not isinstance(domain, str) or not domain):
         raise TypeError(f"a domain is a non-empty string, not {domain!r}")
@@ -180,15 +222,50 @@ def digestible(
         raise TypeError(f"an identity is listed twice in {names!r}")
     if rename_all is not None and rename_all not in _RULES:
         raise TypeError(f"rename_all is one of {', '.join(_RULES)}, not {rename_all!r}")
-    if encode_as not in ("map", "list"):
-        raise TypeError(f'encode_as is "map" or "list", not {encode_as!r}')
-    config = Config(domain, names, rename_all, encode_as == "list")
+    union = style is not None
+    if style not in (None, "external", "internal", "adjacent", "untagged"):
+        raise TypeError(f"style is external, internal, adjacent or untagged, not {style!r}")
+    allowed: tuple[str | None, ...] = (None, "string", "int") if union else (None, "map", "list")
+    if encode_as not in allowed:
+        what = '"string" or "int" on a tagged union' if union else '"map" or "list"'
+        raise TypeError(f"encode_as is {what}, not {encode_as!r}")
+    for name, value in (("tag", tag), ("content", content)):
+        if value is not None and (not isinstance(value, str) or not value):
+            raise TypeError(f"{name} is a non-empty string, not {value!r}")
+    if (tag is not None) != (style in ("internal", "adjacent")):
+        raise TypeError("tag is given for internal and adjacent tagging, and only for them")
+    if (content is not None) != (style == "adjacent"):
+        raise TypeError("content is given for adjacent tagging, and only for it")
+    if content is not None and content == tag:
+        raise TypeError("content and tag must differ")
+    if style == "untagged" and encode_as == "int":
+        raise TypeError("an untagged union has no labels, so no integer labels")
+    if union and transparent:
+        raise TypeError("a tagged union is not transparent; its variants may be")
+    if transparent and encode_as == "list":
+        raise TypeError("a transparent class is the value of its field, not a list")
+    if label is not None and not (
+        (isinstance(label, str) and label) or (isinstance(label, int) and type(label) is not bool)
+    ):
+        raise TypeError(f"a label is a non-empty string or an integer, not {label!r}")
+    config = Config(
+        domain,
+        names,
+        rename_all,
+        encode_as == "list",
+        transparent,
+        label,
+        style,
+        tag,
+        content,
+        encode_as == "int",
+    )
     frame = sys._getframe(1)
     namespace = dict(frame.f_locals) if frame.f_locals is not frame.f_globals else {}
     del frame
 
     def decorate(c: C) -> C:
-        if not declarable(c):
+        if not union and not declarable(c):
             raise TypeError(
                 f"@digestible applies to a dataclass, an attrs class, a pydantic model or a "
                 f"TypedDict, not {c!r}; put it above @dataclass"
@@ -203,16 +280,92 @@ def digestible(
 
 
 def config(cls: type) -> Config:
+    """What @digestible declares for ``cls``, or for the nearest class it
+    derives from that is not a tagged union: a variant does not take its
+    union's options as its own."""
     for c in cls.__mro__:
         found = _configs.get(c)
-        if found is not None:
+        if found is not None and (found.style is None or c is cls):
             return found
     return Config()
 
 
+def union_of(cls: type) -> type | None:
+    """The tagged union ``cls`` is a variant of: the nearest class it
+    derives from with a ``style``."""
+    for c in cls.__mro__[1:]:
+        found = _configs.get(c)
+        if found is not None and found.style is not None:
+            return c
+    return None
+
+
+def is_union(cls: Any) -> bool:
+    return isinstance(cls, type) and (c := _configs.get(cls)) is not None and c.style is not None
+
+
 def identities(cls: type) -> tuple[str, ...]:
-    """The names of a declared class's identities, ``"primary"`` first."""
-    return (PRIMARY, *config(cls).identities)
+    """The names of a declared class's identities, ``"primary"`` first: a
+    variant's are its union's, unless it declares its own."""
+    own = config(cls).identities
+    union = union_of(cls)
+    if not own and union is not None:
+        own = _configs[union].identities
+    return (PRIMARY, *own)
+
+
+def variants(union: type) -> list[type]:
+    """A tagged union's variants, in the order they are defined."""
+    found: list[type] = union.__subclasses__()
+    return [c for c in found if union_of(c) is union]
+
+
+def label(cls: type, union: type) -> str | int:
+    """A variant's label (spec 5.11)."""
+    u = _configs[union]
+    if u.int_labels:
+        n = 0
+        for v in variants(union):
+            own = config(v).label
+            if own is not None:
+                if not isinstance(own, int):
+                    raise TypeError(
+                        f"{v.__qualname__}: a label is an integer under encode_as='int'"
+                    )
+                n = own
+            if v is cls:
+                return n
+            n += 1
+        raise TypeError(f"{cls.__qualname__} is not a variant of {union.__qualname__}")
+    own = config(cls).label
+    if own is not None:
+        if not isinstance(own, str):
+            raise TypeError(f"{cls.__qualname__}: a label is a string unless encode_as='int'")
+        return own
+    return variant_rule(cls.__name__, u.rename_all)
+
+
+def variant_rule(name: str, rule: str | None) -> str:
+    """A PascalCase variant name in another case convention, as serde's
+    ``rename_all`` renames variants: each upper-case letter begins a word."""
+    if rule is None or rule == "PascalCase":
+        return name
+    if rule == "lowercase":
+        return name.lower()
+    if rule == "UPPERCASE":
+        return name.upper()
+    if rule == "camelCase":
+        return name[:1].lower() + name[1:]
+    snake = "".join(
+        ("_" + ch.lower()) if ch.isupper() and i else ch.lower() for i, ch in enumerate(name)
+    )
+    if rule == "snake_case":
+        return snake
+    if rule == "SCREAMING_SNAKE_CASE":
+        return snake.upper()
+    if rule == "kebab-case":
+        return snake.replace("_", "-")
+    return snake.replace("_", "-").upper()
 
 
 # --- Reading a class's fields -------------------------------------------------
@@ -360,7 +513,7 @@ def _build(cls: type, identity: str) -> Plan:
     srcs = sources(cls)
     assert srcs is not None
     conf = config(cls)
-    names = (PRIMARY, *conf.identities)
+    names = identities(cls)
     if identity not in names:
         raise QuiddityError(f"{cls.__qualname__} has no identity {identity!r}")
     fields = []
@@ -425,7 +578,12 @@ def _build(cls: type, identity: str) -> Plan:
     for k in keys:
         if keys.count(k) > 1:
             raise TypeError(f"{cls.__qualname__}: two fields have the key {k!r}")
-    return Plan(cls, identity, conf.domain, tuple(fields), conf.as_list)
+    if conf.transparent and len(fields) != 1:
+        raise TypeError(
+            f"{cls.__qualname__} is transparent, so it has one field under {identity!r}, not "
+            f"{len(fields)}"
+        )
+    return Plan(cls, identity, conf.domain, tuple(fields), conf.as_list, conf.transparent)
 
 
 _OPTIONS: Final = (Skip, Rename, OmitNone, OmitEmpty, Quantize, Decimals, AsSet, Flatten, Nested)
@@ -500,8 +658,50 @@ def declared(x: Any, identity: str, path: str) -> Any:
         return NOT_DECLARED
     p = plan(cls, identity)
     found = entries(x, p, path)
-    # With encode_as="list", the list of its fields' values.
-    return Replaced([e.value for e in found]) if p.as_list else found
+    own: Any = found
+    if p.as_list:
+        # With encode_as="list", the list of its fields' values.
+        own = Replaced([e.value for e in found])
+    elif p.transparent:
+        own = Replaced(found[0].value)
+    union = union_of(cls)
+    return own if union is None else _variant(cls, union, own, not sources(cls), path)
+
+
+def _variant(cls: type, union: type, own: Any, unit: bool, path: str) -> Any:
+    """A variant's value in its union's style (spec 5.11, 5.8): ``own`` is
+    its own value, as ``declared`` gives it; ``unit`` whether it has no
+    fields."""
+    u = _configs[union]
+    lab = label(cls, union)
+    if u.style == "untagged":
+        return Replaced(None) if unit else own
+    if u.style == "external":
+        if unit:
+            return Replaced(lab)
+        content = _value.Declared(own)
+        return Replaced([lab, content] if u.int_labels else Map([(lab, content)]))
+    assert u.tag is not None
+    tag = _value.Entry(u.tag, lab, path)
+    if unit:
+        return [tag]
+    if u.style == "adjacent":
+        assert u.content is not None
+        return [tag, _value.Entry(u.content, _value.Declared(own), path)]
+    if type(own) is Replaced:
+        raise QuiddityError(
+            f"{cls.__qualname__} is a variant of the internally tagged union "
+            f"{union.__qualname__}, so it has fields: a struct variant, or a unit variant",
+            path,
+        )
+    out = [tag, *own]
+    try:
+        _value.check_keys(_value.written(out), path)
+    except QuiddityError:
+        raise QuiddityError(
+            f"{cls.__qualname__} has a field with the key {u.tag!r}, its union's tag", path
+        ) from None
+    return out
 
 
 def _is_declared(x: Any) -> bool:
@@ -518,6 +718,14 @@ def _is_declared(x: Any) -> bool:
     return sources(cls) is not None and not typing.is_typeddict(cls)
 
 
+def domain_of(cls: type) -> str | None:
+    """The domain of a declared class's digests: its own, or a variant's
+    union's."""
+    own = config(cls).domain
+    union = union_of(cls)
+    return own if own is not None or union is None else _configs[union].domain
+
+
 def domain(x: Any) -> str | None:
     """The domain of a declared value's digests, or of a class implementing
     ``__quiddity__`` that sets ``__quiddity_domain__``."""
@@ -527,7 +735,8 @@ def domain(x: Any) -> str | None:
         return d if isinstance(d, str) else None
     if sources(cls) is None:
         return None
-    return config(cls).domain
+    # A variant is a value of its union's type, in its union's domain.
+    return domain_of(cls)
 
 
 def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
@@ -577,6 +786,9 @@ def entries(x: Any, p: Plan, path: str) -> list[_value.Entry]:
             )
         )
     if flattened:
+        # Only the keys written count: a field omitted under this identity
+        # writes none (spec 5.11).
+        out = _value.written(out)
         try:
             _value.check_keys(out, path)
         except QuiddityError as e:

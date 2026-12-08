@@ -1701,6 +1701,118 @@ so the digest must be that object's.
   fields. A flattened map cannot be expressed (documents have no field for
   "the remaining members"); export fails with a message saying so.
 
+Changed 2026-12-08: flatten is specified for every language, in spec 5.11
+(declared types), which it had not been: its rules lived only here and in
+each language's docs. The maintainer asked for a common definition, vectors
+that test it, and fixes for what they turn up. The definition follows what
+Rust did, and the other languages agreed with it except where noted:
+
+- A flattened field's value is null (no entries), a map (its entries), or
+  a declared value encoded as a map (its entries under the field's
+  identity, with its own skips, keys, omissions and flattened fields, and
+  not its domain). Anything else is an error.
+- A key written twice is an error however it arises: two fields, a field
+  and a flattened member, two flattened members, at any depth. Only keys
+  written count: a field skipped or omitted under the identity, or a null
+  flattened value, writes none. Python counted omitted fields; fixed.
+- Export merges a flattened declared type's fields, under the field's
+  identity, and fails for a flattened map or optional value, and for keys
+  written twice. Elixir refused every flattened field; it now merges as
+  Rust and Python do (and ash_quiddity for an embedded resource that is not
+  `allow_nil?`). Elixir also exported a nested struct whose own export
+  failed as `any`; it now fails, as Rust and Python do.
+
+The `declared` vectors gained 17 flatten entries, and every entry now has
+the root type's export under each identity (`exports`, `export_errors`) and
+the identities under which digesting a value fails (`errors`, replacing
+`error: true`, since a key can be written twice under one identity only).
+
+Changed 2026-12-08, later: the maintainer asked for section 6 to be a slim
+mapping of the common spec, for vectors of a record type encoded as a list,
+and for flattening enums to be in the common section. 5.11 now defines
+declared types in full: record types (as a map or a list), tagged unions
+(the forms of variant, labels, discriminants, the styles of 5.8 and
+untagged), case conventions for fields and variants, and their export,
+including definition names. 6.3 to 6.5 and 6.8 map Rust's structs, enums
+and attributes onto it and keep only what is Rust's own. Flatten is one
+rule for every value: null adds no entries, a map adds its entries, and
+anything else is an error; a tagged union adds what its style gives. Rust
+followed it except for enums with integer labels and untagged newtype
+variants, which it refused (at compile time, or with a panic) though their
+values can be maps; a type's default `__encode_entries` now reads the
+entries of any value that is a map from its encoding, which spec 3.1 lets
+be read from its end, so those, and types encoded through serde, flatten
+as 5.11 says. The `declared` vectors gained records encoded as lists,
+tagged unions in each style and with integer labels, variant names in each
+convention, and flattened tagged unions of each kind.
+
+Python and Elixir had no declared form for some of them, and Python's union
+export read only the primary identity. These were gaps in the
+implementations, not limits of the languages, and the maintainer asked for
+them to be implemented rather than excused: Python's `@q.digestible(style=...)`
+and Elixir's `Quiddity.Union` declare tagged unions in every style, as a
+class with subclasses and as a module with variant structs (PYTHON.md;
+ELIXIR.md). No exception was added to the harnesses.
+
+Changed 2026-12-08, last: Rust's `omit_none` decided "null" as
+`Option::is_none` does, so `Some(None)`, or `Some` of a transparent value
+whose field is `None`, was kept though its value is null; Python and Elixir,
+and Rust's own `omit_empty`, decide from the value's encoding. The
+maintainer agreed that Rust follow 5.11: `None` is still skipped without
+being encoded, and any other value is left out if its encoding is null. 6.5
+no longer records the exception, and `omit_none_on_nullable_types` in
+`rust/tests/derive.rs` now expects `d: Some(None)` to be omitted.
+
+The maintainer also asked that section 6 cover only what is Rust's own.
+Transparent record types, which all three static APIs have, are now in
+5.11: one participating field under each identity, whose value is the
+type's; no definition of its own on export, its kind being its field's;
+and no export if the field is quantized, since a kind has no quantization.
+Section 6 dropped what restated sections 2, 4, 5.5 and 5.11 (canonical
+order, the hash input, path bytes, UUID text, the rules of omit and
+flatten, and the list of tagged-union requirements), and states once that
+5.11's errors are compile errors where the syntax shows them and panics
+otherwise. New `declared` vectors: transparent types as fields, at the top
+level in a domain, with a field that differs by identity, holding a nested
+type under an identity, holding null under omit when null and when empty,
+and with a quantized field (an export error). They found that Rust
+exported a newtype or transparent struct as a definition of its own, which
+made an optional one holding an optional an invalid union, and exported a
+quantized field of a named transparent struct without its quantization;
+that Python exported the latter too; and that Elixir did, and dropped a
+transparent root type's domain. All fixed.
+
+Then, at the maintainer's request: Rust's derive refused `encode_as = set`
+with `identity`, though 5.11 lets a field's identity apply to the items of
+its sets; it now digests the items under the identity, at no extra cost
+(a set's items are collected to be sorted in any case), and a `declared`
+vector tests it. The mappings of types that several languages share but
+only section 6 described (UUIDs, digests, paths, IP and socket addresses),
+and those no section described (calendar dates, which Python, Elixir and
+TypeScript write as ISO 8601 text, and decimals, which Python and Elixir
+write as General Decimal Arithmetic's to-scientific-string), are now spec
+2.8, beside times and durations (2.6); section 6 points there. The derive's
+compile-error snapshots are those of the default build, and the test now
+runs only in that build: without `std`, the compiler's suggestions lack
+`HashSet`, and the optional features add to them.
+
+Then (maintainer's direction): quiddity digests the values a language's own
+types hold; how a type stores or parses them, such as the calendar a date
+is counted in, is not quiddity's concern, beyond digesting the same value
+alike whatever type holds it. The vectors gained a `types` section: values
+of the types of spec 2.8 given by their parts (a date by its year, month
+and day), with their digests, which each language makes in every type it
+has for them (qtypes.py describes the parts). Each language's test lists,
+with reasons, the types it has no type for, and the types whose type comes
+from an optional dependency (Rust's `uuid` and `chrono` features; Elixir's
+`decimal`, now an optional dependency as Jason is, and present in its
+tests). Values that a language's types cannot hold carry tags, as
+`multiset` does: `year-outside-1-to-9999` (Python's `date`),
+`unnormalized-path` (Python's `pathlib`) and `ip-zone` (Rust's `Ipv6Addr`).
+A test for a tagged case checks that the type cannot hold the value, so a
+type that comes to hold it must be tested. Rust's chrono feature gained
+`NaiveDate`, digested as its text.
+
 ### `remote` and `getter`
 
 A `remote` derive serializes another type, so the type it is on has no

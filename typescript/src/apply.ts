@@ -31,6 +31,7 @@ import {
   keyPath,
   plainDateTimeNs,
   plainTimeNs,
+  temporalDateText,
   temporalDurationNs,
   temporalKind,
   typeName,
@@ -85,10 +86,12 @@ export function sourceType(x: unknown, path: string): SourceType {
 }
 
 /** The text of a string source. */
-function text(x: unknown): string {
+function text(x: unknown, path: string): string {
   if (typeof x === "string") return x;
   if (x instanceof Digest) return x.toString();
   if (typeName(x) === "URL") return (x as { href: string }).href;
+  const temporal = temporalKind(x as object);
+  if (temporal !== undefined) return temporalDateText(x as object, temporal, path);
   return String(x);
 }
 
@@ -209,18 +212,18 @@ export class Applier {
         return null;
       case "bool": {
         if (t === "boolean") return s as boolean;
-        const word = trimSpace(text(s)).toLowerCase();
+        const word = trimSpace(text(s, path)).toLowerCase();
         return Object.hasOwn(BOOLS, word) ? BOOLS[word]! : fail(`not a boolean: ${JSON.stringify(s)}`);
       }
       case "integer": {
         if (t === "number") return integerOf(s) ?? fail(`not an integer: ${String(s)}`);
-        const x = this.#decimal(text(s), path);
+        const x = this.#decimal(text(s, path), path);
         const q = x === undefined ? undefined : decimalRational(x);
         return q !== undefined && q.d === 1n ? q.n : fail(`not an integer: ${JSON.stringify(s)}`);
       }
       case "number": {
         if (t === "number") return typeof s === "bigint" ? s : normalize(s as number);
-        const body = trimSpace(text(s));
+        const body = trimSpace(text(s, path));
         let word = body.toLowerCase();
         // A minus sign, U+2212, stands for "-" in the negative infinities only.
         if (word.startsWith("−") && ["-inf", "-infinity", "-∞"].includes(`-${word.slice(1)}`)) word = `-${word.slice(1)}`;
@@ -230,11 +233,11 @@ export class Applier {
         return typeof n === "bigint" ? n : normalize(n);
       }
       case "string":
-        return text(s);
+        return text(s, path);
       case "uuid":
-        return uuid(text(s)) ?? fail(`not a UUID: ${JSON.stringify(s)}`);
+        return uuid(text(s, path)) ?? fail(`not a UUID: ${JSON.stringify(s)}`);
       case "path":
-        return t === "string" ? text(s) : this.#pathObject(s, path);
+        return t === "string" ? text(s, path) : this.#pathObject(s, path);
       case "bytes":
         return this.#bytes(opts as { text?: string }, s, t, path);
       case "instant":
@@ -365,7 +368,7 @@ export class Applier {
       }
       return Uint8Array.from(values.map(Number));
     }
-    const body = trimSpace(text(s));
+    const body = trimSpace(text(s, path));
     if (opts.text === "hex") return hexBytes(body) ?? fail(`not hex: ${JSON.stringify(s)}`, path);
     const b = base64Bytes(body);
     return typeof b === "string" ? fail(b, path) : b;
@@ -380,7 +383,7 @@ export class Applier {
       return exactNanos(r, unit, path);
     }
     if (t === "string") {
-      const body = trimSpace(text(s));
+      const body = trimSpace(text(s, path));
       if (unit !== undefined) {
         const x = this.#decimal(body, path);
         if (x !== undefined) return exactNanos(decimalRational(x), unit, path);
@@ -449,7 +452,7 @@ export class Applier {
     };
     if (style === "external") {
       if (st === "string") {
-        const vname = text(s);
+        const vname = text(s, path);
         if (variant(vname).kind !== undefined) throw new QuiddityError(`variant ${JSON.stringify(vname)} has a value`, path);
         writeValue(label(vname), w);
         return;

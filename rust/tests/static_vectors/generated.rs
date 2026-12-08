@@ -6,7 +6,7 @@ use quiddity::Quiddity;
 
 /// The SHA-256 of the vector file these tests were generated from.
 pub(crate) const VECTORS_SHA256: &str =
-    "fb0ce4bc93022746265ea2e43e64043ac337d7b38ebde96a79d61e1f0598fa86";
+    "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b";
 
 /// integer
 mod v000_integer {
@@ -7753,6 +7753,13 @@ mod d000_rename_all_camelcase {
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"pageCount\": {\"kind\": \"integer\"}, \"firstPublishedYear\": {\"kind\": \"integer\"}, \"isbn13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: rename_all PascalCase
@@ -7787,6 +7794,13 @@ mod d001_rename_all_pascalcase {
             "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d",
             "{} under primary",
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"Title\": {\"kind\": \"string\"}, \"PageCount\": {\"kind\": \"integer\"}, \"FirstPublishedYear\": {\"kind\": \"integer\"}, \"Isbn13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -7825,6 +7839,13 @@ mod d002_rename_all_snake_case {
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"first_published_year\": {\"kind\": \"integer\"}, \"isbn13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: rename_all kebab-case
@@ -7859,6 +7880,13 @@ mod d003_rename_all_kebab_case {
             "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82",
             "{} under primary",
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page-count\": {\"kind\": \"integer\"}, \"first-published-year\": {\"kind\": \"integer\"}, \"isbn13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -7897,6 +7925,13 @@ mod d004_rename_all_screaming_snake_case {
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"TITLE\": {\"kind\": \"string\"}, \"PAGE_COUNT\": {\"kind\": \"integer\"}, \"FIRST_PUBLISHED_YEAR\": {\"kind\": \"integer\"}, \"ISBN13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: rename_all SCREAMING-KEBAB-CASE
@@ -7931,6 +7966,13 @@ mod d005_rename_all_screaming_kebab_case {
             "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401",
             "{} under primary",
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"TITLE\": {\"kind\": \"string\"}, \"PAGE-COUNT\": {\"kind\": \"integer\"}, \"FIRST-PUBLISHED-YEAR\": {\"kind\": \"integer\"}, \"ISBN13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -7969,6 +8011,13 @@ mod d006_rename_all_lowercase {
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"first_published_year\": {\"kind\": \"integer\"}, \"isbn13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: rename_all UPPERCASE
@@ -8003,6 +8052,13 @@ mod d007_rename_all_uppercase {
             "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc",
             "{} under primary",
             "{\"title\": \"Dune\", \"page_count\": 412, \"first_published_year\": 1965, \"isbn13\": \"9780441172719\", \"subtitle_text\": \"a novel\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"TITLE\": {\"kind\": \"string\"}, \"PAGE_COUNT\": {\"kind\": \"integer\"}, \"FIRST_PUBLISHED_YEAR\": {\"kind\": \"integer\"}, \"ISBN13\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -8077,6 +8133,19 @@ mod d008_skip_under_every_identity_and_under_some {
             "{\"title\": \"Dune\", \"page_count\": 412, \"last_opened\": 1700000000, \"shelf\": \"B4\", \"edition_count\": 5}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"edition_count\": {\"kind\": \"integer\"}}}}}}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}}}}}}",
+        );
+        crate::check_export_under::<Book, Routing>(
+            "{\"root\": {\"ref\": \"Book/routing\"}, \"definitions\": {\"Book/routing\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"shelf\": {\"kind\": \"string\"}, \"edition_count\": {\"kind\": \"integer\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: rename under some identities
@@ -8126,6 +8195,16 @@ mod d009_rename_under_some_identities {
             "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a",
             "{} under meaning",
             "{\"title\": \"Dune\", \"page_count\": 412, \"author_names\": [\"Frank Herbert\"], \"series_name\": \"Dune\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"pageCount\": {\"kind\": \"integer\"}, \"authors\": {\"kind\": {\"list\": \"string\"}}, \"seriesName\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"pageCount\": {\"kind\": \"integer\"}, \"by\": {\"kind\": {\"list\": \"string\"}}, \"series\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -8268,6 +8347,16 @@ mod d010_a_nested_type_under_one_of_its_identities {
             "sha256:1e25ae5af16ff00150a20e17ca3340299349601031121e575add1f4116954ecd",
             "{} under meaning",
             "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"other_editions\": [], \"first_edition\": null}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"edition\": {\"kind\": {\"ref\": \"Edition\"}}, \"other_editions\": {\"kind\": {\"list\": {\"ref\": \"Edition\"}}}, \"first_edition\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Edition/short\"}]}}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"edition\": {\"kind\": {\"ref\": \"Edition/short\"}}, \"other_editions\": {\"kind\": {\"list\": {\"ref\": \"Edition/short\"}}}, \"first_edition\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Edition\"}]}}}}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
@@ -8418,10 +8507,159 @@ mod d011_nested_types_in_a_map_a_list_and_an_option_under_one_of_their_identitie
             "{\"by_label\": {}, \"stacked\": [], \"spare\": null, \"label\": \"B4\"}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shelf, Primary>(
+            "{\"root\": {\"ref\": \"Shelf\"}, \"definitions\": {\"Shelf\": {\"object\": {\"fields\": {\"by_label\": {\"kind\": {\"map\": {\"key\": \"string\", \"value\": {\"ref\": \"Edition\"}}}}, \"stacked\": {\"kind\": {\"list\": {\"list\": {\"ref\": \"Edition\"}}}}, \"spare\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Edition\"}]}}, \"label\": {\"kind\": \"string\"}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Shelf, Meaning>(
+            "{\"root\": {\"ref\": \"Shelf/meaning\"}, \"definitions\": {\"Shelf/meaning\": {\"object\": {\"fields\": {\"by_label\": {\"kind\": {\"map\": {\"key\": \"string\", \"value\": {\"ref\": \"Edition/short\"}}}}, \"stacked\": {\"kind\": {\"list\": {\"list\": {\"ref\": \"Edition/short\"}}}}, \"spare\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Edition/short\"}]}}, \"label\": {\"kind\": \"string\"}}}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
+}
+
+/// Declared: a set of nested types under one of their identities
+mod d012_a_set_of_nested_types_under_one_of_their_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Shelf {
+        pub label: ::std::string::String,
+        #[quiddity(identity(Meaning) = Short, encode_as = set)]
+        pub editions: ::std::vec::Vec<Edition>,
+        #[quiddity(identity(Primary) = Short, omit_empty, encode_as = set)]
+        pub spares: ::std::vec::Vec<Edition>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                editions: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 9,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ],
+                spares: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0340960196"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ]
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:588a5a3ed08de8e7711940466dedb9f5dcbcfaba64e6fe54a0663ad161ca350c",
+            "{} under primary",
+            "{\"label\": \"B4\", \"editions\": [{\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}], \"spares\": [{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0340960196\", \"printing\": 3, \"binding_kind\": \"cloth\"}]}"
+        );
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                editions: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 9,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ],
+                spares: ::std::vec![
+                    Edition {
+                        isbn: ::std::string::String::from("978-0441172719"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    },
+                    Edition {
+                        isbn: ::std::string::String::from("978-0340960196"),
+                        printing: 3,
+                        binding_kind: ::std::string::String::from("cloth")
+                    }
+                ]
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:9bf95c9371f614aa8c551bc0870a80ee0dd45c5d7adaf1b15cfc6148affd6479",
+            "{} under meaning",
+            "{\"label\": \"B4\", \"editions\": [{\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}], \"spares\": [{\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, {\"isbn\": \"978-0340960196\", \"printing\": 3, \"binding_kind\": \"cloth\"}]}"
+        );
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                editions: ::std::vec![],
+                spares: ::std::vec![]
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5",
+            "{} under primary",
+            "{\"label\": \"B4\", \"editions\": [], \"spares\": []}"
+        );
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                editions: ::std::vec![],
+                spares: ::std::vec![]
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5",
+            "{} under meaning",
+            "{\"label\": \"B4\", \"editions\": [], \"spares\": []}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shelf, Primary>(
+            "{\"root\": {\"ref\": \"Shelf\"}, \"definitions\": {\"Shelf\": {\"object\": {\"fields\": {\"label\": {\"kind\": \"string\"}, \"editions\": {\"kind\": {\"set\": {\"ref\": \"Edition\"}}}, \"spares\": {\"kind\": {\"union\": [\"null\", {\"set\": {\"ref\": \"Edition/short\"}}]}, \"omit\": [\"empty\", \"none\"]}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Shelf, Meaning>(
+            "{\"root\": {\"ref\": \"Shelf/meaning\"}, \"definitions\": {\"Shelf/meaning\": {\"object\": {\"fields\": {\"label\": {\"kind\": \"string\"}, \"editions\": {\"kind\": {\"set\": {\"ref\": \"Edition/short\"}}}, \"spares\": {\"kind\": {\"union\": [\"null\", {\"set\": {\"ref\": \"Edition\"}}]}, \"omit\": [\"empty\", \"none\"]}}}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: flatten a nested type
-mod d012_flatten_a_nested_type {
+mod d013_flatten_a_nested_type {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8467,10 +8705,17 @@ mod d012_flatten_a_nested_type {
             "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"pageCount\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
 }
 
 /// Declared: flatten a map
-mod d013_flatten_a_map {
+mod d014_flatten_a_map {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8521,15 +8766,20 @@ mod d013_flatten_a_map {
             extra: ::std::collections::BTreeMap::from([(::std::string::String::from("title"), 1)]),
         };
         assert!(
-            ::std::panic::catch_unwind(|| value.quiddity()).is_err(),
-            "{} must fail",
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
             "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {\"title\": 1}}"
         );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
     }
 }
 
 /// Declared: flatten a nested type whose members clash with a field
-mod d014_flatten_a_nested_type_whose_members_clash_with_a_field {
+mod d015_flatten_a_nested_type_whose_members_clash_with_a_field {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8565,15 +8815,3085 @@ mod d014_flatten_a_nested_type_whose_members_clash_with_a_field {
             },
         };
         assert!(
-            ::std::panic::catch_unwind(|| value.quiddity()).is_err(),
-            "{} must fail",
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
             "{\"isbn\": \"x\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flatten a nested type under one of its identities
+mod d016_flatten_a_nested_type_under_one_of_its_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(identity(Meaning) = Short, flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:500da8aea6b7b0b34ddaad9e18c0257f515e7cc36eba40846c3dac1be9840719",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
         );
     }
 }
 
+/// Declared: flatten an optional nested type
+mod d017_flatten_an_optional_nested_type {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub edition: ::std::option::Option<Edition>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Some(Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": null}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flatten an optional map
+mod d018_flatten_an_optional_map {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub extra: ::std::option::Option<::std::collections::BTreeMap<::std::string::String, i64>>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: Some(::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("copies"),
+                    3
+                )]))
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:1253e87c7cd7d876f01d3c846782864fe5ff9a0dc91c7242f985b4cb88550528",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {\"copies\": 3}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: Some(::std::collections::BTreeMap::from([]))
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": null}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flatten a map of nested types under one of their identities
+mod d019_flatten_a_map_of_nested_types_under_one_of_their_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Shelf {
+        pub label: ::std::string::String,
+        #[quiddity(identity(Meaning) = Short, flatten)]
+        pub by_label: ::std::collections::BTreeMap<::std::string::String, Edition>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                by_label: ::std::collections::BTreeMap::from([
+                    (
+                        ::std::string::String::from("a"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 3,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    ),
+                    (
+                        ::std::string::String::from("b"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 9,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    )
+                ])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:c0be5ca482708c911c2f8550cd30c19da1440b1b0749674fdcd3e31cadf971cd",
+            "{} under primary",
+            "{\"label\": \"B4\", \"by_label\": {\"a\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"b\": {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}}}"
+        );
+        assert_eq!(
+            (Shelf {
+                label: ::std::string::String::from("B4"),
+                by_label: ::std::collections::BTreeMap::from([
+                    (
+                        ::std::string::String::from("a"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 3,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    ),
+                    (
+                        ::std::string::String::from("b"),
+                        Edition {
+                            isbn: ::std::string::String::from("978-0441172719"),
+                            printing: 9,
+                            binding_kind: ::std::string::String::from("cloth")
+                        }
+                    )
+                ])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:4f465d57d7bdad6d78fbd5e2eaed5aef095cfba77bd212456d62378e364e5bce",
+            "{} under meaning",
+            "{\"label\": \"B4\", \"by_label\": {\"a\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"b\": {\"isbn\": \"978-0441172719\", \"printing\": 9, \"binding_kind\": \"cloth\"}}}"
+        );
+        let value = Shelf {
+            label: ::std::string::String::from("B4"),
+            by_label: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("label"),
+                Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth"),
+                },
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"label\": \"B4\", \"by_label\": {\"label\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+        let value = Shelf {
+            label: ::std::string::String::from("B4"),
+            by_label: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("label"),
+                Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth"),
+                },
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Meaning>()).is_err(),
+            "{} under meaning must fail",
+            "{\"label\": \"B4\", \"by_label\": {\"label\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Shelf, Primary>();
+        crate::check_no_export_under::<Shelf, Meaning>();
+    }
+}
+
+/// Declared: flatten through two levels, each type with its own case convention
+mod d020_flatten_through_two_levels_each_type_with_its_own_case_convention {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Printing {
+        pub number: i64,
+        pub run_size: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "camelCase")]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        pub binding_kind: ::std::string::String,
+        #[quiddity(flatten)]
+        pub printing: Printing,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "kebab-case")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    binding_kind: ::std::string::String::from("cloth"),
+                    printing: Printing {
+                        number: 3,
+                        run_size: 5000
+                    }
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:faf724450acb9eebdf57f26c02da1d2dee3e501dafd027950f5a0d99e4780cd7",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"binding_kind\": \"cloth\", \"printing\": {\"number\": 3, \"run_size\": 5000}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page-count\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"bindingKind\": {\"kind\": \"string\"}, \"number\": {\"kind\": \"integer\"}, \"run_size\": {\"kind\": \"integer\"}}}}}}",
+        );
+    }
+}
+
+/// Declared: flatten through two levels, a key written twice across them
+mod d021_flatten_through_two_levels_a_key_written_twice_across_them {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Printing {
+        pub number: i64,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(flatten)]
+        pub printing: Printing,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub number: i64,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        let value = Book {
+            number: 1,
+            edition: Edition {
+                isbn: ::std::string::String::from("978-0441172719"),
+                printing: Printing { number: 3 },
+            },
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"number\": 1, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": {\"number\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flatten two fields
+mod d022_flatten_two_fields {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("copies"),
+                    3
+                )])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2452632f9e4ef668eab41ac8e92796a991bc9efe5eecbcea5da86a729e7a616f",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"extra\": {\"copies\": 3}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                },
+                extra: ::std::collections::BTreeMap::from([])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:8e177d97e143f449c1b9a8260892aa45ccfcee5a425195c202ba9cac8f310f92",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"extra\": {}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            edition: Edition {
+                isbn: ::std::string::String::from("978-0441172719"),
+                printing: 3,
+                binding_kind: ::std::string::String::from("cloth"),
+            },
+            extra: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("printing"),
+                3,
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Dune\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}, \"extra\": {\"printing\": 3}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: a key is written twice only where both entries are written
+mod d023_a_key_is_written_twice_only_where_both_entries_are_written {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        #[quiddity(rename(Meaning) = "pages")]
+        pub page_count: i64,
+        #[quiddity(omit_none)]
+        pub subtitle: ::std::option::Option<::std::string::String>,
+        #[quiddity(skip(Meaning))]
+        pub shelf: ::std::string::String,
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                subtitle: None,
+                shelf: ::std::string::String::from("B4"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("subtitle"),
+                    1
+                )])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:6a58e1806f600fcc92f61dd1f7d26e2e994911a635ef85d7d1ae112f8c879551",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"subtitle\": 1}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                subtitle: None,
+                shelf: ::std::string::String::from("B4"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("subtitle"),
+                    1
+                )])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:4d89d31b20d1bcf48da31f4be0aba48496b0c31e3e0fb62a9b5f5567bc0ce9f6",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"subtitle\": 1}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            subtitle: Some(::std::string::String::from("x")),
+            shelf: ::std::string::String::from("B4"),
+            extra: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("subtitle"),
+                1,
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": \"x\", \"shelf\": \"B4\", \"extra\": {\"subtitle\": 1}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            subtitle: Some(::std::string::String::from("x")),
+            shelf: ::std::string::String::from("B4"),
+            extra: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("subtitle"),
+                1,
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Meaning>()).is_err(),
+            "{} under meaning must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": \"x\", \"shelf\": \"B4\", \"extra\": {\"subtitle\": 1}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                subtitle: None,
+                shelf: ::std::string::String::from("B4"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("shelf"),
+                    2
+                )])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:42776dbec685680819babbb9c8c755e56cbf8ac332d20de621fca36c09da113f",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"shelf\": 2}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            subtitle: None,
+            shelf: ::std::string::String::from("B4"),
+            extra: ::std::collections::BTreeMap::from([(::std::string::String::from("shelf"), 2)]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"shelf\": 2}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                subtitle: None,
+                shelf: ::std::string::String::from("B4"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("page_count"),
+                    2
+                )])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:c9545f3e29a9ff1bbd80c030e5ac0d3fa1ae792ab974a607faa39a8359bee6c4",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"page_count\": 2}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            subtitle: None,
+            shelf: ::std::string::String::from("B4"),
+            extra: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("page_count"),
+                2,
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"page_count\": 2}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                subtitle: None,
+                shelf: ::std::string::String::from("B4"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("pages"),
+                    2
+                )])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:5e6248694329a59805b8f9fdd39a9a5fb7866699b938318df371f65429c07374",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"pages\": 2}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            page_count: 412,
+            subtitle: None,
+            shelf: ::std::string::String::from("B4"),
+            extra: ::std::collections::BTreeMap::from([(::std::string::String::from("pages"), 2)]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Meaning>()).is_err(),
+            "{} under meaning must fail",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"subtitle\": null, \"shelf\": \"B4\", \"extra\": {\"pages\": 2}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+        crate::check_no_export_under::<Book, Meaning>();
+    }
+}
+
+/// Declared: a flattened field skipped under one identity
+mod d024_a_flattened_field_skipped_under_one_identity {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        #[quiddity(skip(Meaning), flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("copies"),
+                    3
+                )])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:6735cac44b97436666dd1297196cdd408f3cebf37ec81e7b6c640707aca9e14f",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"extra\": {\"copies\": 3}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("copies"),
+                    3
+                )])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"extra\": {\"copies\": 3}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from("title"),
+                    3
+                )])
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"extra\": {\"title\": 3}}"
+        );
+        let value = Book {
+            title: ::std::string::String::from("Dune"),
+            extra: ::std::collections::BTreeMap::from([(::std::string::String::from("title"), 3)]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Dune\", \"extra\": {\"title\": 3}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: a long key written twice
+mod d025_a_long_key_written_twice {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub a_field_name_long_enough_to_be_written_as_a_digest: i64,
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                a_field_name_long_enough_to_be_written_as_a_digest: 1,
+                extra: ::std::collections::BTreeMap::from([(
+                    ::std::string::String::from(
+                        "a_field_name_long_enough_to_be_written_as_a_digest_too"
+                    ),
+                    2
+                )])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:457df8a5ec577ca0893a19531b93da61c6e38590aecbb814f59ed3fb1057e77e",
+            "{} under primary",
+            "{\"a_field_name_long_enough_to_be_written_as_a_digest\": 1, \"extra\": {\"a_field_name_long_enough_to_be_written_as_a_digest_too\": 2}}"
+        );
+        let value = Book {
+            a_field_name_long_enough_to_be_written_as_a_digest: 1,
+            extra: ::std::collections::BTreeMap::from([(
+                ::std::string::String::from("a_field_name_long_enough_to_be_written_as_a_digest"),
+                2,
+            )]),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"a_field_name_long_enough_to_be_written_as_a_digest\": 1, \"extra\": {\"a_field_name_long_enough_to_be_written_as_a_digest\": 2}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flattened members keep their nulls
+mod d026_flattened_members_keep_their_nulls {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, ::std::option::Option<i64>>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                extra: ::std::collections::BTreeMap::from([
+                    (::std::string::String::from("copies"), None),
+                    (::std::string::String::from("shelves"), Some(2))
+                ])
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:70a06269f0acf21b17b8bf7e2664fcc76528a8ae45a7886983a47f47dac5ceb5",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"extra\": {\"copies\": null, \"shelves\": 2}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: flatten a nested type whose fields are all omitted
+mod d027_flatten_a_nested_type_whose_fields_are_all_omitted {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Note {
+        #[quiddity(omit_none)]
+        pub note: ::std::option::Option<::std::string::String>,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub remark: Note,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                remark: Note { note: None }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"remark\": {\"note\": null}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                remark: Note {
+                    note: Some(::std::string::String::from("signed"))
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:23a5dfb2c94f8a5108c47d0f701d4c6a61e0249fd3f2056389cb4f948f6500a2",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"remark\": {\"note\": \"signed\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"note\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"none\"]}}}}}}",
+        );
+    }
+}
+
+/// Declared: omit when empty on a value whose entries are all flattened
+mod d028_omit_when_empty_on_a_value_whose_entries_are_all_flattened {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Extras {
+        #[quiddity(flatten)]
+        pub extra: ::std::collections::BTreeMap<::std::string::String, i64>,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        #[quiddity(omit_empty)]
+        pub extras: Extras,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                extras: Extras {
+                    extra: ::std::collections::BTreeMap::from([])
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"extras\": {\"extra\": {}}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                extras: Extras {
+                    extra: ::std::collections::BTreeMap::from([(
+                        ::std::string::String::from("copies"),
+                        3
+                    )])
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:549720fcaffe99a3e66f7c96389bc8fd92e134bfc1b9c1a2e0324b4913c6a124",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"extras\": {\"extra\": {\"copies\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
+/// Declared: a flattened type's domain does not apply
+mod d029_a_flattened_type_s_domain_does_not_apply {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short), domain = "example.edition")]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(domain = "example.book")]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(flatten)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:0ac5e4842cdc0525440082e282f7106d218eeac4ac470558fa0f8b15e1428485",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}, \"domain\": \"example.book\"}",
+        );
+    }
+}
+
+/// Declared: a record encoded as a list
+mod d030_a_record_encoded_as_a_list {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = list)]
+    pub struct Point {
+        pub x: i64,
+        pub y: i64,
+        pub label: ::std::option::Option<::std::string::String>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Point {
+                x: 1,
+                y: -2,
+                label: Some(::std::string::String::from("origin"))
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:c9cddf4e1e7c57a7e5b5712fc6a27b8820ee82e719c6c88f9e63438db645c813",
+            "{} under primary",
+            "{\"x\": 1, \"y\": -2, \"label\": \"origin\"}"
+        );
+        assert_eq!(
+            (Point {
+                x: 1,
+                y: -2,
+                label: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:4911e0b54f8262630c133514a934d02f0ae3dc954d9b3d1a99d9eb58d23813be",
+            "{} under primary",
+            "{\"x\": 1, \"y\": -2, \"label\": null}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Point, Primary>(
+            "{\"root\": {\"ref\": \"Point\"}, \"definitions\": {\"Point\": {\"object\": {\"fields\": {\"x\": {\"kind\": \"integer\"}, \"y\": {\"kind\": \"integer\"}, \"label\": {\"kind\": {\"union\": [\"null\", \"string\"]}}}, \"order\": [\"x\", \"y\", \"label\"]}}}}",
+        );
+    }
+}
+
+/// Declared: a record encoded as a list, with identities and field options
+mod d031_a_record_encoded_as_a_list_with_identities_and_field_options {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Coarse;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Coarse), rename_all = "camelCase", encode_as = list)]
+    pub struct Reading {
+        #[quiddity(rename(Coarse) = "shelf")]
+        pub shelf_label: ::std::string::String,
+        #[quiddity(skip(Coarse), encode_as = set)]
+        pub tags: ::std::vec::Vec<::std::string::String>,
+        #[quiddity(quantize = 10)]
+        pub count: i64,
+        #[quiddity(decimals = 2)]
+        pub price: f64,
+        #[quiddity(identity(Coarse) = Short)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Reading {
+                shelf_label: ::std::string::String::from("B4"),
+                tags: ::std::vec![
+                    ::std::string::String::from("y"),
+                    ::std::string::String::from("x")
+                ],
+                count: 17,
+                price: f64::from_bits(0x4029fa5e353f7cee),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:82ddad0e43b7ff48f85e21836de6c19789b365e5938e3a07e954aa47f7ddde2c",
+            "{} under primary",
+            "{\"shelf_label\": \"B4\", \"tags\": [\"y\", \"x\"], \"count\": 17, \"price\": 12.989, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Reading {
+                shelf_label: ::std::string::String::from("B4"),
+                tags: ::std::vec![
+                    ::std::string::String::from("y"),
+                    ::std::string::String::from("x")
+                ],
+                count: 17,
+                price: f64::from_bits(0x4029fa5e353f7cee),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Coarse>()
+            .to_string(),
+            "sha256:082e552490e69a7205aa5d85e1634b94c033997ccd3d9ae2340cdb65788b36c9",
+            "{} under coarse",
+            "{\"shelf_label\": \"B4\", \"tags\": [\"y\", \"x\"], \"count\": 17, \"price\": 12.989, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Reading, Primary>(
+            "{\"root\": {\"ref\": \"Reading\"}, \"definitions\": {\"Reading\": {\"object\": {\"fields\": {\"shelfLabel\": {\"kind\": \"string\"}, \"tags\": {\"kind\": {\"set\": \"string\"}}, \"count\": {\"kind\": \"integer\", \"quantize\": 10}, \"price\": {\"kind\": \"number\", \"decimals\": 2}, \"edition\": {\"kind\": {\"ref\": \"Edition\"}}}, \"order\": [\"shelfLabel\", \"tags\", \"count\", \"price\", \"edition\"]}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Reading, Coarse>(
+            "{\"root\": {\"ref\": \"Reading/coarse\"}, \"definitions\": {\"Reading/coarse\": {\"object\": {\"fields\": {\"shelf\": {\"kind\": \"string\"}, \"count\": {\"kind\": \"integer\", \"quantize\": 10}, \"price\": {\"kind\": \"number\", \"decimals\": 2}, \"edition\": {\"kind\": {\"ref\": \"Edition/short\"}}}, \"order\": [\"shelf\", \"count\", \"price\", \"edition\"]}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
+}
+
+/// Declared: records encoded as lists, nested
+mod d032_records_encoded_as_lists_nested {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = list)]
+    pub struct Point {
+        pub x: i64,
+        pub y: i64,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Path {
+        pub start: Point,
+        pub stops: ::std::vec::Vec<Point>,
+        pub end: ::std::option::Option<Point>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Path {
+                start: Point { x: 0, y: 0 },
+                stops: ::std::vec![Point { x: 1, y: 2 }, Point { x: 3, y: 4 }],
+                end: Some(Point { x: 5, y: 6 })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:f634480989b2c1b750880c8375b9f02e9f2fb844db903bed69c8823fd2e17c53",
+            "{} under primary",
+            "{\"start\": {\"x\": 0, \"y\": 0}, \"stops\": [{\"x\": 1, \"y\": 2}, {\"x\": 3, \"y\": 4}], \"end\": {\"x\": 5, \"y\": 6}}"
+        );
+        assert_eq!(
+            (Path {
+                start: Point { x: 0, y: 0 },
+                stops: ::std::vec![],
+                end: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:c6866a10cb539accd32ce595ae51f63e9ddfe1785f76bb61f2e340b00f1172cb",
+            "{} under primary",
+            "{\"start\": {\"x\": 0, \"y\": 0}, \"stops\": [], \"end\": null}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Path, Primary>(
+            "{\"root\": {\"ref\": \"Path\"}, \"definitions\": {\"Path\": {\"object\": {\"fields\": {\"start\": {\"kind\": {\"ref\": \"Point\"}}, \"stops\": {\"kind\": {\"list\": {\"ref\": \"Point\"}}}, \"end\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Point\"}]}}}}}, \"Point\": {\"object\": {\"fields\": {\"x\": {\"kind\": \"integer\"}, \"y\": {\"kind\": \"integer\"}}, \"order\": [\"x\", \"y\"]}}}}",
+        );
+    }
+}
+
+/// Declared: a record encoded as a list with no participating fields is empty
+mod d033_a_record_encoded_as_a_list_with_no_participating_fields_is_empty {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), encode_as = list)]
+    pub struct Mark {
+        #[quiddity(skip(Meaning))]
+        pub note: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning))]
+    pub struct Book {
+        pub title: ::std::string::String,
+        #[quiddity(identity(Meaning) = Meaning, omit_empty)]
+        pub mark: Mark,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                mark: Mark {
+                    note: ::std::string::String::from("signed")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:57fd7cc232f137e9a82e42c9d156672671cb3677dbaefd685cafd20946b72bd2",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"mark\": {\"note\": \"signed\"}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                mark: Mark {
+                    note: ::std::string::String::from("signed")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c",
+            "{} under meaning",
+            "{\"title\": \"Dune\", \"mark\": {\"note\": \"signed\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"mark\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Mark\"}]}, \"omit\": [\"empty\", \"none\"]}}}}, \"Mark\": {\"object\": {\"fields\": {\"note\": {\"kind\": \"string\"}}, \"order\": [\"note\"]}}}}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"mark\": {\"kind\": {\"union\": [\"null\", {\"ref\": \"Mark/meaning\"}]}, \"omit\": [\"empty\", \"none\"]}}}}, \"Mark/meaning\": {\"object\": {\"fields\": {}, \"order\": []}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union, external
+mod d034_a_tagged_union_external {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:57b7235dd94f12a168ab21f07cf19777e32bb852358251f5a6a5bda4cd706cf4",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:33feec0caf587e7d0c680678a744035d55a4f8333f8cc041e266e07aa58078c0",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Label(::std::string::String::from("a")))
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:497c1aaf3302e36acd712fbfc577103fa652b5ce3aeaab4985fd04748ac4c22e",
+            "{} under primary",
+            "{\"variant\": \"Label\", \"value\": \"a\"}"
+        );
+        assert_eq!(
+            (Shape::Pair(1, 2)).quiddity_as::<Primary>().to_string(),
+            "sha256:b503e6ec2b4b21e37a2ce6bd2a4dde6bef4646d11121bc3f9eaa7152e37315bf",
+            "{} under primary",
+            "{\"variant\": \"Pair\", \"value\": [1, 2]}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}}, \"Label\": {\"kind\": \"string\"}, \"Pair\": {\"kind\": {\"tuple\": [\"integer\", \"integer\"]}}}}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union, adjacent
+mod d035_a_tagged_union_adjacent {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(tag = "type", content = "data")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:45140ad7384544f8af5a991dd0def8fe11e383be6dce4426f92cf67b41b41b3b",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Label(::std::string::String::from("a")))
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:8475a00020a1db49437ac4f48087918809f0f40f484aa5f9dbbe07ce0d906819",
+            "{} under primary",
+            "{\"variant\": \"Label\", \"value\": \"a\"}"
+        );
+        assert_eq!(
+            (Shape::Pair(1, 2)).quiddity_as::<Primary>().to_string(),
+            "sha256:d3181102c838d27269c42db796af2f7c943fa7fa17ce237e06dad1e1104513c4",
+            "{} under primary",
+            "{\"variant\": \"Pair\", \"value\": [1, 2]}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}}, \"Label\": {\"kind\": \"string\"}, \"Pair\": {\"kind\": {\"tuple\": [\"integer\", \"integer\"]}}}, \"style\": \"adjacent\", \"tag\": \"type\", \"content\": \"data\"}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union, untagged
+mod d036_a_tagged_union_untagged {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(untagged)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:9b33f75d21a313761583c755e50288efa6ccb37c900dc413d3951395aada56c3",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:c85d173ca4aa8f321aa8a59a362fe2eb9e5cb5c2d150fe98c1ba2c892b57e052",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Label(::std::string::String::from("a")))
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:0c5e6442aeba354df983cdeb8d149971d02caa5e542a84f929c3dd7faa0d14a6",
+            "{} under primary",
+            "{\"variant\": \"Label\", \"value\": \"a\"}"
+        );
+        assert_eq!(
+            (Shape::Pair(1, 2)).quiddity_as::<Primary>().to_string(),
+            "sha256:bf870ad50f4b5d4b88b3571ce3be68bdd54dc517b56fc76504042458644c90b3",
+            "{} under primary",
+            "{\"variant\": \"Pair\", \"value\": [1, 2]}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"union\": [\"null\", {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}, \"string\", {\"tuple\": [\"integer\", \"integer\"]}]}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union, internal
+mod d037_a_tagged_union_internal {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(tag = "type")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Square { side: i64 },
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:8d345e8dd6124f947d3172e8df7fa777949688cc0146022afb1bc25899d4cf1a",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Square { side: 2 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:d0257ccc22eddc78e83508a0b6c32dc324db22db49f803a9f5fe4477756b71ef",
+            "{} under primary",
+            "{\"variant\": \"Square\", \"value\": {\"side\": 2}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}}, \"Square\": {\"kind\": {\"object\": {\"fields\": {\"side\": {\"kind\": \"integer\"}}}}}}, \"style\": \"internal\", \"tag\": \"type\"}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union with integer labels, external
+mod d038_a_tagged_union_with_integer_labels_external {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int)]
+    #[repr(i64)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 } = 10,
+        Label(::std::string::String),
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:1c6e2c7c95d2fd9b5bb439aac67a11822e9f3b28ee12899bf743818a389672c7",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:37feeca02c776902f18ebd2e5f01397b4caf524654657bf99628152244c4af10",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Label(::std::string::String::from("a")))
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:7236fa5cb21bd7a17cf050c8774b0422efca53fce3c091d09786775efad49d30",
+            "{} under primary",
+            "{\"variant\": \"Label\", \"value\": \"a\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {\"discriminant\": 0}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}, \"discriminant\": 10}, \"Label\": {\"kind\": \"string\", \"discriminant\": 11}}, \"encode_as\": \"int\"}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union with integer labels, adjacent
+mod d039_a_tagged_union_with_integer_labels_adjacent {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int, tag = "type", content = "data")]
+    #[repr(i64)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 } = 10,
+        Label(::std::string::String),
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:85dc9d5c403a64b27cce7f4b0bc14f27b5e66bd0ea13aface63d045ff0fffd32",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:25e778694b0ec5179e483ef737a78277387f595dfcc53503648907145e8f047a",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+        assert_eq!(
+            (Shape::Label(::std::string::String::from("a")))
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:a7873905c869d86f1cacc78bba3dfe05c9b3309d1a9adbbfece986b7e45cc29e",
+            "{} under primary",
+            "{\"variant\": \"Label\", \"value\": \"a\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {\"discriminant\": 0}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}, \"discriminant\": 10}, \"Label\": {\"kind\": \"string\", \"discriminant\": 11}}, \"style\": \"adjacent\", \"tag\": \"type\", \"content\": \"data\", \"encode_as\": \"int\"}}}}",
+        );
+    }
+}
+
+/// Declared: a tagged union with integer labels, internal
+mod d040_a_tagged_union_with_integer_labels_internal {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int, tag = "type")]
+    #[repr(i64)]
+    pub enum Shape {
+        Point = -1,
+        Circle { radius: i64 },
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Shape::Point).quiddity_as::<Primary>().to_string(),
+            "sha256:09c77a4ec56d5e585c60d3d300f3e577b908dc6c23301584f95c645ccc804f9b",
+            "{} under primary",
+            "{\"variant\": \"Point\"}"
+        );
+        assert_eq!(
+            (Shape::Circle { radius: 3 })
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:dd1041ad63a9e126b1dd7f108d31084476cdc11b28f018e3e46896d918db3d72",
+            "{} under primary",
+            "{\"variant\": \"Circle\", \"value\": {\"radius\": 3}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shape, Primary>(
+            "{\"root\": {\"ref\": \"Shape\"}, \"definitions\": {\"Shape\": {\"tagged\": {\"variants\": {\"Point\": {\"discriminant\": -1}, \"Circle\": {\"kind\": {\"object\": {\"fields\": {\"radius\": {\"kind\": \"integer\"}}}}, \"discriminant\": 0}}, \"style\": \"internal\", \"tag\": \"type\", \"encode_as\": \"int\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in camelCase
+mod d041_variant_names_in_camelcase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "camelCase", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:27b1ffcb4909568d7a63fdf38f7dcddbd46a352def70b5d11113ff6db2d59fe6",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"firstEdition\"}, \"Reprint\": {\"rename\": \"reprint\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in PascalCase
+mod d042_variant_names_in_pascalcase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "PascalCase", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:8830dbef002f71162f8b958127ec07268b917b48972a000c146989d45cbba55f",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:fd689781eaa1f3fdc4981854d38a0dd8b0cfdf39f5cfe1ad18a084d4d9c9c408",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {}, \"Reprint\": {}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in snake_case
+mod d043_variant_names_in_snake_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "snake_case", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:cf476e304419dba066225dc2cb1026d84deb096e238591229300deeb67b46e5c",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"first_edition\"}, \"Reprint\": {\"rename\": \"reprint\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in kebab-case
+mod d044_variant_names_in_kebab_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "kebab-case", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:aff830db55bbaa18cecf1e14550d9b1d4d2504e7aaea7b2650c3bf38dd581547",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"first-edition\"}, \"Reprint\": {\"rename\": \"reprint\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in SCREAMING_SNAKE_CASE
+mod d045_variant_names_in_screaming_snake_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "SCREAMING_SNAKE_CASE", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:a2739d00b032350392614e966c24609b6c643330d88b43d458a68d2cf8f68226",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"FIRST_EDITION\"}, \"Reprint\": {\"rename\": \"REPRINT\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in SCREAMING-KEBAB-CASE
+mod d046_variant_names_in_screaming_kebab_case {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "SCREAMING-KEBAB-CASE", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:b582141d4a5dcc7b33f4fb888226b87489a330b57b937a1c2e1c47685a94fa52",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"FIRST-EDITION\"}, \"Reprint\": {\"rename\": \"REPRINT\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in lowercase
+mod d047_variant_names_in_lowercase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "lowercase", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:e878603cbd327681265c08d67fbff776782844957dbb4de9b73939ae22bbb40b",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"firstedition\"}, \"Reprint\": {\"rename\": \"reprint\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: variant names in UPPERCASE
+mod d048_variant_names_in_uppercase {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(rename_all = "UPPERCASE", tag = "kind")]
+    pub enum Printing {
+        FirstEdition,
+        Reprint,
+        #[quiddity(rename = "club")]
+        BookClubEdition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Printing::FirstEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:d2edec3520830284a83678d56669c18a0d5f4d81235c3718e635b314b75283a5",
+            "{} under primary",
+            "{\"variant\": \"FirstEdition\"}"
+        );
+        assert_eq!(
+            (Printing::Reprint).quiddity_as::<Primary>().to_string(),
+            "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4",
+            "{} under primary",
+            "{\"variant\": \"Reprint\"}"
+        );
+        assert_eq!(
+            (Printing::BookClubEdition)
+                .quiddity_as::<Primary>()
+                .to_string(),
+            "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de",
+            "{} under primary",
+            "{\"variant\": \"BookClubEdition\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Printing, Primary>(
+            "{\"root\": {\"ref\": \"Printing\"}, \"definitions\": {\"Printing\": {\"tagged\": {\"variants\": {\"FirstEdition\": {\"rename\": \"FIRSTEDITION\"}, \"Reprint\": {\"rename\": \"REPRINT\"}, \"BookClubEdition\": {\"rename\": \"club\"}}, \"style\": \"internal\", \"tag\": \"kind\"}}}}",
+        );
+    }
+}
+
+/// Declared: a struct variant's fields under the union's identities
+mod d049_a_struct_variant_s_fields_under_the_union_s_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), tag = "type")]
+    pub enum Holding {
+        Owned {
+            #[quiddity(skip(Meaning))]
+            shelf: ::std::string::String,
+            #[quiddity(omit_none)]
+            note: ::std::option::Option<::std::string::String>,
+            #[quiddity(identity(Meaning) = Short)]
+            edition: Edition,
+        },
+        Lent,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Holding::Owned {
+                shelf: ::std::string::String::from("B4"),
+                note: None,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:db78acd938d3f90ace59275f916f13388f447959c91ea1bc406604ae3c4c9322",
+            "{} under primary",
+            "{\"variant\": \"Owned\", \"value\": {\"shelf\": \"B4\", \"note\": null, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+        assert_eq!(
+            (Holding::Owned {
+                shelf: ::std::string::String::from("B4"),
+                note: None,
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:18b5fdddcdda6068c74cb94710c5265acb3a2d000c91d5a325842f7d66f34c6b",
+            "{} under meaning",
+            "{\"variant\": \"Owned\", \"value\": {\"shelf\": \"B4\", \"note\": null, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+        assert_eq!(
+            (Holding::Owned {
+                shelf: ::std::string::String::from("B4"),
+                note: Some(::std::string::String::from("signed")),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2d9e2c3aa2ccddd2256bb623d4e2575d56cf652066ffee8c7f1280104fdd9d2c",
+            "{} under primary",
+            "{\"variant\": \"Owned\", \"value\": {\"shelf\": \"B4\", \"note\": \"signed\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+        assert_eq!(
+            (Holding::Owned {
+                shelf: ::std::string::String::from("B4"),
+                note: Some(::std::string::String::from("signed")),
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:9b02c394a8b3fda4938fd1060e64d5e26c758a30a96f68cd04e94a3aab1b398f",
+            "{} under meaning",
+            "{\"variant\": \"Owned\", \"value\": {\"shelf\": \"B4\", \"note\": \"signed\", \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}}"
+        );
+        assert_eq!(
+            (Holding::Lent).quiddity_as::<Primary>().to_string(),
+            "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb",
+            "{} under primary",
+            "{\"variant\": \"Lent\"}"
+        );
+        assert_eq!(
+            (Holding::Lent).quiddity_as::<Meaning>().to_string(),
+            "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb",
+            "{} under meaning",
+            "{\"variant\": \"Lent\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Holding, Primary>(
+            "{\"root\": {\"ref\": \"Holding\"}, \"definitions\": {\"Holding\": {\"tagged\": {\"variants\": {\"Owned\": {\"kind\": {\"object\": {\"fields\": {\"shelf\": {\"kind\": \"string\"}, \"note\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"none\"]}, \"edition\": {\"kind\": {\"ref\": \"Edition\"}}}}}}, \"Lent\": {}}, \"style\": \"internal\", \"tag\": \"type\"}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Holding, Meaning>(
+            "{\"root\": {\"ref\": \"Holding/meaning\"}, \"definitions\": {\"Holding/meaning\": {\"tagged\": {\"variants\": {\"Owned\": {\"kind\": {\"object\": {\"fields\": {\"note\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"none\"]}, \"edition\": {\"kind\": {\"ref\": \"Edition/short\"}}}}}}, \"Lent\": {}}, \"style\": \"internal\", \"tag\": \"type\"}}, \"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
+}
+
+/// Declared: flatten a tagged union, external
+mod d050_flatten_a_tagged_union_external {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Point,
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:1028334e0dbc02f6c0df502033e10dc4ece7a725a2d52491ca17880915e54d44",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Label(::std::string::String::from("a"))
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:25609beafaed7d58eef612ef947f2d8980ebfa92764bd83e4ee8ba4283f52be1",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Label\", \"value\": \"a\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Pair(1, 2)
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:bf0c13e99217cc2dd94456a12cfd08a91511d0a84ae307fd87efa8ce157f6c94",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Pair\", \"value\": [1, 2]}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, internal
+mod d051_flatten_a_tagged_union_internal {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(tag = "type")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Title { title: ::std::string::String },
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Point
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:bca0de6812f262d020217d89d0f5a9c9476a7f4f202f5b9fe450caf127bf8123",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Title {
+                title: ::std::string::String::from("x"),
+            },
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Title\", \"value\": {\"title\": \"x\"}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, adjacent
+mod d052_flatten_a_tagged_union_adjacent {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(tag = "type", content = "data")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Point
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:a7e3af31695e3305d68b82ef9d0f39ac2c02b7f0fe27e3d352ccb4b8d92f8574",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Label(::std::string::String::from("a"))
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:ef2cdda6623cf5d6a3e6b452620b2c4e8aae5a0497e968173b8ad7b9121baf58",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Label\", \"value\": \"a\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Pair(1, 2)
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:539715ccab32b05475dbf00dd61df94c15a714b7dfe0584099c5f543fa296acb",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Pair\", \"value\": [1, 2]}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, untagged
+mod d053_flatten_a_tagged_union_untagged {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(untagged)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+        Label(::std::string::String),
+        Pair(i64, i64),
+        Framed(Frame),
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Point
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2bf5d83d3c2ad6d2fd3e9be68bd732cb38740e79c9e77aa594b19d545be99633",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Label(::std::string::String::from("a")),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Label\", \"value\": \"a\"}}"
+        );
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Pair(1, 2),
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Pair\", \"value\": [1, 2]}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Framed(Frame {
+                    width: 2,
+                    height: 3
+                })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:1d5e8e66604bf22f7ff3d9c987c1f25e42cf356c2861aea6a4c6c7cc5961492b",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Framed\", \"value\": {\"width\": 2, \"height\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, external with integer labels
+mod d054_flatten_a_tagged_union_external_with_integer_labels {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int)]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Point,
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        let value = Drawing {
+            title: ::std::string::String::from("Sketch"),
+            shape: Shape::Circle { radius: 3 },
+        };
+        assert!(
+            ::std::panic::catch_unwind(|| value.quiddity_as::<Primary>()).is_err(),
+            "{} under primary must fail",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, internal with integer labels
+mod d055_flatten_a_tagged_union_internal_with_integer_labels {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int, tag = "type")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Point
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:04c0ac2fa584722b1a66bb092ae27f64bbefc09e420f0dbd187d6528b9419206",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten a tagged union, adjacent with integer labels
+mod d056_flatten_a_tagged_union_adjacent_with_integer_labels {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    pub struct Frame {
+        pub width: i64,
+        pub height: i64,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(encode_as = int, tag = "type", content = "data")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: Shape,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Point
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Shape::Circle { radius: 3 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2633d19d312191b08d0c0980f9b6ee6ccb3b7e0e2cc7110e7a2b3472aaed2224",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Circle\", \"value\": {\"radius\": 3}}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: flatten an optional tagged union
+mod d057_flatten_an_optional_tagged_union {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(tag = "type")]
+    pub enum Shape {
+        Point,
+        Circle { radius: i64 },
+    }
+
+    #[derive(Quiddity)]
+    pub struct Drawing {
+        pub title: ::std::string::String,
+        #[quiddity(flatten)]
+        pub shape: ::std::option::Option<Shape>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": null}"
+        );
+        assert_eq!(
+            (Drawing {
+                title: ::std::string::String::from("Sketch"),
+                shape: Some(Shape::Point)
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb",
+            "{} under primary",
+            "{\"title\": \"Sketch\", \"shape\": {\"variant\": \"Point\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Drawing, Primary>();
+    }
+}
+
+/// Declared: a transparent type
+mod d058_a_transparent_type {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(transparent)]
+    pub struct Isbn {
+        pub text: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub isbn: Isbn,
+        pub other_isbns: ::std::vec::Vec<Isbn>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                isbn: Isbn {
+                    text: ::std::string::String::from("9780441172719")
+                },
+                other_isbns: ::std::vec![Isbn {
+                    text: ::std::string::String::from("9780340960196")
+                }]
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:fb3deeee749c556242bf32708473e4cc6180f40c4ddbbefa852c70113566551d",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"isbn\": {\"text\": \"9780441172719\"}, \"other_isbns\": [{\"text\": \"9780340960196\"}]}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"isbn\": {\"kind\": \"string\"}, \"other_isbns\": {\"kind\": {\"list\": \"string\"}}}}}}}",
+        );
+    }
+}
+
+/// Declared: a transparent type at the top level, in its domain
+mod d059_a_transparent_type_at_the_top_level_in_its_domain {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(domain = "example.isbn", transparent)]
+    pub struct Isbn {
+        pub text: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Isbn {
+                text: ::std::string::String::from("9780441172719")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:2b2a2edb9c25976728273f36a63df879784d59d40f6dcb8e995402b8f097f6d9",
+            "{} under primary",
+            "{\"text\": \"9780441172719\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Isbn, Primary>(
+            "{\"root\": \"string\", \"definitions\": {}, \"domain\": \"example.isbn\"}",
+        );
+    }
+}
+
+/// Declared: a transparent type whose field differs by identity
+mod d060_a_transparent_type_whose_field_differs_by_identity {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), transparent)]
+    pub struct Label {
+        #[quiddity(skip(Meaning))]
+        pub text: ::std::string::String,
+        #[quiddity(skip(Primary))]
+        pub folded: ::std::string::String,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Label {
+                text: ::std::string::String::from("Dune"),
+                folded: ::std::string::String::from("dune")
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:367d1c4788ddd079206b30345d2a6d7d14bd3959ebd9f6f9c039a11f2156fc09",
+            "{} under primary",
+            "{\"text\": \"Dune\", \"folded\": \"dune\"}"
+        );
+        assert_eq!(
+            (Label {
+                text: ::std::string::String::from("Dune"),
+                folded: ::std::string::String::from("dune")
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:0c6c43f974c09762306e47d58cbf32f347ea406edbed736c95e949b3bf8665a1",
+            "{} under meaning",
+            "{\"text\": \"Dune\", \"folded\": \"dune\"}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Label, Primary>("{\"root\": \"string\", \"definitions\": {}}");
+        crate::check_export_under::<Label, Meaning>("{\"root\": \"string\", \"definitions\": {}}");
+    }
+}
+
+/// Declared: a transparent type holding a nested type under one of its identities
+mod d061_a_transparent_type_holding_a_nested_type_under_one_of_its_identities {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(IdentityMarker)]
+    pub struct Meaning;
+
+    #[derive(IdentityMarker)]
+    pub struct Short;
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Short))]
+    pub struct Edition {
+        pub isbn: ::std::string::String,
+        #[quiddity(skip(Short))]
+        pub printing: i64,
+        #[quiddity(rename(Short) = "binding")]
+        pub binding_kind: ::std::string::String,
+    }
+
+    #[derive(Quiddity)]
+    #[quiddity(identities(Meaning), transparent)]
+    pub struct Current {
+        #[quiddity(identity(Meaning) = Short)]
+        pub edition: Edition,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Current {
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:a934aedf2e9d6bd1fc6358aa76022a5074237808dabe2aa098609332bcb1c60c",
+            "{} under primary",
+            "{\"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+        assert_eq!(
+            (Current {
+                edition: Edition {
+                    isbn: ::std::string::String::from("978-0441172719"),
+                    printing: 3,
+                    binding_kind: ::std::string::String::from("cloth")
+                }
+            })
+            .quiddity_as::<Meaning>()
+            .to_string(),
+            "sha256:d4f21b9560df96eae8ce587c61c1de0573532d47103706a5ea3c27974102b11b",
+            "{} under meaning",
+            "{\"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Current, Primary>(
+            "{\"root\": {\"ref\": \"Edition\"}, \"definitions\": {\"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}}",
+        );
+        crate::check_export_under::<Current, Meaning>(
+            "{\"root\": {\"ref\": \"Edition/short\"}, \"definitions\": {\"Edition/short\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"binding\": {\"kind\": \"string\"}}}}}}",
+        );
+    }
+}
+
+/// Declared: omit a transparent value holding null
+mod d062_omit_a_transparent_value_holding_null {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(transparent)]
+    pub struct Printing {
+        pub number: ::std::option::Option<i64>,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        #[quiddity(omit_none)]
+        pub printing: ::std::option::Option<Printing>,
+        #[quiddity(omit_empty)]
+        pub reprint: ::std::option::Option<Printing>,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                printing: None,
+                reprint: None
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"printing\": null, \"reprint\": null}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                printing: Some(Printing { number: None }),
+                reprint: Some(Printing { number: None })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"printing\": {\"number\": null}, \"reprint\": {\"number\": null}}"
+        );
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                printing: Some(Printing { number: Some(3) }),
+                reprint: Some(Printing { number: Some(4) })
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:3c38c54d03a4fde87377cb4b33b9d94a6e8ee761ccc205c5a362baaf6fde099e",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"printing\": {\"number\": 3}, \"reprint\": {\"number\": 4}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"printing\": {\"kind\": {\"union\": [\"null\", {\"union\": [\"null\", \"integer\"]}]}, \"omit\": [\"none\"]}, \"reprint\": {\"kind\": {\"union\": [\"null\", {\"union\": [\"null\", \"integer\"]}]}, \"omit\": [\"empty\", \"none\"]}}}}}}",
+        );
+    }
+}
+
+/// Declared: a transparent type whose field is quantized
+mod d063_a_transparent_type_whose_field_is_quantized {
+    use super::*;
+    #[allow(unused_imports)]
+    use quiddity::{IdentityMarker, Primary, QuiddityExt};
+
+    #[derive(Quiddity)]
+    #[quiddity(transparent)]
+    pub struct Price {
+        #[quiddity(quantize = 100)]
+        pub cents: i64,
+    }
+
+    #[derive(Quiddity)]
+    pub struct Book {
+        pub title: ::std::string::String,
+        pub page_count: i64,
+        pub price: Price,
+    }
+
+    #[test]
+    fn digests() {
+        assert_eq!(
+            (Book {
+                title: ::std::string::String::from("Dune"),
+                page_count: 412,
+                price: Price { cents: 1299 }
+            })
+            .quiddity_as::<Primary>()
+            .to_string(),
+            "sha256:19ed82c068c9ed9cfffeabfc321fb190d5fade0add0ca75b0e93f87c5db1adde",
+            "{} under primary",
+            "{\"title\": \"Dune\", \"page_count\": 412, \"price\": {\"cents\": 1299}}"
+        );
+    }
+
+    #[test]
+    fn export() {
+        crate::check_no_export_under::<Book, Primary>();
+    }
+}
+
 /// Declared: a domain applies at the top level only
-mod d015_a_domain_applies_at_the_top_level_only {
+mod d064_a_domain_applies_at_the_top_level_only {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8637,10 +11957,20 @@ mod d015_a_domain_applies_at_the_top_level_only {
             "{\"title\": \"Dune\", \"page_count\": 412, \"edition\": {\"isbn\": \"978-0441172719\", \"printing\": 3, \"binding_kind\": \"cloth\"}}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Book, Primary>(
+            "{\"root\": {\"ref\": \"Book\"}, \"definitions\": {\"Book\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"edition\": {\"kind\": {\"ref\": \"Edition\"}}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}, \"domain\": \"example.book\"}",
+        );
+        crate::check_export_under::<Book, Meaning>(
+            "{\"root\": {\"ref\": \"Book/meaning\"}, \"definitions\": {\"Book/meaning\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"page_count\": {\"kind\": \"integer\"}, \"edition\": {\"kind\": {\"ref\": \"Edition\"}}}}}, \"Edition\": {\"object\": {\"fields\": {\"isbn\": {\"kind\": \"string\"}, \"printing\": {\"kind\": \"integer\"}, \"binding_kind\": {\"kind\": \"string\"}}}}}, \"domain\": \"example.book\"}",
+        );
+    }
 }
 
 /// Declared: omission, rounding and sets with identities
-mod d016_omission_rounding_and_sets_with_identities {
+mod d065_omission_rounding_and_sets_with_identities {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8724,10 +12054,20 @@ mod d016_omission_rounding_and_sets_with_identities {
             "{\"label\": \"a\", \"tags\": [\"y\", \"x\", \"y\"], \"count\": -1, \"price\": 2.675}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Reading, Primary>(
+            "{\"root\": {\"ref\": \"Reading\"}, \"definitions\": {\"Reading\": {\"object\": {\"fields\": {\"label\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"none\"]}, \"tags\": {\"kind\": {\"union\": [\"null\", {\"set\": \"string\"}]}, \"omit\": [\"empty\", \"none\"]}, \"count\": {\"kind\": \"integer\", \"quantize\": 10}, \"price\": {\"kind\": \"number\", \"decimals\": 2}}}}}}",
+        );
+        crate::check_export_under::<Reading, Coarse>(
+            "{\"root\": {\"ref\": \"Reading/coarse\"}, \"definitions\": {\"Reading/coarse\": {\"object\": {\"fields\": {\"label\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"none\"]}, \"count\": {\"kind\": \"integer\", \"quantize\": 10}, \"price\": {\"kind\": \"number\", \"decimals\": 2}}}}}}",
+        );
+    }
 }
 
 /// Declared: omit when empty leaves out null too
-mod d017_omit_when_empty_leaves_out_null_too {
+mod d066_omit_when_empty_leaves_out_null_too {
     use super::*;
     #[allow(unused_imports)]
     use quiddity::{IdentityMarker, Primary, QuiddityExt};
@@ -8780,6 +12120,13 @@ mod d017_omit_when_empty_leaves_out_null_too {
             "{\"title\": \"Dune\", \"subtitle\": \"x\", \"tags\": [\"a\"]}"
         );
     }
+
+    #[test]
+    fn export() {
+        crate::check_export_under::<Shelf, Primary>(
+            "{\"root\": {\"ref\": \"Shelf\"}, \"definitions\": {\"Shelf\": {\"object\": {\"fields\": {\"title\": {\"kind\": \"string\"}, \"subtitle\": {\"kind\": {\"union\": [\"null\", \"string\"]}, \"omit\": [\"empty\", \"none\"]}, \"tags\": {\"kind\": {\"union\": [\"null\", {\"list\": \"string\"}]}, \"omit\": [\"empty\", \"none\"]}}}}}}",
+        );
+    }
 }
 
 // Not translated, or not built natively:
@@ -8801,8 +12148,8 @@ mod d017_omit_when_empty_leaves_out_null_too {
 // map with instant keys in seconds: export not compared: OPTION: a unit is a reading option, which a static type does not have
 // union: null and instant in milliseconds: export not compared: OPTION: a unit is a reading option, which a static type does not have
 // union: objects told apart by member name, not by key: export not compared: MODEL: Rust's export takes a field's serde name to be its key (6.8), so it cannot tell apart objects whose renames give them the same keys
-// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": "", "o": {}, "n": : a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
-// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": [], "o": {"p": nul: a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 6.5)
+// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": "", "o": {}, "n": : a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
+// object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [], "m": {}, "b": [], "o": {"p": nul: a null in a field omitted when empty but not when null, which a static API's omit_empty leaves out (spec 5.11)
 // quantize a negative duration: value not built: {"d": "-PT0.5S"}: a negative duration, which Duration cannot hold
 // quantize a negative duration: value not built: {"d": "-PT1S"}: a negative duration, which Duration cannot hold
 // quantize an instant given in milliseconds: export not compared: OPTION: a unit is a reading option, which a static type does not have

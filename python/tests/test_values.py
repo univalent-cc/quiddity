@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import calendar
 import enum
+import ipaddress
 import math
 import uuid
 from collections import OrderedDict
@@ -95,6 +96,30 @@ def test_strings_of_other_types() -> None:
     assert same(PurePosixPath("/tmp/a"), "/tmp/a")
     d = q.digest("x")
     assert same(d, str(d))
+
+
+@pytest.mark.parametrize(
+    ("address", "text"),
+    [
+        ("192.0.2.1", "192.0.2.1"),
+        ("2001:0db8:0000:0000:0000:0000:0000:0001", "2001:db8::1"),
+        ("::", "::"),
+        ("2001:db8:0:1:1:1:1:1", "2001:db8:0:1:1:1:1:1"),
+        ("2001:0:0:1:0:0:0:1", "2001:0:0:1::1"),
+        # The first of two equally long runs of zeros.
+        ("2001:db8:0:0:1:0:0:1", "2001:db8::1:0:0:1"),
+        ("2001:DB8::AAAA", "2001:db8::aaaa"),
+        # IPv4-mapped: its last 32 bits in dotted decimal; no other address.
+        ("::ffff:c000:201", "::ffff:192.0.2.1"),
+        ("::192.0.2.1", "::c000:201"),
+        ("fe80::1%eth0", "fe80::1%eth0"),
+    ],
+)
+def test_ip_addresses(address: str, text: str) -> None:
+    """IP addresses as spec 2.8 writes them, as Rust's do."""
+    ip = ipaddress.ip_address(address)
+    assert same(ip, text)
+    assert q.Identity(type(ip)).digest(ip) == q.digest(text)
 
 
 class Color(enum.Enum):

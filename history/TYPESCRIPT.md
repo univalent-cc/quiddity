@@ -223,3 +223,15 @@ Python. The tests hold those digests.
 - Code generation from types, converters from zod and JSON Schema.
 - Speed: about 4 µs per row of five fields, 4.6 under an identity, on Node
   24 on the development machine (macOS).
+
+Changed 2026-12-08 (spec 2.8): a `Temporal.PlainDate` in a calendar other
+than ISO 8601 was digested as its `toString()`, `2024-01-15[u-ca=hebrew]`,
+rather than as the day, `2024-01-15`; it is now written without its
+calendar, under an identity too. A `PlainYearMonth` or `PlainMonthDay` in
+another calendar, whose months are not ISO months, is now an error. The
+Temporal tests had been skipped by `npm test`, which ran without
+`--harmony-temporal`; it now runs every test with it (in one process, since
+the flag is not passed on to the test runner's child processes, nor allowed
+in `NODE_OPTIONS`), so the tests need Node 24, and a runtime without
+Temporal fails them rather than skipping them. Node 24's Temporal is an
+early draft: `calendar.id` rather than `calendarId`, which both are read.

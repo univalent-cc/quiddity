@@ -10,7 +10,7 @@ defmodule AshQuiddity.Export do
     fields =
       resource
       |> AshQuiddity.Info.entries!(name)
-      |> Enum.map(&field!(resource, &1))
+      |> Enum.flat_map(&fields!(resource, &1))
 
     short = resource |> Module.split() |> List.last()
 
@@ -19,14 +19,34 @@ defmodule AshQuiddity.Export do
     |> Identity.named(short)
   end
 
-  defp field!(resource, %{key: key, field: field, settings: s} = entry) do
+  # A field's exported fields: its own, or those a flattened embedded
+  # resource adds (spec 5.11). Only one that is not nil has members that an
+  # object kind can describe; a map, or a resource that may be nil, has any
+  # or none.
+  defp fields!(resource, %{key: key, field: field, settings: s} = entry) do
     if s[:flatten] do
-      raise %Quiddity.Error{
-        path: "$.#{key}",
-        message: "#{inspect(resource)}: a flattened field cannot be exported"
-      }
-    end
+      flattened =
+        Map.get(field, :allow_nil?, true) == false && Identity.__flattened_fields__(kind(entry))
 
+      case flattened do
+        {:ok, fields} ->
+          fields
+
+        _ ->
+          raise %Quiddity.Error{
+            path: "$.#{key}",
+            message:
+              "#{inspect(resource)}: a flattened field can be exported only if it is an " <>
+                "embedded resource that is not nil: an object kind cannot describe the members " <>
+                "of a map"
+          }
+      end
+    else
+      [field!(entry)]
+    end
+  end
+
+  defp field!(%{key: key, field: field, settings: s} = entry) do
     kind = kind(entry)
 
     kind =

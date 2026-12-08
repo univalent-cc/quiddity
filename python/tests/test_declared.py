@@ -426,3 +426,111 @@ def test_encode_as_list_on_a_typed_dict() -> None:
 
     identity = q.Identity(Row)
     assert identity.digest({"a": "x", "b": "2"}) == q.digest([2, "x"])
+
+
+@q.digestible(style="internal", tag="kind", rename_all="snake_case", identities=["meaning"])
+class Printing:
+    pass
+
+
+@dataclass
+class FirstEdition(Printing):
+    pass
+
+
+@q.digestible(label="club")
+@dataclass
+class BookClubEdition(Printing):
+    club: Annotated[str, q.Skip("meaning")]
+
+
+def test_a_tagged_union_is_a_class_whose_subclasses_are_its_variants() -> None:
+    assert q.digest(FirstEdition()) == q.digest({"kind": "first_edition"})
+    assert q.digest(BookClubEdition(club="BOMC")) == q.digest({"kind": "club", "club": "BOMC"})
+    assert q.digest(BookClubEdition(club="BOMC"), "meaning") == q.digest({"kind": "club"})
+    # A field holding a variant holds the tagged value.
+
+    @dataclass
+    class Copy:
+        printing: Printing
+
+    assert q.digest(Copy(FirstEdition())) == q.digest({"printing": {"kind": "first_edition"}})
+    assert q.identity_of(Printing).to_json()["definitions"]["Printing"] == {
+        "tagged": {
+            "style": "internal",
+            "tag": "kind",
+            "variants": {
+                "FirstEdition": {"rename": "first_edition"},
+                "BookClubEdition": {
+                    "rename": "club",
+                    "kind": {"object": {"fields": {"club": {"kind": "string"}}}},
+                },
+            },
+        }
+    }
+
+
+@q.digestible(style="external", encode_as="int")
+class Shape:
+    pass
+
+
+@q.digestible(label=5)
+@dataclass
+class Dot(Shape):
+    pass
+
+
+@q.digestible(transparent=True)
+@dataclass
+class Named(Shape):
+    name: str
+
+
+@q.digestible(encode_as="list")
+@dataclass
+class Pair(Shape):
+    a: int
+    b: int
+
+
+def test_variants_with_one_value_several_or_none_and_integer_labels() -> None:
+    assert q.digest(Dot()) == q.digest(5)
+    assert q.digest(Named("x")) == q.digest([6, "x"])
+    assert q.digest(Pair(1, 2)) == q.digest([7, [1, 2]])
+
+
+def test_a_tagged_union_is_checked_when_declared() -> None:
+    for options, message in [
+        ({"style": "sideways"}, "style is"),
+        ({"style": "internal"}, "tag is given"),
+        ({"style": "adjacent", "tag": "t"}, "content is given"),
+        ({"style": "adjacent", "tag": "t", "content": "t"}, "must differ"),
+        ({"style": "external", "tag": "t"}, "tag is given"),
+        ({"style": "untagged", "encode_as": "int"}, "no integer labels"),
+        ({"style": "external", "encode_as": "list"}, "encode_as is"),
+        ({"encode_as": "int"}, "encode_as is"),
+        ({"label": ""}, "a label is"),
+    ]:
+        with pytest.raises(TypeError, match=message):
+            q.digestible(**options)  # type: ignore[call-overload]
+
+
+def test_an_internally_tagged_variant_has_fields() -> None:
+    @q.digestible(style="internal", tag="type")
+    class Kind:
+        pass
+
+    @q.digestible(transparent=True)
+    @dataclass
+    class Text(Kind):
+        text: str
+
+    @dataclass
+    class Typed(Kind):
+        type: str
+
+    with pytest.raises(q.QuiddityError, match="internally tagged"):
+        q.digest(Text("x"))
+    with pytest.raises(q.QuiddityError, match="its union's tag"):
+        q.digest(Typed("x"))

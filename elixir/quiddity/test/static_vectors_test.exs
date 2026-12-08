@@ -6,7 +6,7 @@ defmodule Quiddity.StaticVectorsTest do
   use ExUnit.Case, async: true
   import Quiddity.StaticVectors
 
-  @vectors_sha256 "fb0ce4bc93022746265ea2e43e64043ac337d7b38ebde96a79d61e1f0598fa86"
+  @vectors_sha256 "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b"
 
   test "generated from the current vector file" do
     path = Path.expand("../../../test-vectors/quiddity-v1.json", __DIR__)
@@ -3204,6 +3204,14 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:e64cb9a0c365142f621f563f7244cc4951c509a7c061b52b10696bca7ec725b9"
   end
 
+  test "declared 000 rename all camelCase: export" do
+    check_export(
+      Declared.D000.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "pageCount": {"kind": "integer"}, "firstPublishedYear": {"kind": "integer"}, "isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
+  end
+
   test "declared 001 rename all PascalCase" do
     assert to_string(
              Quiddity.digest!(
@@ -3217,6 +3225,14 @@ defmodule Quiddity.StaticVectorsTest do
                :primary
              )
            ) == "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d"
+  end
+
+  test "declared 001 rename all PascalCase: export" do
+    check_export(
+      Declared.D001.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"Title": {"kind": "string"}, "PageCount": {"kind": "integer"}, "FirstPublishedYear": {"kind": "integer"}, "Isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
   end
 
   test "declared 002 rename all snake case" do
@@ -3234,6 +3250,14 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
   end
 
+  test "declared 002 rename all snake case: export" do
+    check_export(
+      Declared.D002.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "first_published_year": {"kind": "integer"}, "isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
+  end
+
   test "declared 003 rename all kebab case" do
     assert to_string(
              Quiddity.digest!(
@@ -3247,6 +3271,14 @@ defmodule Quiddity.StaticVectorsTest do
                :primary
              )
            ) == "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82"
+  end
+
+  test "declared 003 rename all kebab case: export" do
+    check_export(
+      Declared.D003.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page-count": {"kind": "integer"}, "first-published-year": {"kind": "integer"}, "isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
   end
 
   test "declared 004 rename all SCREAMING SNAKE CASE" do
@@ -3264,6 +3296,14 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
   end
 
+  test "declared 004 rename all SCREAMING SNAKE CASE: export" do
+    check_export(
+      Declared.D004.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"TITLE": {"kind": "string"}, "PAGE_COUNT": {"kind": "integer"}, "FIRST_PUBLISHED_YEAR": {"kind": "integer"}, "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
+  end
+
   test "declared 005 rename all SCREAMING KEBAB CASE" do
     assert to_string(
              Quiddity.digest!(
@@ -3277,6 +3317,14 @@ defmodule Quiddity.StaticVectorsTest do
                :primary
              )
            ) == "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401"
+  end
+
+  test "declared 005 rename all SCREAMING KEBAB CASE: export" do
+    check_export(
+      Declared.D005.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"TITLE": {"kind": "string"}, "PAGE-COUNT": {"kind": "integer"}, "FIRST-PUBLISHED-YEAR": {"kind": "integer"}, "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
   end
 
   test "declared 006 rename all lowercase" do
@@ -3294,6 +3342,14 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
   end
 
+  test "declared 006 rename all lowercase: export" do
+    check_export(
+      Declared.D006.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "first_published_year": {"kind": "integer"}, "isbn13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
+  end
+
   test "declared 007 rename all UPPERCASE" do
     assert to_string(
              Quiddity.digest!(
@@ -3307,6 +3363,14 @@ defmodule Quiddity.StaticVectorsTest do
                :primary
              )
            ) == "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+  end
+
+  test "declared 007 rename all UPPERCASE: export" do
+    check_export(
+      Declared.D007.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"TITLE": {"kind": "string"}, "PAGE_COUNT": {"kind": "integer"}, "FIRST_PUBLISHED_YEAR": {"kind": "integer"}, "ISBN13": {"kind": "string"}, "subtitle": {"kind": "string"}}}}}}|,
+      :primary
+    )
   end
 
   test "declared 008 skip under every identity and under some" do
@@ -3350,6 +3414,26 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:8ddb748c5b41ff96065a2783814af4107c2709044789b923c37cdc5c93b5a724"
   end
 
+  test "declared 008 skip under every identity and under some: export" do
+    check_export(
+      Declared.D008.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "edition_count": {"kind": "integer"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D008.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}}}}}}|,
+      :meaning
+    )
+
+    check_export(
+      Declared.D008.Book,
+      ~S|{"root": {"ref": "Book/routing"}, "definitions": {"Book/routing": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "shelf": {"kind": "string"}, "edition_count": {"kind": "integer"}}}}}}|,
+      :routing
+    )
+  end
+
   test "declared 009 rename under some identities" do
     assert to_string(
              Quiddity.digest!(
@@ -3374,6 +3458,20 @@ defmodule Quiddity.StaticVectorsTest do
                :meaning
              )
            ) == "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a"
+  end
+
+  test "declared 009 rename under some identities: export" do
+    check_export(
+      Declared.D009.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "pageCount": {"kind": "integer"}, "authors": {"kind": {"list": "string"}}, "seriesName": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D009.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "pageCount": {"kind": "integer"}, "by": {"kind": {"list": "string"}}, "series": {"kind": "string"}}}}}}|,
+      :meaning
+    )
   end
 
   test "declared 010 a nested type under one of its identities" do
@@ -3482,6 +3580,20 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:1e25ae5af16ff00150a20e17ca3340299349601031121e575add1f4116954ecd"
   end
 
+  test "declared 010 a nested type under one of its identities: export" do
+    check_export(
+      Declared.D010.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "edition": {"kind": {"ref": "Edition"}}, "other_editions": {"kind": {"list": {"ref": "Edition"}}}, "first_edition": {"kind": {"union": ["null", {"ref": "Edition/short"}]}}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D010.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "edition": {"kind": {"ref": "Edition/short"}}, "other_editions": {"kind": {"list": {"ref": "Edition/short"}}}, "first_edition": {"kind": {"union": ["null", {"ref": "Edition"}]}}}}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
   test "declared 011 nested types in a map a list and an option under one of their identities" do
     assert to_string(
              Quiddity.digest!(
@@ -3576,14 +3688,124 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853"
   end
 
-  test "declared 012 flatten a nested type" do
+  test "declared 011 nested types in a map a list and an option under one of their identities: export" do
+    check_export(
+      Declared.D011.Shelf,
+      ~S|{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object": {"fields": {"by_label": {"kind": {"map": {"key": "string", "value": {"ref": "Edition"}}}}, "stacked": {"kind": {"list": {"list": {"ref": "Edition"}}}}, "spare": {"kind": {"union": ["null", {"ref": "Edition"}]}}, "label": {"kind": "string"}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D011.Shelf,
+      ~S|{"root": {"ref": "Shelf/meaning"}, "definitions": {"Shelf/meaning": {"object": {"fields": {"by_label": {"kind": {"map": {"key": "string", "value": {"ref": "Edition/short"}}}}, "stacked": {"kind": {"list": {"list": {"ref": "Edition/short"}}}}, "spare": {"kind": {"union": ["null", {"ref": "Edition/short"}]}}, "label": {"kind": "string"}}}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 012 a set of nested types under one of their identities" do
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D012.Book,
+               struct!(Declared.D012.Shelf,
+                 label: "B4",
+                 editions: [
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 9,
+                     binding_kind: "cloth"
+                   ),
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+                 ],
+                 spares: [
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   ),
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0340960196",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+                 ]
+               ),
+               :primary
+             )
+           ) == "sha256:588a5a3ed08de8e7711940466dedb9f5dcbcfaba64e6fe54a0663ad161ca350c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D012.Shelf,
+                 label: "B4",
+                 editions: [
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 9,
+                     binding_kind: "cloth"
+                   ),
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+                 ],
+                 spares: [
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   ),
+                   struct!(Declared.D012.Edition,
+                     isbn: "978-0340960196",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+                 ]
+               ),
+               :meaning
+             )
+           ) == "sha256:9bf95c9371f614aa8c551bc0870a80ee0dd45c5d7adaf1b15cfc6148affd6479"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D012.Shelf, label: "B4", editions: [], spares: []),
+               :primary
+             )
+           ) == "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D012.Shelf, label: "B4", editions: [], spares: []),
+               :meaning
+             )
+           ) == "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5"
+  end
+
+  test "declared 012 a set of nested types under one of their identities: export" do
+    check_export(
+      Declared.D012.Shelf,
+      ~S|{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object": {"fields": {"label": {"kind": "string"}, "editions": {"kind": {"set": {"ref": "Edition"}}}, "spares": {"kind": {"union": ["null", {"set": {"ref": "Edition/short"}}]}, "omit": ["empty", "none"]}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D012.Shelf,
+      ~S|{"root": {"ref": "Shelf/meaning"}, "definitions": {"Shelf/meaning": {"object": {"fields": {"label": {"kind": "string"}, "editions": {"kind": {"set": {"ref": "Edition/short"}}}, "spares": {"kind": {"union": ["null", {"set": {"ref": "Edition"}}]}, "omit": ["empty", "none"]}}}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 013 flatten a nested type" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D013.Book,
                  title: "Dune",
                  page_count: 412,
                  edition:
-                   struct!(Declared.D012.Edition,
+                   struct!(Declared.D013.Edition,
                      isbn: "978-0441172719",
                      printing: 3,
                      binding_kind: "cloth"
@@ -3594,10 +3816,18 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:f5da12b9d2385e81bbeaca352cc08d9b5cd7ba98cb38907fe1a31aa690690828"
   end
 
-  test "declared 013 flatten a map" do
+  test "declared 013 flatten a nested type: export" do
+    check_export(
+      Declared.D013.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "pageCount": {"kind": "integer"}, "isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 014 flatten a map" do
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D013.Book,
+               struct!(Declared.D014.Book,
                  title: "Dune",
                  page_count: 412,
                  extra: %{"copies" => 3, "a key long enough to be written as a digest" => 1}
@@ -3608,42 +3838,1632 @@ defmodule Quiddity.StaticVectorsTest do
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D013.Book, title: "Dune", page_count: 412, extra: %{}),
+               struct!(Declared.D014.Book, title: "Dune", page_count: 412, extra: %{}),
                :primary
              )
            ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
 
     assert_raise Quiddity.Error, fn ->
       Quiddity.digest!(
-        struct!(Declared.D013.Book, title: "Dune", page_count: 412, extra: %{"title" => 1})
+        struct!(Declared.D014.Book, title: "Dune", page_count: 412, extra: %{"title" => 1}),
+        :primary
       )
     end
   end
 
-  test "declared 014 flatten a nested type whose members clash with a field" do
+  test "declared 014 flatten a map: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D014.Book, :primary)
+  end
+
+  test "declared 015 flatten a nested type whose members clash with a field" do
     assert_raise Quiddity.Error, fn ->
       Quiddity.digest!(
-        struct!(Declared.D014.Book,
+        struct!(Declared.D015.Book,
           isbn: "x",
           edition:
-            struct!(Declared.D014.Edition,
+            struct!(Declared.D015.Edition,
               isbn: "978-0441172719",
               printing: 3,
               binding_kind: "cloth"
             )
-        )
+        ),
+        :primary
       )
     end
   end
 
-  test "declared 015 a domain applies at the top level only" do
+  test "declared 015 flatten a nested type whose members clash with a field: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D015.Book, :primary)
+  end
+
+  test "declared 016 flatten a nested type under one of its identities" do
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D015.Book,
+               struct!(Declared.D016.Book,
                  title: "Dune",
                  page_count: 412,
                  edition:
-                   struct!(Declared.D015.Edition,
+                   struct!(Declared.D016.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D016.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 edition:
+                   struct!(Declared.D016.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :meaning
+             )
+           ) == "sha256:500da8aea6b7b0b34ddaad9e18c0257f515e7cc36eba40846c3dac1be9840719"
+  end
+
+  test "declared 016 flatten a nested type under one of its identities: export" do
+    check_export(
+      Declared.D016.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D016.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 017 flatten an optional nested type" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D017.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 edition:
+                   struct!(Declared.D017.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D017.Book, title: "Dune", page_count: 412, edition: nil),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+  end
+
+  test "declared 017 flatten an optional nested type: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D017.Book, :primary)
+  end
+
+  test "declared 018 flatten an optional map" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D018.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 extra: %{"copies" => 3}
+               ),
+               :primary
+             )
+           ) == "sha256:1253e87c7cd7d876f01d3c846782864fe5ff9a0dc91c7242f985b4cb88550528"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D018.Book, title: "Dune", page_count: 412, extra: %{}),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D018.Book, title: "Dune", page_count: 412, extra: nil),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+  end
+
+  test "declared 018 flatten an optional map: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D018.Book, :primary)
+  end
+
+  test "declared 019 flatten a map of nested types under one of their identities" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D019.Shelf,
+                 label: "B4",
+                 by_label: %{
+                   "a" =>
+                     struct!(Declared.D019.Edition,
+                       isbn: "978-0441172719",
+                       printing: 3,
+                       binding_kind: "cloth"
+                     ),
+                   "b" =>
+                     struct!(Declared.D019.Edition,
+                       isbn: "978-0441172719",
+                       printing: 9,
+                       binding_kind: "cloth"
+                     )
+                 }
+               ),
+               :primary
+             )
+           ) == "sha256:c0be5ca482708c911c2f8550cd30c19da1440b1b0749674fdcd3e31cadf971cd"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D019.Shelf,
+                 label: "B4",
+                 by_label: %{
+                   "a" =>
+                     struct!(Declared.D019.Edition,
+                       isbn: "978-0441172719",
+                       printing: 3,
+                       binding_kind: "cloth"
+                     ),
+                   "b" =>
+                     struct!(Declared.D019.Edition,
+                       isbn: "978-0441172719",
+                       printing: 9,
+                       binding_kind: "cloth"
+                     )
+                 }
+               ),
+               :meaning
+             )
+           ) == "sha256:4f465d57d7bdad6d78fbd5e2eaed5aef095cfba77bd212456d62378e364e5bce"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D019.Shelf,
+          label: "B4",
+          by_label: %{
+            "label" =>
+              struct!(Declared.D019.Edition,
+                isbn: "978-0441172719",
+                printing: 3,
+                binding_kind: "cloth"
+              )
+          }
+        ),
+        :primary
+      )
+    end
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D019.Shelf,
+          label: "B4",
+          by_label: %{
+            "label" =>
+              struct!(Declared.D019.Edition,
+                isbn: "978-0441172719",
+                printing: 3,
+                binding_kind: "cloth"
+              )
+          }
+        ),
+        :meaning
+      )
+    end
+  end
+
+  test "declared 019 flatten a map of nested types under one of their identities: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D019.Shelf, :primary)
+    assert {:error, _} = Quiddity.identity(Declared.D019.Shelf, :meaning)
+  end
+
+  test "declared 020 flatten through two levels each type with its own case convention" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D020.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 edition:
+                   struct!(Declared.D020.Edition,
+                     isbn: "978-0441172719",
+                     binding_kind: "cloth",
+                     printing: struct!(Declared.D020.Printing, number: 3, run_size: 5000)
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:faf724450acb9eebdf57f26c02da1d2dee3e501dafd027950f5a0d99e4780cd7"
+  end
+
+  test "declared 020 flatten through two levels each type with its own case convention: export" do
+    check_export(
+      Declared.D020.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page-count": {"kind": "integer"}, "isbn": {"kind": "string"}, "bindingKind": {"kind": "string"}, "number": {"kind": "integer"}, "run_size": {"kind": "integer"}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 021 flatten through two levels a key written twice across them" do
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D021.Book,
+          number: 1,
+          edition:
+            struct!(Declared.D021.Edition,
+              isbn: "978-0441172719",
+              printing: struct!(Declared.D021.Printing, number: 3)
+            )
+        ),
+        :primary
+      )
+    end
+  end
+
+  test "declared 021 flatten through two levels a key written twice across them: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D021.Book, :primary)
+  end
+
+  test "declared 022 flatten two fields" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D022.Book,
+                 title: "Dune",
+                 edition:
+                   struct!(Declared.D022.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   ),
+                 extra: %{"copies" => 3}
+               ),
+               :primary
+             )
+           ) == "sha256:2452632f9e4ef668eab41ac8e92796a991bc9efe5eecbcea5da86a729e7a616f"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D022.Book,
+                 title: "Dune",
+                 edition:
+                   struct!(Declared.D022.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   ),
+                 extra: %{}
+               ),
+               :primary
+             )
+           ) == "sha256:8e177d97e143f449c1b9a8260892aa45ccfcee5a425195c202ba9cac8f310f92"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D022.Book,
+          title: "Dune",
+          edition:
+            struct!(Declared.D022.Edition,
+              isbn: "978-0441172719",
+              printing: 3,
+              binding_kind: "cloth"
+            ),
+          extra: %{"printing" => 3}
+        ),
+        :primary
+      )
+    end
+  end
+
+  test "declared 022 flatten two fields: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D022.Book, :primary)
+  end
+
+  test "declared 023 a key is written twice only where both entries are written" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D023.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 subtitle: nil,
+                 shelf: "B4",
+                 extra: %{"subtitle" => 1}
+               ),
+               :primary
+             )
+           ) == "sha256:6a58e1806f600fcc92f61dd1f7d26e2e994911a635ef85d7d1ae112f8c879551"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D023.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 subtitle: nil,
+                 shelf: "B4",
+                 extra: %{"subtitle" => 1}
+               ),
+               :meaning
+             )
+           ) == "sha256:4d89d31b20d1bcf48da31f4be0aba48496b0c31e3e0fb62a9b5f5567bc0ce9f6"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D023.Book,
+          title: "Dune",
+          page_count: 412,
+          subtitle: "x",
+          shelf: "B4",
+          extra: %{"subtitle" => 1}
+        ),
+        :primary
+      )
+    end
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D023.Book,
+          title: "Dune",
+          page_count: 412,
+          subtitle: "x",
+          shelf: "B4",
+          extra: %{"subtitle" => 1}
+        ),
+        :meaning
+      )
+    end
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D023.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 subtitle: nil,
+                 shelf: "B4",
+                 extra: %{"shelf" => 2}
+               ),
+               :meaning
+             )
+           ) == "sha256:42776dbec685680819babbb9c8c755e56cbf8ac332d20de621fca36c09da113f"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D023.Book,
+          title: "Dune",
+          page_count: 412,
+          subtitle: nil,
+          shelf: "B4",
+          extra: %{"shelf" => 2}
+        ),
+        :primary
+      )
+    end
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D023.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 subtitle: nil,
+                 shelf: "B4",
+                 extra: %{"page_count" => 2}
+               ),
+               :meaning
+             )
+           ) == "sha256:c9545f3e29a9ff1bbd80c030e5ac0d3fa1ae792ab974a607faa39a8359bee6c4"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D023.Book,
+          title: "Dune",
+          page_count: 412,
+          subtitle: nil,
+          shelf: "B4",
+          extra: %{"page_count" => 2}
+        ),
+        :primary
+      )
+    end
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D023.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 subtitle: nil,
+                 shelf: "B4",
+                 extra: %{"pages" => 2}
+               ),
+               :primary
+             )
+           ) == "sha256:5e6248694329a59805b8f9fdd39a9a5fb7866699b938318df371f65429c07374"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D023.Book,
+          title: "Dune",
+          page_count: 412,
+          subtitle: nil,
+          shelf: "B4",
+          extra: %{"pages" => 2}
+        ),
+        :meaning
+      )
+    end
+  end
+
+  test "declared 023 a key is written twice only where both entries are written: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D023.Book, :primary)
+    assert {:error, _} = Quiddity.identity(Declared.D023.Book, :meaning)
+  end
+
+  test "declared 024 a flattened field skipped under one identity" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D024.Book, title: "Dune", extra: %{"copies" => 3}),
+               :primary
+             )
+           ) == "sha256:6735cac44b97436666dd1297196cdd408f3cebf37ec81e7b6c640707aca9e14f"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D024.Book, title: "Dune", extra: %{"copies" => 3}),
+               :meaning
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D024.Book, title: "Dune", extra: %{"title" => 3}),
+               :meaning
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D024.Book, title: "Dune", extra: %{"title" => 3}),
+        :primary
+      )
+    end
+  end
+
+  test "declared 024 a flattened field skipped under one identity: export" do
+    check_export(
+      Declared.D024.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+
+    assert {:error, _} = Quiddity.identity(Declared.D024.Book, :primary)
+  end
+
+  test "declared 025 a long key written twice" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D025.Book,
+                 a_field_name_long_enough_to_be_written_as_a_digest: 1,
+                 extra: %{"a_field_name_long_enough_to_be_written_as_a_digest_too" => 2}
+               ),
+               :primary
+             )
+           ) == "sha256:457df8a5ec577ca0893a19531b93da61c6e38590aecbb814f59ed3fb1057e77e"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D025.Book,
+          a_field_name_long_enough_to_be_written_as_a_digest: 1,
+          extra: %{"a_field_name_long_enough_to_be_written_as_a_digest" => 2}
+        ),
+        :primary
+      )
+    end
+  end
+
+  test "declared 025 a long key written twice: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D025.Book, :primary)
+  end
+
+  test "declared 026 flattened members keep their nulls" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D026.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 extra: %{"copies" => nil, "shelves" => 2}
+               ),
+               :primary
+             )
+           ) == "sha256:70a06269f0acf21b17b8bf7e2664fcc76528a8ae45a7886983a47f47dac5ceb5"
+  end
+
+  test "declared 026 flattened members keep their nulls: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D026.Book, :primary)
+  end
+
+  test "declared 027 flatten a nested type whose fields are all omitted" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D027.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 remark: struct!(Declared.D027.Note, note: nil)
+               ),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D027.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 remark: struct!(Declared.D027.Note, note: "signed")
+               ),
+               :primary
+             )
+           ) == "sha256:23a5dfb2c94f8a5108c47d0f701d4c6a61e0249fd3f2056389cb4f948f6500a2"
+  end
+
+  test "declared 027 flatten a nested type whose fields are all omitted: export" do
+    check_export(
+      Declared.D027.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "note": {"kind": {"union": ["null", "string"]}, "omit": ["none"]}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 028 omit when empty on a value whose entries are all flattened" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D028.Book,
+                 title: "Dune",
+                 extras: struct!(Declared.D028.Extras, extra: %{})
+               ),
+               :primary
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D028.Book,
+                 title: "Dune",
+                 extras: struct!(Declared.D028.Extras, extra: %{"copies" => 3})
+               ),
+               :primary
+             )
+           ) == "sha256:549720fcaffe99a3e66f7c96389bc8fd92e134bfc1b9c1a2e0324b4913c6a124"
+  end
+
+  test "declared 028 omit when empty on a value whose entries are all flattened: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D028.Book, :primary)
+  end
+
+  test "declared 029 a flattened type s domain does not apply" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D029.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 edition:
+                   struct!(Declared.D029.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:0ac5e4842cdc0525440082e282f7106d218eeac4ac470558fa0f8b15e1428485"
+  end
+
+  test "declared 029 a flattened type s domain does not apply: export" do
+    check_export(
+      Declared.D029.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}, "domain": "example.book"}|,
+      :primary
+    )
+  end
+
+  test "declared 030 a record encoded as a list" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D030.Point, x: 1, y: -2, label: "origin"),
+               :primary
+             )
+           ) == "sha256:c9cddf4e1e7c57a7e5b5712fc6a27b8820ee82e719c6c88f9e63438db645c813"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D030.Point, x: 1, y: -2, label: nil), :primary)
+           ) == "sha256:4911e0b54f8262630c133514a934d02f0ae3dc954d9b3d1a99d9eb58d23813be"
+  end
+
+  test "declared 030 a record encoded as a list: export" do
+    check_export(
+      Declared.D030.Point,
+      ~S|{"root": {"ref": "Point"}, "definitions": {"Point": {"object": {"fields": {"x": {"kind": "integer"}, "y": {"kind": "integer"}, "label": {"kind": {"union": ["null", "string"]}}}, "order": ["x", "y", "label"]}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 031 a record encoded as a list with identities and field options" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D031.Reading,
+                 shelf_label: "B4",
+                 tags: ["y", "x"],
+                 count: 17,
+                 price: f(0x4029FA5E353F7CEE),
+                 edition:
+                   struct!(Declared.D031.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:82ddad0e43b7ff48f85e21836de6c19789b365e5938e3a07e954aa47f7ddde2c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D031.Reading,
+                 shelf_label: "B4",
+                 tags: ["y", "x"],
+                 count: 17,
+                 price: f(0x4029FA5E353F7CEE),
+                 edition:
+                   struct!(Declared.D031.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :coarse
+             )
+           ) == "sha256:082e552490e69a7205aa5d85e1634b94c033997ccd3d9ae2340cdb65788b36c9"
+  end
+
+  test "declared 031 a record encoded as a list with identities and field options: export" do
+    check_export(
+      Declared.D031.Reading,
+      ~S|{"root": {"ref": "Reading"}, "definitions": {"Reading": {"object": {"fields": {"shelfLabel": {"kind": "string"}, "tags": {"kind": {"set": "string"}}, "count": {"kind": "integer", "quantize": 10}, "price": {"kind": "number", "decimals": 2}, "edition": {"kind": {"ref": "Edition"}}}, "order": ["shelfLabel", "tags", "count", "price", "edition"]}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D031.Reading,
+      ~S|{"root": {"ref": "Reading/coarse"}, "definitions": {"Reading/coarse": {"object": {"fields": {"shelf": {"kind": "string"}, "count": {"kind": "integer", "quantize": 10}, "price": {"kind": "number", "decimals": 2}, "edition": {"kind": {"ref": "Edition/short"}}}, "order": ["shelf", "count", "price", "edition"]}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :coarse
+    )
+  end
+
+  test "declared 032 records encoded as lists nested" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D032.Path,
+                 start: struct!(Declared.D032.Point, x: 0, y: 0),
+                 stops: [
+                   struct!(Declared.D032.Point, x: 1, y: 2),
+                   struct!(Declared.D032.Point, x: 3, y: 4)
+                 ],
+                 end: struct!(Declared.D032.Point, x: 5, y: 6)
+               ),
+               :primary
+             )
+           ) == "sha256:f634480989b2c1b750880c8375b9f02e9f2fb844db903bed69c8823fd2e17c53"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D032.Path,
+                 start: struct!(Declared.D032.Point, x: 0, y: 0),
+                 stops: [],
+                 end: nil
+               ),
+               :primary
+             )
+           ) == "sha256:c6866a10cb539accd32ce595ae51f63e9ddfe1785f76bb61f2e340b00f1172cb"
+  end
+
+  test "declared 032 records encoded as lists nested: export" do
+    check_export(
+      Declared.D032.Path,
+      ~S|{"root": {"ref": "Path"}, "definitions": {"Path": {"object": {"fields": {"start": {"kind": {"ref": "Point"}}, "stops": {"kind": {"list": {"ref": "Point"}}}, "end": {"kind": {"union": ["null", {"ref": "Point"}]}}}}}, "Point": {"object": {"fields": {"x": {"kind": "integer"}, "y": {"kind": "integer"}}, "order": ["x", "y"]}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 033 a record encoded as a list with no participating fields is empty" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D033.Book,
+                 title: "Dune",
+                 mark: struct!(Declared.D033.Mark, note: "signed")
+               ),
+               :primary
+             )
+           ) == "sha256:57fd7cc232f137e9a82e42c9d156672671cb3677dbaefd685cafd20946b72bd2"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D033.Book,
+                 title: "Dune",
+                 mark: struct!(Declared.D033.Mark, note: "signed")
+               ),
+               :meaning
+             )
+           ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+  end
+
+  test "declared 033 a record encoded as a list with no participating fields is empty: export" do
+    check_export(
+      Declared.D033.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "mark": {"kind": {"union": ["null", {"ref": "Mark"}]}, "omit": ["empty", "none"]}}}}, "Mark": {"object": {"fields": {"note": {"kind": "string"}}, "order": ["note"]}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D033.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "mark": {"kind": {"union": ["null", {"ref": "Mark/meaning"}]}, "omit": ["empty", "none"]}}}}, "Mark/meaning": {"object": {"fields": {}, "order": []}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 034 a tagged union external" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D034.Shape.Point, []), :primary)) ==
+             "sha256:57b7235dd94f12a168ab21f07cf19777e32bb852358251f5a6a5bda4cd706cf4"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D034.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:33feec0caf587e7d0c680678a744035d55a4f8333f8cc041e266e07aa58078c0"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D034.Shape.Label, value: "a"), :primary)) ==
+             "sha256:497c1aaf3302e36acd712fbfc577103fa652b5ce3aeaab4985fd04748ac4c22e"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D034.Shape.Pair, f0: 1, f1: 2), :primary)) ==
+             "sha256:b503e6ec2b4b21e37a2ce6bd2a4dde6bef4646d11121bc3f9eaa7152e37315bf"
+  end
+
+  test "declared 034 a tagged union external: export" do
+    check_export(
+      Declared.D034.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}}, "Label": {"kind": "string"}, "Pair": {"kind": {"tuple": ["integer", "integer"]}}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 035 a tagged union adjacent" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D035.Shape.Point, []), :primary)) ==
+             "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D035.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:45140ad7384544f8af5a991dd0def8fe11e383be6dce4426f92cf67b41b41b3b"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D035.Shape.Label, value: "a"), :primary)) ==
+             "sha256:8475a00020a1db49437ac4f48087918809f0f40f484aa5f9dbbe07ce0d906819"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D035.Shape.Pair, f0: 1, f1: 2), :primary)) ==
+             "sha256:d3181102c838d27269c42db796af2f7c943fa7fa17ce237e06dad1e1104513c4"
+  end
+
+  test "declared 035 a tagged union adjacent: export" do
+    check_export(
+      Declared.D035.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}}, "Label": {"kind": "string"}, "Pair": {"kind": {"tuple": ["integer", "integer"]}}}, "style": "adjacent", "tag": "type", "content": "data"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 036 a tagged union untagged" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D036.Shape.Point, []), :primary)) ==
+             "sha256:9b33f75d21a313761583c755e50288efa6ccb37c900dc413d3951395aada56c3"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D036.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:c85d173ca4aa8f321aa8a59a362fe2eb9e5cb5c2d150fe98c1ba2c892b57e052"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D036.Shape.Label, value: "a"), :primary)) ==
+             "sha256:0c5e6442aeba354df983cdeb8d149971d02caa5e542a84f929c3dd7faa0d14a6"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D036.Shape.Pair, f0: 1, f1: 2), :primary)) ==
+             "sha256:bf870ad50f4b5d4b88b3571ce3be68bdd54dc517b56fc76504042458644c90b3"
+  end
+
+  test "declared 036 a tagged union untagged: export" do
+    check_export(
+      Declared.D036.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"union": ["null", {"object": {"fields": {"radius": {"kind": "integer"}}}}, "string", {"tuple": ["integer", "integer"]}]}}}|,
+      :primary
+    )
+  end
+
+  test "declared 037 a tagged union internal" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D037.Shape.Point, []), :primary)) ==
+             "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D037.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:8d345e8dd6124f947d3172e8df7fa777949688cc0146022afb1bc25899d4cf1a"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D037.Shape.Square, side: 2), :primary)) ==
+             "sha256:d0257ccc22eddc78e83508a0b6c32dc324db22db49f803a9f5fe4477756b71ef"
+  end
+
+  test "declared 037 a tagged union internal: export" do
+    check_export(
+      Declared.D037.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}}, "Square": {"kind": {"object": {"fields": {"side": {"kind": "integer"}}}}}}, "style": "internal", "tag": "type"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 038 a tagged union with integer labels external" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D038.Shape.Point, []), :primary)) ==
+             "sha256:1c6e2c7c95d2fd9b5bb439aac67a11822e9f3b28ee12899bf743818a389672c7"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D038.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:37feeca02c776902f18ebd2e5f01397b4caf524654657bf99628152244c4af10"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D038.Shape.Label, value: "a"), :primary)) ==
+             "sha256:7236fa5cb21bd7a17cf050c8774b0422efca53fce3c091d09786775efad49d30"
+  end
+
+  test "declared 038 a tagged union with integer labels external: export" do
+    check_export(
+      Declared.D038.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {"discriminant": 0}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}, "discriminant": 10}, "Label": {"kind": "string", "discriminant": 11}}, "encode_as": "int"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 039 a tagged union with integer labels adjacent" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D039.Shape.Point, []), :primary)) ==
+             "sha256:85dc9d5c403a64b27cce7f4b0bc14f27b5e66bd0ea13aface63d045ff0fffd32"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D039.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:25e778694b0ec5179e483ef737a78277387f595dfcc53503648907145e8f047a"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D039.Shape.Label, value: "a"), :primary)) ==
+             "sha256:a7873905c869d86f1cacc78bba3dfe05c9b3309d1a9adbbfece986b7e45cc29e"
+  end
+
+  test "declared 039 a tagged union with integer labels adjacent: export" do
+    check_export(
+      Declared.D039.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {"discriminant": 0}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}, "discriminant": 10}, "Label": {"kind": "string", "discriminant": 11}}, "style": "adjacent", "tag": "type", "content": "data", "encode_as": "int"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 040 a tagged union with integer labels internal" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D040.Shape.Point, []), :primary)) ==
+             "sha256:09c77a4ec56d5e585c60d3d300f3e577b908dc6c23301584f95c645ccc804f9b"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D040.Shape.Circle, radius: 3), :primary)) ==
+             "sha256:dd1041ad63a9e126b1dd7f108d31084476cdc11b28f018e3e46896d918db3d72"
+  end
+
+  test "declared 040 a tagged union with integer labels internal: export" do
+    check_export(
+      Declared.D040.Shape,
+      ~S|{"root": {"ref": "Shape"}, "definitions": {"Shape": {"tagged": {"variants": {"Point": {"discriminant": -1}, "Circle": {"kind": {"object": {"fields": {"radius": {"kind": "integer"}}}}, "discriminant": 0}}, "style": "internal", "tag": "type", "encode_as": "int"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 041 variant names in camelCase" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D041.Printing.FirstEdition, []), :primary)) ==
+             "sha256:27b1ffcb4909568d7a63fdf38f7dcddbd46a352def70b5d11113ff6db2d59fe6"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D041.Printing.Reprint, []), :primary)) ==
+             "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D041.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 041 variant names in camelCase: export" do
+    check_export(
+      Declared.D041.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "firstEdition"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 042 variant names in PascalCase" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D042.Printing.FirstEdition, []), :primary)) ==
+             "sha256:8830dbef002f71162f8b958127ec07268b917b48972a000c146989d45cbba55f"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D042.Printing.Reprint, []), :primary)) ==
+             "sha256:fd689781eaa1f3fdc4981854d38a0dd8b0cfdf39f5cfe1ad18a084d4d9c9c408"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D042.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 042 variant names in PascalCase: export" do
+    check_export(
+      Declared.D042.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {}, "Reprint": {}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 043 variant names in snake case" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D043.Printing.FirstEdition, []), :primary)) ==
+             "sha256:cf476e304419dba066225dc2cb1026d84deb096e238591229300deeb67b46e5c"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D043.Printing.Reprint, []), :primary)) ==
+             "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D043.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 043 variant names in snake case: export" do
+    check_export(
+      Declared.D043.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "first_edition"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 044 variant names in kebab case" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D044.Printing.FirstEdition, []), :primary)) ==
+             "sha256:aff830db55bbaa18cecf1e14550d9b1d4d2504e7aaea7b2650c3bf38dd581547"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D044.Printing.Reprint, []), :primary)) ==
+             "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D044.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 044 variant names in kebab case: export" do
+    check_export(
+      Declared.D044.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "first-edition"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 045 variant names in SCREAMING SNAKE CASE" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D045.Printing.FirstEdition, []), :primary)) ==
+             "sha256:a2739d00b032350392614e966c24609b6c643330d88b43d458a68d2cf8f68226"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D045.Printing.Reprint, []), :primary)) ==
+             "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D045.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 045 variant names in SCREAMING SNAKE CASE: export" do
+    check_export(
+      Declared.D045.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "FIRST_EDITION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 046 variant names in SCREAMING KEBAB CASE" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D046.Printing.FirstEdition, []), :primary)) ==
+             "sha256:b582141d4a5dcc7b33f4fb888226b87489a330b57b937a1c2e1c47685a94fa52"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D046.Printing.Reprint, []), :primary)) ==
+             "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D046.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 046 variant names in SCREAMING KEBAB CASE: export" do
+    check_export(
+      Declared.D046.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "FIRST-EDITION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 047 variant names in lowercase" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D047.Printing.FirstEdition, []), :primary)) ==
+             "sha256:e878603cbd327681265c08d67fbff776782844957dbb4de9b73939ae22bbb40b"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D047.Printing.Reprint, []), :primary)) ==
+             "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D047.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 047 variant names in lowercase: export" do
+    check_export(
+      Declared.D047.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "firstedition"}, "Reprint": {"rename": "reprint"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 048 variant names in UPPERCASE" do
+    assert to_string(Quiddity.digest!(struct!(Declared.D048.Printing.FirstEdition, []), :primary)) ==
+             "sha256:d2edec3520830284a83678d56669c18a0d5f4d81235c3718e635b314b75283a5"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D048.Printing.Reprint, []), :primary)) ==
+             "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D048.Printing.BookClubEdition, []), :primary)
+           ) == "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+  end
+
+  test "declared 048 variant names in UPPERCASE: export" do
+    check_export(
+      Declared.D048.Printing,
+      ~S|{"root": {"ref": "Printing"}, "definitions": {"Printing": {"tagged": {"variants": {"FirstEdition": {"rename": "FIRSTEDITION"}, "Reprint": {"rename": "REPRINT"}, "BookClubEdition": {"rename": "club"}}, "style": "internal", "tag": "kind"}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 049 a struct variant s fields under the union s identities" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D049.Holding.Owned,
+                 shelf: "B4",
+                 note: nil,
+                 edition:
+                   struct!(Declared.D049.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:db78acd938d3f90ace59275f916f13388f447959c91ea1bc406604ae3c4c9322"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D049.Holding.Owned,
+                 shelf: "B4",
+                 note: nil,
+                 edition:
+                   struct!(Declared.D049.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :meaning
+             )
+           ) == "sha256:18b5fdddcdda6068c74cb94710c5265acb3a2d000c91d5a325842f7d66f34c6b"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D049.Holding.Owned,
+                 shelf: "B4",
+                 note: "signed",
+                 edition:
+                   struct!(Declared.D049.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:2d9e2c3aa2ccddd2256bb623d4e2575d56cf652066ffee8c7f1280104fdd9d2c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D049.Holding.Owned,
+                 shelf: "B4",
+                 note: "signed",
+                 edition:
+                   struct!(Declared.D049.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :meaning
+             )
+           ) == "sha256:9b02c394a8b3fda4938fd1060e64d5e26c758a30a96f68cd04e94a3aab1b398f"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D049.Holding.Lent, []), :primary)) ==
+             "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb"
+
+    assert to_string(Quiddity.digest!(struct!(Declared.D049.Holding.Lent, []), :meaning)) ==
+             "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb"
+  end
+
+  test "declared 049 a struct variant s fields under the union s identities: export" do
+    check_export(
+      Declared.D049.Holding,
+      ~S|{"root": {"ref": "Holding"}, "definitions": {"Holding": {"tagged": {"variants": {"Owned": {"kind": {"object": {"fields": {"shelf": {"kind": "string"}, "note": {"kind": {"union": ["null", "string"]}, "omit": ["none"]}, "edition": {"kind": {"ref": "Edition"}}}}}}, "Lent": {}}, "style": "internal", "tag": "type"}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D049.Holding,
+      ~S|{"root": {"ref": "Holding/meaning"}, "definitions": {"Holding/meaning": {"tagged": {"variants": {"Owned": {"kind": {"object": {"fields": {"note": {"kind": {"union": ["null", "string"]}, "omit": ["none"]}, "edition": {"kind": {"ref": "Edition/short"}}}}}}, "Lent": {}}, "style": "internal", "tag": "type"}}, "Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 050 flatten a tagged union external" do
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D050.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D050.Shape.Point, [])
+        ),
+        :primary
+      )
+    end
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D050.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D050.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:1028334e0dbc02f6c0df502033e10dc4ece7a725a2d52491ca17880915e54d44"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D050.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D050.Shape.Label, value: "a")
+               ),
+               :primary
+             )
+           ) == "sha256:25609beafaed7d58eef612ef947f2d8980ebfa92764bd83e4ee8ba4283f52be1"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D050.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D050.Shape.Pair, f0: 1, f1: 2)
+               ),
+               :primary
+             )
+           ) == "sha256:bf0c13e99217cc2dd94456a12cfd08a91511d0a84ae307fd87efa8ce157f6c94"
+  end
+
+  test "declared 050 flatten a tagged union external: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D050.Drawing, :primary)
+  end
+
+  test "declared 051 flatten a tagged union internal" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D051.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D051.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D051.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D051.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:bca0de6812f262d020217d89d0f5a9c9476a7f4f202f5b9fe450caf127bf8123"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D051.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D051.Shape.Title, title: "x")
+        ),
+        :primary
+      )
+    end
+  end
+
+  test "declared 051 flatten a tagged union internal: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D051.Drawing, :primary)
+  end
+
+  test "declared 052 flatten a tagged union adjacent" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D052.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D052.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D052.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D052.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:a7e3af31695e3305d68b82ef9d0f39ac2c02b7f0fe27e3d352ccb4b8d92f8574"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D052.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D052.Shape.Label, value: "a")
+               ),
+               :primary
+             )
+           ) == "sha256:ef2cdda6623cf5d6a3e6b452620b2c4e8aae5a0497e968173b8ad7b9121baf58"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D052.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D052.Shape.Pair, f0: 1, f1: 2)
+               ),
+               :primary
+             )
+           ) == "sha256:539715ccab32b05475dbf00dd61df94c15a714b7dfe0584099c5f543fa296acb"
+  end
+
+  test "declared 052 flatten a tagged union adjacent: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D052.Drawing, :primary)
+  end
+
+  test "declared 053 flatten a tagged union untagged" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D053.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D053.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D053.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D053.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:2bf5d83d3c2ad6d2fd3e9be68bd732cb38740e79c9e77aa594b19d545be99633"
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D053.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D053.Shape.Label, value: "a")
+        ),
+        :primary
+      )
+    end
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D053.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D053.Shape.Pair, f0: 1, f1: 2)
+        ),
+        :primary
+      )
+    end
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D053.Drawing,
+                 title: "Sketch",
+                 shape:
+                   struct!(Declared.D053.Shape.Framed,
+                     value: struct!(Declared.D053.Frame, width: 2, height: 3)
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:1d5e8e66604bf22f7ff3d9c987c1f25e42cf356c2861aea6a4c6c7cc5961492b"
+  end
+
+  test "declared 053 flatten a tagged union untagged: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D053.Drawing, :primary)
+  end
+
+  test "declared 054 flatten a tagged union external with integer labels" do
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D054.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D054.Shape.Point, [])
+        ),
+        :primary
+      )
+    end
+
+    assert_raise Quiddity.Error, fn ->
+      Quiddity.digest!(
+        struct!(Declared.D054.Drawing,
+          title: "Sketch",
+          shape: struct!(Declared.D054.Shape.Circle, radius: 3)
+        ),
+        :primary
+      )
+    end
+  end
+
+  test "declared 054 flatten a tagged union external with integer labels: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D054.Drawing, :primary)
+  end
+
+  test "declared 055 flatten a tagged union internal with integer labels" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D055.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D055.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D055.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D055.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:04c0ac2fa584722b1a66bb092ae27f64bbefc09e420f0dbd187d6528b9419206"
+  end
+
+  test "declared 055 flatten a tagged union internal with integer labels: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D055.Drawing, :primary)
+  end
+
+  test "declared 056 flatten a tagged union adjacent with integer labels" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D056.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D056.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D056.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D056.Shape.Circle, radius: 3)
+               ),
+               :primary
+             )
+           ) == "sha256:2633d19d312191b08d0c0980f9b6ee6ccb3b7e0e2cc7110e7a2b3472aaed2224"
+  end
+
+  test "declared 056 flatten a tagged union adjacent with integer labels: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D056.Drawing, :primary)
+  end
+
+  test "declared 057 flatten an optional tagged union" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D057.Drawing, title: "Sketch", shape: nil),
+               :primary
+             )
+           ) == "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D057.Drawing,
+                 title: "Sketch",
+                 shape: struct!(Declared.D057.Shape.Point, [])
+               ),
+               :primary
+             )
+           ) == "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+  end
+
+  test "declared 057 flatten an optional tagged union: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D057.Drawing, :primary)
+  end
+
+  test "declared 058 a transparent type" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D058.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 isbn: struct!(Declared.D058.Isbn, text: "9780441172719"),
+                 other_isbns: [struct!(Declared.D058.Isbn, text: "9780340960196")]
+               ),
+               :primary
+             )
+           ) == "sha256:fb3deeee749c556242bf32708473e4cc6180f40c4ddbbefa852c70113566551d"
+  end
+
+  test "declared 058 a transparent type: export" do
+    check_export(
+      Declared.D058.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "isbn": {"kind": "string"}, "other_isbns": {"kind": {"list": "string"}}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 059 a transparent type at the top level in its domain" do
+    assert to_string(
+             Quiddity.digest!(struct!(Declared.D059.Isbn, text: "9780441172719"), :primary)
+           ) == "sha256:2b2a2edb9c25976728273f36a63df879784d59d40f6dcb8e995402b8f097f6d9"
+  end
+
+  test "declared 059 a transparent type at the top level in its domain: export" do
+    check_export(
+      Declared.D059.Isbn,
+      ~S|{"root": "string", "definitions": {}, "domain": "example.isbn"}|,
+      :primary
+    )
+  end
+
+  test "declared 060 a transparent type whose field differs by identity" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D060.Label, text: "Dune", folded: "dune"),
+               :primary
+             )
+           ) == "sha256:367d1c4788ddd079206b30345d2a6d7d14bd3959ebd9f6f9c039a11f2156fc09"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D060.Label, text: "Dune", folded: "dune"),
+               :meaning
+             )
+           ) == "sha256:0c6c43f974c09762306e47d58cbf32f347ea406edbed736c95e949b3bf8665a1"
+  end
+
+  test "declared 060 a transparent type whose field differs by identity: export" do
+    check_export(Declared.D060.Label, ~S|{"root": "string", "definitions": {}}|, :primary)
+    check_export(Declared.D060.Label, ~S|{"root": "string", "definitions": {}}|, :meaning)
+  end
+
+  test "declared 061 a transparent type holding a nested type under one of its identities" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D061.Current,
+                 edition:
+                   struct!(Declared.D061.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :primary
+             )
+           ) == "sha256:a934aedf2e9d6bd1fc6358aa76022a5074237808dabe2aa098609332bcb1c60c"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D061.Current,
+                 edition:
+                   struct!(Declared.D061.Edition,
+                     isbn: "978-0441172719",
+                     printing: 3,
+                     binding_kind: "cloth"
+                   )
+               ),
+               :meaning
+             )
+           ) == "sha256:d4f21b9560df96eae8ce587c61c1de0573532d47103706a5ea3c27974102b11b"
+  end
+
+  test "declared 061 a transparent type holding a nested type under one of its identities: export" do
+    check_export(
+      Declared.D061.Current,
+      ~S|{"root": {"ref": "Edition"}, "definitions": {"Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D061.Current,
+      ~S|{"root": {"ref": "Edition/short"}, "definitions": {"Edition/short": {"object": {"fields": {"isbn": {"kind": "string"}, "binding": {"kind": "string"}}}}}}|,
+      :meaning
+    )
+  end
+
+  test "declared 062 omit a transparent value holding null" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D062.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 printing: nil,
+                 reprint: nil
+               ),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D062.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 printing: struct!(Declared.D062.Printing, number: nil),
+                 reprint: struct!(Declared.D062.Printing, number: nil)
+               ),
+               :primary
+             )
+           ) == "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D062.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 printing: struct!(Declared.D062.Printing, number: 3),
+                 reprint: struct!(Declared.D062.Printing, number: 4)
+               ),
+               :primary
+             )
+           ) == "sha256:3c38c54d03a4fde87377cb4b33b9d94a6e8ee761ccc205c5a362baaf6fde099e"
+  end
+
+  test "declared 062 omit a transparent value holding null: export" do
+    check_export(
+      Declared.D062.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "printing": {"kind": {"union": ["null", {"union": ["null", "integer"]}]}, "omit": ["none"]}, "reprint": {"kind": {"union": ["null", {"union": ["null", "integer"]}]}, "omit": ["empty", "none"]}}}}}}|,
+      :primary
+    )
+  end
+
+  test "declared 063 a transparent type whose field is quantized" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D063.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 price: struct!(Declared.D063.Price, cents: 1299)
+               ),
+               :primary
+             )
+           ) == "sha256:19ed82c068c9ed9cfffeabfc321fb190d5fade0add0ca75b0e93f87c5db1adde"
+  end
+
+  test "declared 063 a transparent type whose field is quantized: export" do
+    assert {:error, _} = Quiddity.identity(Declared.D063.Book, :primary)
+  end
+
+  test "declared 064 a domain applies at the top level only" do
+    assert to_string(
+             Quiddity.digest!(
+               struct!(Declared.D064.Book,
+                 title: "Dune",
+                 page_count: 412,
+                 edition:
+                   struct!(Declared.D064.Edition,
                      isbn: "978-0441172719",
                      printing: 3,
                      binding_kind: "cloth"
@@ -3655,11 +5475,11 @@ defmodule Quiddity.StaticVectorsTest do
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D015.Book,
+               struct!(Declared.D064.Book,
                  title: "Dune",
                  page_count: 412,
                  edition:
-                   struct!(Declared.D015.Edition,
+                   struct!(Declared.D064.Edition,
                      isbn: "978-0441172719",
                      printing: 3,
                      binding_kind: "cloth"
@@ -3670,10 +5490,24 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec"
   end
 
-  test "declared 016 omission rounding and sets with identities" do
+  test "declared 064 a domain applies at the top level only: export" do
+    check_export(
+      Declared.D064.Book,
+      ~S|{"root": {"ref": "Book"}, "definitions": {"Book": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "edition": {"kind": {"ref": "Edition"}}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}, "domain": "example.book"}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D064.Book,
+      ~S|{"root": {"ref": "Book/meaning"}, "definitions": {"Book/meaning": {"object": {"fields": {"title": {"kind": "string"}, "page_count": {"kind": "integer"}, "edition": {"kind": {"ref": "Edition"}}}}}, "Edition": {"object": {"fields": {"isbn": {"kind": "string"}, "printing": {"kind": "integer"}, "binding_kind": {"kind": "string"}}}}}, "domain": "example.book"}|,
+      :meaning
+    )
+  end
+
+  test "declared 065 omission rounding and sets with identities" do
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D016.Reading,
+               struct!(Declared.D065.Reading,
                  label: nil,
                  tags: [],
                  count: 17,
@@ -3685,7 +5519,7 @@ defmodule Quiddity.StaticVectorsTest do
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D016.Reading,
+               struct!(Declared.D065.Reading,
                  label: nil,
                  tags: [],
                  count: 17,
@@ -3697,7 +5531,7 @@ defmodule Quiddity.StaticVectorsTest do
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D016.Reading,
+               struct!(Declared.D065.Reading,
                  label: "a",
                  tags: ["y", "x", "y"],
                  count: -1,
@@ -3709,7 +5543,7 @@ defmodule Quiddity.StaticVectorsTest do
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D016.Reading,
+               struct!(Declared.D065.Reading,
                  label: "a",
                  tags: ["y", "x", "y"],
                  count: -1,
@@ -3720,27 +5554,49 @@ defmodule Quiddity.StaticVectorsTest do
            ) == "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51"
   end
 
-  test "declared 017 omit when empty leaves out null too" do
+  test "declared 065 omission rounding and sets with identities: export" do
+    check_export(
+      Declared.D065.Reading,
+      ~S|{"root": {"ref": "Reading"}, "definitions": {"Reading": {"object": {"fields": {"label": {"kind": {"union": ["null", "string"]}, "omit": ["none"]}, "tags": {"kind": {"union": ["null", {"set": "string"}]}, "omit": ["empty", "none"]}, "count": {"kind": "integer", "quantize": 10}, "price": {"kind": "number", "decimals": 2}}}}}}|,
+      :primary
+    )
+
+    check_export(
+      Declared.D065.Reading,
+      ~S|{"root": {"ref": "Reading/coarse"}, "definitions": {"Reading/coarse": {"object": {"fields": {"label": {"kind": {"union": ["null", "string"]}, "omit": ["none"]}, "count": {"kind": "integer", "quantize": 10}, "price": {"kind": "number", "decimals": 2}}}}}}|,
+      :coarse
+    )
+  end
+
+  test "declared 066 omit when empty leaves out null too" do
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D017.Shelf, title: "Dune", subtitle: nil, tags: nil),
+               struct!(Declared.D066.Shelf, title: "Dune", subtitle: nil, tags: nil),
                :primary
              )
            ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D017.Shelf, title: "Dune", subtitle: "", tags: []),
+               struct!(Declared.D066.Shelf, title: "Dune", subtitle: "", tags: []),
                :primary
              )
            ) == "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
 
     assert to_string(
              Quiddity.digest!(
-               struct!(Declared.D017.Shelf, title: "Dune", subtitle: "x", tags: ["a"]),
+               struct!(Declared.D066.Shelf, title: "Dune", subtitle: "x", tags: ["a"]),
                :primary
              )
            ) == "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85"
+  end
+
+  test "declared 066 omit when empty leaves out null too: export" do
+    check_export(
+      Declared.D066.Shelf,
+      ~S|{"root": {"ref": "Shelf"}, "definitions": {"Shelf": {"object": {"fields": {"title": {"kind": "string"}, "subtitle": {"kind": {"union": ["null", "string"]}, "omit": ["empty", "none"]}, "tags": {"kind": {"union": ["null", {"list": "string"}]}, "omit": ["empty", "none"]}}}}}}|,
+      :primary
+    )
   end
 end
 
@@ -3867,10 +5723,10 @@ end
 #   "67E55044-10B1-4: map keys that are equal, which an Elixir map holds once
 # object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [],
 #   "m": {}, "b": "", "o": {}, "n": : a null in a field omitted when empty but not when null,
-#   which a static API's omit_empty leaves out (spec 6.5)
+#   which a static API's omit_empty leaves out (spec 5.11)
 # object: omit empty on each kind of empty value: value not built: {"s": "", "l": [], "t": [],
 #   "m": {}, "b": [], "o": {"p": nul: a null in a field omitted when empty but not when null,
-#   which a static API's omit_empty leaves out (spec 6.5)
+#   which a static API's omit_empty leaves out (spec 5.11)
 # quantize a negative duration: value not built: {"d": "PT0.999999999S"}: a duration with
 #   nanoseconds, which a Duration does not hold
 # set of strings: canonical order, duplicates kept: value not built: ["a", "a"]: repeated set

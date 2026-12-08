@@ -15,7 +15,9 @@ layers:
    placed in a domain, shortened, and written as text.
 4. **Identities** (section 5): which parts of a source value, such as a
    JSON document, are digested and how. An identity is itself a value,
-   which passes between implementations in its JSON form.
+   which passes between implementations in its JSON form. Types declared
+   in a language, such as structs and classes, are digested by the same
+   rules (5.11).
 5. **Rust mapping** (section 6): how Rust types, the derive macro and its
    attributes, and the crate's optional features map onto the data model
    and onto identities.
@@ -62,8 +64,12 @@ Normative:
   requirement levels.
 - **[RFC 3629]** *UTF-8, a transformation format of ISO 10646*.
 - **[RFC 5234]** *Augmented BNF for Syntax Specifications: ABNF*.
+- **[GDA]** M. Cowlishaw, *General Decimal Arithmetic Specification*,
+  version 1.70, <https://speleotrove.com/decimal/>: its to-scientific-string
+  conversion.
+- **[RFC 4007]** *IPv6 Scoped Address Architecture*.
 - **[RFC 5952]** *A Recommendation for IPv6 Address Text Representation*,
-  section 4. Section 6.2 states its own rule for dotted notation.
+  section 4. Section 2.8 states its own rule for dotted notation.
 - **[RFC 8259]** *The JavaScript Object Notation (JSON) Data Interchange
   Format*.
 
@@ -244,6 +250,49 @@ and `{"k":2,"k":1}` are the same map.
 A value that a host language's own JSON parser has produced is digested as
 that language's value, and differs where the parser reads the text
 differently, as one that keeps large integers exact does.
+
+### 2.8 Other types
+
+The data model has no kinds for the types below either. So that digests
+agree across languages, an implementation that maps one of them onto the
+data model MUST map it as follows. Each is a string.
+
+- A **calendar date** without a time of day is the text of that day in the
+  ISO 8601 calendar (the proleptic Gregorian calendar), whatever calendar
+  its source counts it in: `YYYY-MM-DD`, such as `2024-01-15`, for a year
+  from 0 to 9999, and otherwise `+` or `-` followed by the year in at
+  least six digits, as ECMAScript writes it: `+010000-01-01`,
+  `-000001-12-31`.
+- A **year and month** without a day is `YYYY-MM`, its year written as a
+  date's, and a **month and day** without a year is `MM-DD`, both as
+  ECMAScript's Temporal writes them. Both are counted in the ISO 8601
+  calendar; one counted in another calendar, whose months are not ISO
+  months, is an error.
+- A **decimal number**, of a type that holds a decimal value exactly with
+  its exponent, is the text that the to-scientific-string conversion of
+  [GDA] gives it. The exponent is kept: `1.50` is the text `1.50`, which
+  differs from `1.5`, and a coefficient of 15 with an exponent of 2 is
+  `1.5E+3`.
+- A **UUID** is its 32 hexadecimal digits in lowercase, in groups of 8, 4,
+  4, 4 and 12 separated by `-`, such as
+  `67e55044-10b1-426f-9247-bb680e5fe0c8`.
+- A **digest** (section 4) is its text form (4.4).
+- A **file system path**, or an operating system string, is its bytes
+  where the system's paths are bytes, and the WTF-8 encoding (2.3) of its
+  UTF-16 code units on Windows. A path that is valid Unicode text is
+  therefore its UTF-8 text, the same string as that text. Paths are not
+  normalized: `a/b`, `a//b`, `./a/b` and `a\b` are different strings.
+- An **IPv4 address** is in dotted decimal, such as `192.0.2.1`. An **IPv6
+  address** is in the text form of [RFC 5952], section 4: lowercase hex
+  digits without leading zeros, the longest run of two or more zero groups
+  written `::` (the first, among equally long runs), and no other
+  compression. An IPv4-mapped address (`::ffff:0:0/96`) has its last 32
+  bits in dotted decimal, such as `::ffff:192.0.2.1`; no other address
+  does, so `::192.0.2.1` is `::c000:201`. An IPv6 address with a zone
+  [RFC 4007] is followed by `%` and its zone, such as `fe80::1%eth0`.
+- A **socket address** is `a:p` for an IPv4 address `a` and port `p`, and
+  `[a]:p` for an IPv6 address, or `[a%s]:p` with its scope ID `s` in
+  decimal if that is not 0. The IPv6 flow label is not included.
 
 ## 3. Encoding
 
@@ -609,7 +658,8 @@ and in the date-time and duration forms below are ASCII digits.
 - **uuid** from a string, case-insensitively: 32 hexadecimal digits, either
   in groups of 8, 4, 4, 4 and 12 separated by `-` or ungrouped; either form
   enclosed in `{` and `}`; or the grouped form preceded by `urn:uuid:`.
-  The canonical form is the grouped form in lowercase.
+  The canonical form is the grouped form in lowercase, as 2.8 writes a
+  UUID.
 - **path**: a file system path or operating system string. A string
   source is its UTF-8 bytes. From an object, as serde writes Rust's
   `OsStr` and `OsString`: exactly one member, either `Unix` with an array
@@ -688,8 +738,8 @@ To apply an object kind to a source object:
 
 A missing member is read as null, so a field whose kind does not accept
 null (such as `"string"`) makes a missing member an error; `{"union":
-["null", "string"]}` accepts it. This is the static rule for `Option`
-fields (6.3, 6.5).
+["null", "string"]}` accepts it. This is the rule for optional fields
+of declared types (5.11).
 
 **Quantization.** A field with `quantize` or `decimals` maps its value onto
 a grid, so that values differing only below the grid's step have the same
@@ -869,6 +919,175 @@ Two identities that differ only in the order of members, in the order of a
 union's alternatives or of `omit` conditions, or in optional members given
 at their defaults, have the same digest.
 
+### 5.11 Declared types
+
+An implementation MAY let a type be declared in its language, such as a
+struct, a class or an enum, whose values it digests without an identity
+given at run time. This section gives the value of a declared type, and its
+exported identity. An implementation that offers one of the forms or
+options below MUST give it the meaning below. How a type and its options
+are written, which of the language's types a field may have, and which of
+the errors below are found when the type is declared rather than when a
+value is digested, are the language's mapping (section 6 for Rust).
+
+A declared type is a **record type**, whose values have named fields, or a
+**tagged union** (below), whose values are each one of its variants.
+
+**Identities.** A declared type has the primary identity, and MAY declare
+others, each with a name. An option applies under every identity of the
+type, or under those it names. A type's domain (4.2), if it declares one,
+applies where its value is digested at the top level. It does not apply
+where the value is nested in another value, such as in a field.
+
+**Record types.** Under an identity, a field **participates** unless it is
+skipped under that identity. A record type is **encoded as a map** unless
+it is declared to be encoded as a list:
+
+- As a map, its value is a map with an entry for each participating field
+  that is not omitted, from the field's key to the field's value, or, for a
+  flattened field, the entries below. A record type with no participating
+  fields is the empty map, as an object kind with no fields is (5.6).
+- As a list, its value is the list of its participating fields' values, in
+  the order the fields are declared. Its fields cannot be omitted or
+  flattened: the list has a place for each.
+
+A record type MAY instead be declared **transparent**. It MUST have
+exactly one participating field under each identity, and its value is that
+field's value. The field has no entry, so it cannot be omitted or
+flattened.
+
+**Keys.** A field's key is its rename under the identity, if it has one.
+Otherwise it is the field's name, in the type's case convention if the type
+declares one. A variant's label is found the same way (below). A
+convention rewrites a field's name written in snake_case, whose words are
+separated by `_`, or a variant's name written in PascalCase, in which each
+upper-case letter begins a word:
+
+| Convention | Field `first_published_year` | Variant `FirstEdition` |
+|---|---|---|
+| `snake_case` | `first_published_year` | `first_edition` |
+| `lowercase` | `first_published_year` | `firstedition` |
+| `UPPERCASE` | `FIRST_PUBLISHED_YEAR` | `FIRSTEDITION` |
+| `camelCase` | `firstPublishedYear` | `firstEdition` |
+| `PascalCase` | `FirstPublishedYear` | `FirstEdition` |
+| `SCREAMING_SNAKE_CASE` | `FIRST_PUBLISHED_YEAR` | `FIRST_EDITION` |
+| `kebab-case` | `first-published-year` | `first-edition` |
+| `SCREAMING-KEBAB-CASE` | `FIRST-PUBLISHED-YEAR` | `FIRST-EDITION` |
+
+`lowercase` and `UPPERCASE` change the case of every letter and keep the
+rest as it is; the others join the words as shown. A convention applies to
+its own type's fields, or variants, only; not to those of a type nested in
+one of them, which has its own convention or none.
+
+**Field options:**
+
+| Option | Meaning |
+|---|---|
+| skip | The field does not participate. |
+| rename `k` | The field's key is `k`, a non-empty string. |
+| identity `J` | A declared value the field holds is digested under its type's identity `J`, and so are the declared values the field's lists, sets, maps and optional values hold. Without it, they are digested under their type's primary identity, whatever identity the containing type is being digested under. |
+| omit when null | The field's entry is left out when its value is null, whatever the language's type for it: a transparent value whose field is null is null. |
+| omit when empty | The field's entry is left out when its value is null, or an empty string, list, set or map: the conditions `"none"` and `"empty"` of an identity's field together (5.6). A declared value is empty when its value is: an empty map, as when all its fields are omitted or skipped, or an empty list, as a record type encoded as a list with no participating fields is. |
+| quantize `q`, decimals `d` | As an identity field's `quantize` and `decimals` (5.6). |
+| set | The field's value, a list, is digested as the set of its items. |
+| flatten | The field adds the entries of its value to the containing map, rather than an entry of its own (below). |
+
+A field's omission is decided from its value under the identity, once.
+
+**Flatten.** A flattened field has no key and no value of its own, so
+rename, omit, quantize, decimals and set cannot be combined with it, and a
+record type encoded as a list cannot have one. Skip and identity can. The
+field's value is found as any field's is, under the field's identity `J` if
+it has one. Then:
+
+- if it is null, the field adds no entries;
+- if it is a map, the field adds the map's entries, each key and value as
+  the map has them;
+- if it is anything else, it is an error.
+
+So a declared value adds the entries its own fields give under `J`, with
+its own skips, keys, omissions and flattened fields; its domain does not
+apply, since it is nested. A tagged union's value adds what its style
+gives: for example, under internal tagging, its tag and its variant's
+fields. A record type encoded as a list, a list, a string, or a tagged
+union's value that is not a map is an error.
+
+**Keys written twice.** It is an error for the map of a declared value to
+have two entries whose keys are equal (2.1). The keys are compared after
+every flattened field, at every depth, has added its entries, so a key
+written twice is an error whether it comes from two fields, from a field and
+a flattened member, or from two flattened members. Only entries that are
+written count: a field that is skipped or omitted under the identity, or a
+flattened field whose value is null, adds no key. A map that is a field's
+value, not flattened, keeps two entries with equal keys, as any map does
+(2.1).
+
+**Tagged unions.** A declared tagged union has variants, each with a name,
+of one of these forms:
+
+- a **unit** variant, which holds nothing;
+- a **newtype** variant, which holds one value of a type;
+- a **tuple** variant, which holds two or more values, whose value is the
+  list of them;
+- a **struct** variant, which holds fields, whose value is a map as a
+  record type's is, with the same field options. Its fields' keys follow
+  the tagged union's case convention for fields, if it declares one.
+
+A variant's **label** is its rename, if it has one, or else its name in the
+type's case convention for variants. With `encode_as` `int`, the label is
+the variant's **discriminant** instead, an integer: the one declared for
+it, or else one more than the previous variant's, the first being 0. Every
+variant's label MUST differ.
+
+The tagged union's value is that of the variant, as a tagged kind gives it
+in its result (5.8), in one of the styles there, `external` by default,
+with its `tag` and `content`. Or, **untagged**, it is the variant's own
+value alone: null for a unit variant. An untagged union cannot have
+`encode_as` `int`. With `internal`, every variant MUST be a unit or struct
+variant, and no field of a struct variant MAY have the tag's key. With
+`adjacent`, `content` MUST differ from `tag`. An untagged union's variants
+MUST be told apart by their values as a union's alternatives are (5.7): no
+two unit variants, no two struct variants with the same keys, no two tuple
+variants of the same length, no two newtype variants of the same type.
+
+**Exported identity.** An implementation MAY export a declared type's
+identity under each of its identities. Each declared type it reaches is a
+definition. The definition's name is the type's name, followed by `/` and
+the identity's name in snake_case if it is not the primary identity, so
+that a type exported by each implementation has one name. A type's kind,
+and a field's, is a `ref` to its definition under the identity it is read
+under: the field's identity, or else the primary identity. The root type's
+domain is the identity's `domain`.
+
+- A record type is an object kind (5.6) with a field for each
+  participating field, named by its key. It has `order` if it is encoded as
+  a list. A field has the kind of its type, as the language's mapping gives
+  it, and the `quantize` and `decimals` it is declared with; with set, its
+  kind is a set of the list's items. Omit when null exports as the
+  condition `"none"`. Omit when empty exports as `"none"` and `"empty"`,
+  with the field's kind `k` made `{"union": ["null", k]}` if it does not
+  accept null: a missing member reads as null (5.6), which is then left out
+  as the field's null and its empty values are.
+- A transparent record type has no definition: its kind is its field's
+  kind. A kind has no quantization, so a transparent type whose field has
+  quantize or decimals cannot be exported.
+- A flattened field whose type is a record type encoded as a map adds that
+  type's fields, under the field's identity, to the object's fields, as its
+  entries are added to the map. A flattened field of any other type, such
+  as a map, an optional value or a tagged union, cannot be exported: no
+  object kind describes members that differ from value to value.
+- A tagged union is a tagged kind (5.8) with its style, `tag`, `content`
+  and `encode_as`. A variant is named by its name, with its label as its
+  `rename` where they differ, or its discriminant with `int`. A unit
+  variant has no kind, a newtype variant the kind of its type, a tuple
+  variant a tuple of its types' kinds, and a struct variant an object kind,
+  as a record type's. An untagged union is a union (5.7) of its variants'
+  kinds, a unit variant's being `"null"`.
+
+Export of a type MUST fail if it reaches a type that cannot be exported, a
+flattened field as above, two fields with equal keys, or an identity that
+is not valid (5.9).
+
 ## 6. Rust mapping
 
 This section is normative for the Rust crate `quiddity` only.
@@ -883,14 +1102,9 @@ each represented by a zero-sized type implementing `IdentityMarker`. A type
 encoded under identity `I` implements `Quiddity<I>`; `Quiddity` without a
 parameter means `Quiddity<Primary>`.
 
-An identity is not part of the hash input. It affects a digest only through
-the encoding it produces. Two identities that produce the same encoding of
-a value give that value the same digest.
-
-`value.quiddity()` is the digest of `value` under `Primary`.
-`value.quiddity_as::<I>()` is its digest under `I`. Both are computed as in
-4.1 and 4.2, with the domain of the type's implementation for that identity,
-if any.
+`value.quiddity()` is the digest of `value` under `Primary`, and
+`value.quiddity_as::<I>()` its digest under `I`, in the domain of the
+type's implementation for that identity, if any.
 
 ### 6.2 Standard library types
 
@@ -922,9 +1136,9 @@ encoding its elements or fields, if any, under the same `I`.
 | `Bound<T>` | `Included(x)`: map `{"Included": x}`; `Excluded(x)`: map `{"Excluded": x}`; `Unbounded`: string `Unbounded` |
 | `Duration` | integer: nanoseconds (2.6) |
 | `SystemTime` | integer: nanoseconds since the Unix epoch, negative before it (2.6) |
-| `IpAddr`, `Ipv4Addr`, `Ipv6Addr` | string: the address as text, as below |
-| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | string: the socket address as text, as below |
-| `OsStr`, `OsString`, `Path`, `PathBuf` | string: the platform's bytes, as below |
+| `IpAddr`, `Ipv4Addr`, `Ipv6Addr` | string: the address (2.8) |
+| `SocketAddr`, `SocketAddrV4`, `SocketAddrV6` | string: the socket address (2.8) |
+| `OsStr`, `OsString`, `Path`, `PathBuf` | string: the path (2.8); on a platform other than Unix and Windows, the bytes of `OsStr::as_encoded_bytes` |
 | `CStr`, `CString` | string: the bytes before the terminating NUL |
 
 `Vec<u8>` and `[u8; N]` are lists of integers, as they are in serde's JSON.
@@ -935,32 +1149,14 @@ Through the `serde` feature (6.7), a value is encoded as its `Serialize`
 impl writes it, which can differ from this table. For example, serde
 writes a `Duration` as the map `{"secs": s, "nanos": n}`.
 
-**Addresses.** An IPv4 address is in dotted decimal, such as `192.0.2.1`.
-An IPv6 address is in the text form of [RFC 5952], section 4: lowercase hex
-digits without leading zeros, the longest run of two or more zero groups
-written `::` (the first, among equally long runs), and no other
-compression. An IPv4-mapped address (`::ffff:0:0/96`) has its last 32 bits
-in dotted decimal, such as `::ffff:192.0.2.1`; no other address does, so
-`::192.0.2.1` is `::c000:201`. A socket address is `a:p` for an IPv4
-address `a` and port `p`, and `[a]:p` for an IPv6 address, or `[a%s]:p`
-with its scope ID `s` in decimal if that is not 0. The IPv6 flow label is
-not encoded.
-
-**Platform strings.** On Unix, an `OsStr` is its bytes. On Windows, it is
-the WTF-8 encoding (2.3) of its UTF-16 code units. On other platforms, it
-is the bytes of `OsStr::as_encoded_bytes`. On every platform, a path that
-is valid Unicode text is therefore its UTF-8 bytes, the same string as a
-`str` holding the same text. Paths are not normalized: `a/b`, `a//b`,
-`./a/b` and `a\b` are different strings.
-
 Known collapses, which follow from this table and match serde's JSON
 representation:
 
 - `Option<Option<T>>`: `Some(None)` and `None` are both null.
 - `Option<()>`: `Some(())` and `None` are both null.
 
-A `quiddity::Digest`, `Digest128` or `Digest64` used as a value is the
-string of its text form (4.4).
+A `quiddity::Digest`, `Digest128` or `Digest64` used as a value is a
+digest (2.8).
 
 Types requiring the `std` feature: `HashSet`, `HashMap`, `SystemTime`,
 `OsStr`, `OsString`, `Path` and `PathBuf`. Types requiring the `alloc`
@@ -969,83 +1165,39 @@ feature: `String`, `Box`, `Rc`, `Arc`, `Cow`, `Vec`, `VecDeque`,
 neither. An atomic type is implemented on targets that support atomic
 operations of its width.
 
-Every set and map type is encoded with its members or entries in canonical
-order (2.5), whatever its own iteration order.
-
 ### 6.3 Derived implementations: structs
 
-`#[derive(Quiddity)]` implements `Quiddity<Primary>`, and `Quiddity<I>` for
-each `I` listed in `identities(…)`. For each identity, the **participating
-fields** are the fields not skipped under that identity (6.5).
+`#[derive(Quiddity)]` declares a type (5.11) and implements
+`Quiddity<Primary>` for it, and `Quiddity<I>` for each `I` listed in
+`identities(…)`.
+
+| Struct form | Declared as |
+|---|---|
+| named fields | a record type, encoded as a map, or with `encode_as = list` as a list; with `transparent`, a transparent one |
+| newtype `struct S(T)` | a transparent record type |
+| tuple struct with two or more fields | the list of its fields' values |
+| unit struct, `struct S;` or `struct S();` | null |
 
 A field whose type is `PhantomData<T>` does not participate under any
 identity, as if it were skipped; an attribute on it has no effect. A newtype
-struct whose field is a `PhantomData<T>` is null, and a newtype variant whose
-field is a `PhantomData<T>` has the value null.
-
-| Struct form | Default encoding | Alternatives |
-|---|---|---|
-| named fields | map | `encode_as = list` |
-| tuple struct with two or more fields | list | |
-| newtype `struct S(T)` | the value of its field | |
-| unit struct | null | |
-
-- **Map.** One entry per participating field that is not omitted (6.5). The
-  key is the string of the field's name, or of its `rename` for that
-  identity. The value is the field's value. A struct encoded as a map is
-  equal to any map with the same entries, including a JSON object.
-- **List** (`encode_as = list`, or a tuple struct). The participating
-  fields' values, in declaration order. A struct encoded as a list is equal
-  to a tuple or list of the same values.
-- **`transparent`.** The struct is encoded as the value of its single
-  participating field. It is a compile error if, under any identity the
-  attribute applies to, the number of participating fields is not exactly
-  one. If that field's type is generic, instantiating it as `PhantomData`
-  is a compile error where the instantiated type is digested.
-
-It is a compile error if two participating fields have the same key under
-the same identity. A newtype struct whose field is skipped under an
-identity is null under that identity. A struct with named fields but none
-of them (`struct S {}`) is an empty map, as an object kind with no fields is
-(5.6), or with `encode_as = list` an empty list. A unit struct (`struct S;`)
-and a tuple struct with no fields (`struct S();`) are null.
+struct whose field does not participate under an identity is null under
+it. If a transparent struct's field has a generic type, instantiating it as
+`PhantomData` is a compile error where the instantiated type is digested.
 
 ### 6.4 Derived implementations: enums
 
-| `encode_as` | Unit variant | Newtype variant | Tuple variant | Struct variant |
-|---|---|---|---|---|
-| `string` (default) | string: name | map `{name: value}` | map `{name: [values]}` | map `{name: {fields}}` |
-| `int` | integer: discriminant | list `[discriminant, value]` | list `[discriminant, [values]]` | list `[discriminant, {fields}]` |
+An enum declares a tagged union (5.11). A unit variant is a unit variant;
+a variant with one unnamed field, a newtype variant; one with more, a tuple
+variant; one with named fields, a struct variant. Its style is set by `tag`
+(internal), `tag` with `content` (adjacent) or `untagged`, and is external
+without them. Its labels are set by `encode_as = string`, the default, or
+`int`. A variant's discriminant is its Rust discriminant, which Rust counts
+as 5.11 does. The styles are serde's, so an enum with the same serde
+attributes has the same digest through the `serde` feature (6.7).
 
-- The **name** is the variant's identifier, or its `rename`.
-- The **discriminant** is the variant's Rust discriminant: the value written
-  explicitly, or else one more than the previous variant's, the first being
-  0.
-- A struct variant's fields are encoded as a struct's (6.3), with the same
-  field attributes.
-
-**Tagging.** Without `tag`, `content` or `untagged`, an enum is externally
-tagged, as in the table above. The other styles are serde's, and an enum
-with the same serde attributes has the same digest through the `serde`
-feature (6.7). The **label** of a variant is its name, or with
-`encode_as = int` its discriminant.
-
-| Attributes | Unit variant | Struct variant | Newtype and tuple variants |
-|---|---|---|---|
-| `tag = "t"` (internal) | map `{t: label}` | the map of its fields, with the entry `t: label` added | compile error |
-| `tag = "t", content = "c"` (adjacent) | map `{t: label}` | map `{t: label, c: {fields}}` | map `{t: label, c: value}`, the value as in the table above |
-| `untagged` | null | map `{fields}` | the value as in the table above |
-
-It is a compile error if: `content` is given without `tag`, or equals it;
-`untagged` is combined with `tag`, `content` or `encode_as = int`; under
-internal tagging, a field's key equals the tag; or, under `untagged`, two
-variants are unit variants, struct variants with the same keys, tuple
-variants with the same number of fields, or newtype variants of the same
-type, since nothing would tell them apart. Struct variants with different
-keys are told apart by their keys, as objects in a union are (5.7);
-variants that the syntax does not show to overlap are checked when the
-identity is exported (6.8).
-
+`content` without `tag` is a compile error. Untagged variants that overlap
+(5.11) in a way the syntax does not show are found only when the identity
+is exported (6.8).
 
 ### 6.5 Attributes
 
@@ -1062,53 +1214,53 @@ name, the last segment of their path with any generic arguments, so
 `skip(Meaning)` and `skip(crate::Meaning)` name the same identity; it is a
 compile error for two identities in `identities(…)` to have the same name.
 
-Type attributes:
+Type attributes, and the 5.11 forms and options they declare:
 
-| Attribute | Meaning |
+| Attribute | Declares |
 |---|---|
-| `identities(I, …)` | The type also implements `Quiddity<I>` for each listed `I`. |
-| `domain = "L"` | The type's digests are in the domain `L` (4.2). `L` MUST be non-empty. |
-| `transparent` | See 6.3. |
-| `rename_all = "c"` | On a struct, each field's key is its name in the case convention `c`; on an enum, each variant's name is. The conventions and their rules are serde's: `lowercase`, `UPPERCASE`, `PascalCase`, `camelCase`, `snake_case`, `SCREAMING_SNAKE_CASE`, `kebab-case` and `SCREAMING-KEBAB-CASE`, applied to field names as snake_case and to variant names as PascalCase. A field's or variant's `rename` takes precedence. It does not apply to the fields of struct variants. |
-| `encode_as = map \| list` | Structs with named fields (6.3). `encode_as = set` applies to fields only. |
-| `encode_as = string \| int` | Enums (6.4). |
-| `tag = "t"` | Enums: internally tagged, or with `content` adjacently tagged (6.4). |
-| `content = "c"` | Enums: adjacently tagged, with `tag` (6.4). |
-| `untagged` | Enums: untagged (6.4). |
-| `encode_as = display` | The value is the string produced by the type's `Display` impl. |
-| `encode_as = serde` | The value is produced from the type's `Serialize` impl (6.7). Requires the `serde` feature. |
+| `identities(I, …)` | the type's other identities, each a marker type implementing `IdentityMarker` |
+| `domain = "L"` | the type's domain |
+| `rename_all = "c"` | the case convention: on a struct, of its fields; on an enum, of its variants, not of its struct variants' fields |
+| `encode_as = map \| list` | a struct with named fields encoded as a map or a list |
+| `encode_as = string \| int` | an enum's labels |
+| `tag = "t"`, `content = "c"`, `untagged` | an enum's style (6.4) |
+| `transparent` | a transparent record type |
+| `encode_as = display` | Rust only: the value is the string the type's `Display` impl produces |
+| `encode_as = serde` | Rust only: the value is produced by the type's `Serialize` impl (6.7); requires the `serde` feature |
 
-Field attributes:
+Field attributes, the 5.11 options they declare, and the types a field
+with them MUST have, otherwise a compile error:
 
-| Attribute | Meaning |
-|---|---|
-| `skip` | The field does not participate. |
-| `rename = "k"` | The field's key is `k`. |
-| `identity = J` | The field's value is encoded under the field type's identity `J`: a derived value directly, and the derived values a sequence, set, map or `Option` holds, which are encoded under `J` as their container is. Without it, a field's value is encoded under the field type's primary identity, whatever identity the enclosing type is being encoded under. |
-| `with = path` | The field's value is encoded by calling `path(&field, &mut Encoder)`. |
-| `omit_none` | When the field is null, the field's entry is omitted: `None`, `()`, a `serde_json::Value` that is `Null`, or such a value behind a reference or smart pointer. `Some(x)` is not omitted, even when `x` is null. The field's type MUST be one of these; otherwise compile error. |
-| `omit_empty` | When the field's value, under the identity it is written with, is null, or an empty string, list, set or map, the field's entry is omitted; for an `Option<T>`, when it is `None`, or `Some` of such a value. A derived struct's value is empty when it has no fields, or when all of them are omitted. The field's type MUST be one that can be empty: one that encodes as a string, list, set or map, a derived struct or enum, or an `Option` of one; otherwise compile error (an integer or a bool is never empty). |
-| `omit_if = path` | When `path(&field)` returns `true`, the field's entry is omitted. |
-| `quantize = q` | The field's value is quantized to a multiple of `q` (5.6). The field's type MUST be an integer type, `Duration` or `SystemTime` (in nanoseconds), or an `Option` of one; otherwise compile error. |
-| `decimals = d` | The field's value is quantized to a multiple of `10^−d` (5.6), `d` from −300 to 300. The field's type MUST be `f32`, `f64` or an `Option` of one; otherwise compile error. An `f32` stands for the shortest decimal that rounds to it as a binary32. |
-| `encode_as = set` | The field's value is a set of the items of the sequence it holds, each encoded under its primary identity. The field's type MUST be a sequence or a set (`Vec<T>`, `VecDeque<T>`, `LinkedList<T>`, `[T]`, `[T; N]`, `BTreeSet<T>`, `HashSet<T>`, `IndexSet<T>`, or a reference or `Box` of one); otherwise compile error. Other types that can be iterated, such as `Option<T>`, `Result<T, E>` and `Bytes`, are not sequences: their items would be zero or one value, or byte integers. |
-| `encode_as = display` | As the type attribute, for the field's value. |
-| `encode_as = serde` | As the type attribute, for the field's value. |
+| Attribute | Declares | The field's type |
+|---|---|---|
+| `skip` | skip | any |
+| `rename = "k"` | rename | any, in a field with a name |
+| `identity = J` | identity `J` | a derived type, or a sequence, set, map or `Option` holding them |
+| `omit_none` | omit when null | `Option<T>`, `()`, a `serde_json::Value`, or one of these behind a reference or smart pointer |
+| `omit_empty` | omit when empty | one that encodes as a string, list, set or map, a derived type, or an `Option` of one |
+| `quantize = q` | quantize | an integer type, `Duration` or `SystemTime` (in nanoseconds), or an `Option` of one |
+| `decimals = d` | decimals | `f32`, `f64`, or an `Option` of one; an `f32` stands for the shortest decimal that rounds to it as a binary32 |
+| `encode_as = set` | set | `Vec<T>`, `VecDeque<T>`, `LinkedList<T>`, `[T]`, `[T; N]`, `BTreeSet<T>`, `HashSet<T>`, `IndexSet<T>`, or a reference or `Box` of one. `Option<T>`, `Result<T, E>` and `Bytes` are not sequences, though they can be iterated. |
+| `flatten` | flatten | one whose value can be a map: a struct with named fields encoded as a map, an enum, a map, a type with `encode_as = serde`, or an `Option`, reference or smart pointer of one. Requires the `alloc` feature. |
+| `with = path` | Rust only: the value is written by `path(&field, &mut Encoder)` | any |
+| `omit_if = path` | Rust only: the entry is omitted when `path(&field)` returns `true` | any |
+| `encode_as = display`, `encode_as = serde` | Rust only: as the type attributes, for the field's value | as the type attributes |
 
-Variant attributes: `rename = "name"` only.
+Variant attributes: `rename = "name"`, the variant's rename.
 
-**Omission.** An omitted field contributes no entry to the map, and is
-not counted. A field is omitted when its `omit_none`, `omit_empty` or
-`omit_if` condition holds under the identity being encoded. Each condition
-is evaluated at most once per encoding. `omit_none`, `omit_empty` and
-`omit_if` on a struct encoded as a list are compile errors.
-
-**Applicability.** `encode_as = map | list` on anything but a struct with
-named fields, and `encode_as = string | int` on anything but an enum, are
-compile errors. So are: `transparent` on an enum; `rename` on a tuple
-field; more than one of `with`, `encode_as` and `identity` on a field under
-the same identity; a scope list naming an identity not declared in
-`identities(…)`; and an attribute given twice for the same identity.
+**Errors.** Where 5.11 makes a declaration or a value an error, the derive
+gives a compile error if the type's syntax shows it, such as two fields
+with the same key. Otherwise digesting the value panics, since `quiddity()`
+returns no error: for example, a key written twice through a flattened
+field. These are compile errors too: `encode_as = map | list` on anything
+but a struct with named fields, and `encode_as = string | int` on anything
+but an enum; `transparent` on an enum; `rename` or `flatten` on a tuple
+field; `omit_if` in a struct encoded as a list or transparent, or with
+`flatten`; `with` or `encode_as` with `flatten`; more than one of `with`,
+`encode_as` and `identity` on a field under the same identity, except
+`encode_as = set` with `identity`; a scope list
+naming an identity not declared in `identities(…)`; and an attribute given
+twice for the same identity.
 
 ### 6.6 Optional features
 
@@ -1116,11 +1268,12 @@ the same identity; a scope list naming an identity not declared in
 |---|---|---|
 | `serde_json` | `Value`, `Map`, `Number` | see below |
 | `indexmap` | `IndexMap<K, V, S>`, `IndexSet<T, S>` | map, set |
-| `uuid` | `Uuid` | string: hyphenated, lowercase, e.g. `67e55044-10b1-426f-9247-bb680e5fe0c8` |
+| `uuid` | `Uuid` | string: the UUID (2.8) |
 | `bytes` | `Bytes`, `BytesMut` | string: the bytes |
 | `url` | `Url` | string: `Url::as_str()` |
 | `chrono` | `DateTime<Tz>`, `NaiveDateTime` | integer: nanoseconds since the Unix epoch (2.6); a `NaiveDateTime` as if in UTC |
 | `chrono` | `NaiveTime`, `TimeDelta` | integer: nanoseconds (2.6); a `NaiveTime` since midnight |
+| `chrono` | `NaiveDate` | string: the date (2.8) |
 
 `serde_json::Value`:
 
@@ -1206,13 +1359,13 @@ exported identity.
 | `()` | `"null"` |
 | `Option<T>` | `{"union": ["null", T]}`, flattened (5.7) |
 | `Vec<T>`, slices, arrays, `VecDeque<T>`, `LinkedList<T>` | `{"list": T}` |
-| a field with `encode_as = set` | `{"set": T}` |
 | tuples | `{"tuple": [T1, …, Tn]}` |
 | `BTreeSet<T>`, `HashSet<T>`, `IndexSet<T>` | `{"set": T}` |
 | `BTreeMap<K, V>`, `HashMap<K, V>`, `IndexMap<K, V>` | `{"map": {"key": K, "value": V}}` |
 | pointers, `Wrapping`, `Saturating`, `Reverse`, `Cell`, atomics | the kind of the type they hold |
 | `Duration`, `TimeDelta`, `NaiveTime` | `{"duration": {}}` |
 | `SystemTime`, `DateTime<Tz>`, `NaiveDateTime` | `{"instant": {}}` |
+| `NaiveDate` | `"string"` |
 | `Bytes`, `BytesMut`, `CStr`, `CString` | `{"bytes": {}}` |
 | `Result<T, E>`, `Bound<T>` | tagged unions with the variants `Ok` and `Err`, and `Included`, `Excluded` and `Unbounded` |
 | the range types | objects with the fields `start` and `end`, as they have |
@@ -1221,33 +1374,18 @@ exported identity.
 | `serde_json::Value` | `"any"` |
 | `serde_json::Map` | `{"map": {"key": "string", "value": "any"}}` |
 | `serde_json::Number` | `"number"` |
-| a derived struct or enum | `{"ref": name}`, with the type's kind under the field's identity added to `definitions` |
+| a derived struct or enum | as 5.11 gives |
 
-A field with `quantize` or `decimals` exports with the same member. A field
-with `omit_none` exports with the condition `"none"`. A field with
-`omit_empty` exports as `{"union": ["null", k]}` with the conditions
-`"none"` and `"empty"`: serde leaves such a field out when told to skip
-empty values (`skip_serializing_if`), and a missing member reads as null
-(5.6), which is then omitted as the empty value would have been, and as
-the field's null is.
-
-A derived struct with named fields exports as an object kind, with
-`order` if it is encoded as a list; a newtype or transparent struct as the
-kind of its field; a tuple struct as a tuple; a unit struct as `"null"`; an
-enum as a tagged union in its style, or an untagged enum as a union. A
-definition's name is the type's name, followed by `/` and the identity's
-name if that is not `Primary`: its marker type's name in snake_case
-(`Meaning` is `meaning`, `ShortForm` is `short_form`), as other languages
-name identities, so that a type exported by each has one name. Types with
+A tuple struct exports as a tuple of its fields' kinds, and a unit struct
+as `"null"`. An identity's name (5.11) is its marker type's name in
+snake_case: `Meaning` is `meaning`, `ShortForm` is `short_form`. Types with
 the same name are told apart by their module paths.
 
-`construct_identity()` returns an error if the identity uses `with`,
-`omit_if = path`, `encode_as = display` or `encode_as = serde`, which have
-no JSON form; if it reaches a type whose serde JSON form no kind
-describes (`Infallible`); if it reaches a type whose
-implementation does not provide `construct_identity()`; or if the identity
-it would return is not valid (5.9), as when an untagged enum has two
-variants that a union cannot tell apart.
+`construct_identity()` returns an error where 5.11 says export fails; if
+the identity uses `with`, `omit_if = path`, `encode_as = display` or
+`encode_as = serde`, which have no JSON form; if it reaches a type whose
+serde JSON form no kind describes (`Infallible`); or if it reaches a type
+whose implementation does not provide `construct_identity()`.
 
 ## 7. Conformance
 
@@ -1268,6 +1406,11 @@ notation for values. The file has these sections:
   normalization, so they also test 2.2. Text that contains surrogates is
   given as a list of code points, since JSON cannot hold it, so it also
   tests 2.3.
+- `types`: values of the types of 2.8, such as dates and IP addresses,
+  each given by its parts (a date by its year, month and day), with its
+  data-model value, its encoding and its digest. `test-vectors/qtypes.py`
+  describes the parts. A harness makes each value in every type its
+  language has for such values, and each MUST digest as the case says.
 - `domains`: a value, a domain label, and the digest in that domain in each
   text form.
 - `json`: a JSON text and its digest under the mapping of 2.7. Texts with
@@ -1289,13 +1432,17 @@ notation for values. The file has these sections:
 - `text_forms`: strings to be parsed as digest text, whether each is valid,
   and whether accepting or rejecting it is required (`MUST`) or recommended
   (`SHOULD`).
-- `declared`: types declared in a neutral notation, with the options that
-  implementations' declared types (section 6 for Rust) share and that an
-  identity's JSON form has no member for, such as skipping or renaming a
-  field under some identities, a case convention for keys, flattening, and
-  a nested value under one of its type's identities; and values of them,
-  with each value's digest under every identity of its type, or `error:
-  true`. `test-vectors/qdecl.py` describes the notation and gives the
+- `declared`: types declared in a neutral notation, with the forms and
+  options of 5.11: record types encoded as maps or lists or transparent, tagged unions in
+  each style, and the options an identity's JSON form has no member for,
+  such as skipping or renaming a field under some identities, a case
+  convention for keys, flattening, and a nested value under one of its
+  type's identities; and
+  values of them, with each value's digest under each identity of its
+  type, and `errors` naming the identities under which digesting the value
+  MUST fail. Each entry also has the root type's exported identity under
+  each of its identities (`exports`), and `export_errors` naming those
+  under which export MUST fail (5.11). `test-vectors/qdecl.py` describes the notation and gives the
   values the digests are computed from. It applies to implementations with
   declared types, which translate the declarations into their own.
 

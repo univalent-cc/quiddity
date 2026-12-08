@@ -179,6 +179,29 @@ pub(crate) fn check_export<T: Quiddity>(vector: &str) {
     );
 }
 
+/// The type's exported identity under `I` (spec 5.11) means what the
+/// vector's identity means.
+pub(crate) fn check_export_under<T: Quiddity<I>, I: quiddity::IdentityMarker>(vector: &str) {
+    let exported =
+        <T as Quiddity<I>>::construct_identity().unwrap_or_else(|e| panic!("not exported: {e}"));
+    let expected = Identity::from_json(&serde_json::from_str(vector).unwrap()).unwrap();
+    assert_eq!(
+        serde_json::to_string_pretty(&inlined(&exported)).unwrap(),
+        serde_json::to_string_pretty(&inlined(&expected)).unwrap(),
+        "\nexported (left) and the vector's identity (right), refs inlined"
+    );
+}
+
+/// The type's identity under `I` cannot be exported (spec 5.11).
+pub(crate) fn check_no_export_under<T: Quiddity<I>, I: quiddity::IdentityMarker>() {
+    if let Ok(exported) = <T as Quiddity<I>>::construct_identity() {
+        panic!(
+            "exported, but MUST fail:\n{}",
+            serde_json::to_string_pretty(&exported).unwrap()
+        );
+    }
+}
+
 /// Each native value's derived digest is the vector's.
 pub(crate) fn check_digest<T: Quiddity>(cases: Vec<(&str, T, &str)>) {
     let failures: Vec<String> = cases

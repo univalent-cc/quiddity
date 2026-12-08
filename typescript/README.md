@@ -59,7 +59,8 @@ model says more than JSON, it is kept:
 | `Temporal.PlainDateTime` | instant: as if it were in UTC |
 | `Temporal.Duration` | duration: integer nanoseconds, with a month of 2 629 746 seconds, the mean Gregorian month |
 | `Temporal.PlainTime` | duration: nanoseconds since midnight |
-| `Temporal.PlainDate` | string, ISO 8601 |
+| `Temporal.PlainDate` | string: the day in ISO 8601, `2024-01-15`, whatever its calendar |
+| `Temporal.PlainYearMonth`, `Temporal.PlainMonthDay` | string: `2024-01`, `01-15`; in a calendar other than ISO 8601, an error |
 | `Digest`, `URL` | string: its text |
 | an instance of a class with a static identity | as its identity reads it |
 
@@ -335,8 +336,11 @@ hashes.
 
 ```sh
 npm install
-npm test               # builds, type-checks the tests, and runs them
-npm run test:temporal  # the Temporal tests, on Node 24 with --harmony-temporal
+npm test  # builds, type-checks the tests, and runs them
 ```
+
+The tests need Node 24 or later, whose `--harmony-temporal` gives them
+Temporal: the Temporal tests fail, rather than pass unrun, on a runtime
+without it.
 
 The tests include the language-neutral vectors in `../test-vectors/`.

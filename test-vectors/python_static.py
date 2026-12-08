@@ -96,7 +96,7 @@ APPROVED = {
     ("values", "path forms", PATH_FORM),
     # No attribute is named "", and Rename("") is refused.
     ("declared", "object: a field named with the empty string"),
-    # A static omit_empty leaves out null too (spec 6.5).
+    # A static omit_empty leaves out null too (spec 5.11).
     ("values", "object: omit empty on each kind of empty value", qdecl.EMPTY_KEEPS_NULL),
     ("types values", "object: omit empty on each kind of empty value", qdecl.EMPTY_KEEPS_NULL),
 }
@@ -655,7 +655,9 @@ def generate():
                          f"    identity = q.Identity({root_type}){with_domain}\n"
                          f"    check_export(identity, {vector})\n"
                          f"    check_types(\n        identity,\n        [\n{rows}        ],\n    )\n")
-    decl_defs, decl_tests = declared(vectors)
+    decl_defs, decl_tests, decl_exceptions = declared(vectors)
+    exceptions.update(decl_exceptions)
+    report += [f"# declared: {k[1]}: {k[2]}" for k in decl_exceptions]
     out = [HEADER.format(sha=sha)]
     if consts:
         out.append("# Kinds that Python has no type for, written as identities, which an\n"
@@ -671,76 +673,143 @@ def generate():
     return "\n\n".join(out), exceptions
 
 
+def field_markers(f):
+    markers = []
+    skip = f.get("skip")
+    if skip is True:
+        markers.append("q.Skip()")
+    elif isinstance(skip, list):
+        markers.append(f"q.Skip({', '.join(map(repr, skip))})")
+    rename = f.get("rename")
+    if isinstance(rename, str):
+        markers.append(f"q.Rename({rename!r})")
+    elif isinstance(rename, dict):
+        markers += [f"q.Rename({k!r}, {n!r})" for n, k in rename.items()]
+    markers += [f"q.Nested({x!r}, {n!r})" for n, x in f.get("identity", {}).items()]
+    if f.get("flatten"):
+        markers.append("q.Flatten()")
+    if "none" in f.get("omit", []):
+        markers.append("q.OmitNone()")
+    if "empty" in f.get("omit", []):
+        markers.append("q.OmitEmpty()")
+    if f.get("set"):
+        markers.append("q.AsSet()")
+    if "quantize" in f:
+        markers.append(f"q.Quantize({f['quantize']})")
+    if "decimals" in f:
+        markers.append(f"q.Decimals({f['decimals']})")
+    return markers
+
+
+def decl_class(name, t, fields, prefix, types, base="", opts=()):
+    lines = []
+    for f in fields:
+        ann = decl_type(f["type"], prefix, types)
+        markers = field_markers(f)
+        if markers:
+            ann = f"Annotated[{ann}, {', '.join(markers)}]"
+        lines.append(f"    {f['name']}: {ann!r}\n")
+    opts = list(opts)
+    if "domain" in t:
+        opts.append(f"domain={t['domain']!r}")
+    if "rename_all" in t and "variants" not in t:
+        opts.append(f"rename_all={t['rename_all']!r}")
+    if t.get("identities") and not base:
+        opts.append(f"identities={t['identities']!r}")
+    if t.get("encode_as") == "list":
+        opts.append('encode_as="list"')
+    if t.get("transparent"):
+        opts.append("transparent=True")
+    deco = f"@q.digestible({', '.join(opts)})\n" if opts else ""
+    head = f"class {name}({base}):\n" if base else f"class {name}:\n"
+    return f"{deco}@dataclass(eq=False)\n" + head + ("".join(lines) or "    pass\n")
+
+
+def union_classes(name, t, prefix, types):
+    """A tagged union as a base class with @digestible's style options, and
+    a subclass for each variant, named as the variant is."""
+    opts = [f"style={t.get('style', 'external')!r}"]
+    for o in ("tag", "content", "rename_all", "domain"):
+        if o in t:
+            opts.append(f"{o}={t[o]!r}")
+    if t.get("encode_as") == "int":
+        opts.append('encode_as="int"')
+    if t.get("identities"):
+        opts.append(f"identities={t['identities']!r}")
+    out = [f"@q.digestible({', '.join(opts)})\nclass {name}:\n    pass\n"]
+    for v in t["variants"]:
+        vopts = []
+        if "rename" in v:
+            vopts.append(f"label={v['rename']!r}")
+        if "discriminant" in v:
+            vopts.append(f"label={v['discriminant']!r}")
+        if "type" in v:
+            vopts.append("transparent=True")
+            fields = [{"name": "value", "type": v["type"]}]
+        elif "types" in v:
+            vopts.append('encode_as="list"')
+            fields = [{"name": f"f{n}", "type": x} for n, x in enumerate(v["types"])]
+        else:
+            fields = v.get("fields", [])
+        out.append(decl_class(v["name"], {}, fields, prefix, types, base=name, opts=vopts))
+    return out
+
+
 def declared(vectors):
     """The `declared` vectors (qdecl.py) as declared classes, and their tests:
-    each value's digest under every identity of the root type, or, for a
-    value that cannot be digested, that digesting it is an error."""
-    defs, tests = [], []
+    each value's digest under each identity of the root type, or, where it
+    cannot be digested, that digesting it is an error; and the root type's
+    exported identity under each identity, or that exporting it is an
+    error. A tagged union is a class with @digestible's style, and its
+    variants its subclasses; the types of an entry with one are defined in a
+    class of their own, so that each variant's class has its name."""
+    defs, tests, exceptions = [], [], {}
     for i, entry in enumerate(vectors["declared"]):
-        types, root = entry["types"], entry["root"]
-        prefix = f"D{i:03}_"
+        types, root, name = entry["types"], entry["root"], entry["name"]
+        unions = any("variants" in t for t in types.values())
+        prefix = f"D{i:03}." if unions else f"D{i:03}_"
+        classes = []
         for tname, t in types.items():
-            lines = []
-            for f in t["fields"]:
-                markers = []
-                skip = f.get("skip")
-                if skip is True:
-                    markers.append("q.Skip()")
-                elif isinstance(skip, list):
-                    markers.append(f"q.Skip({', '.join(map(repr, skip))})")
-                rename = f.get("rename")
-                if isinstance(rename, str):
-                    markers.append(f"q.Rename({rename!r})")
-                elif isinstance(rename, dict):
-                    markers += [f"q.Rename({k!r}, {n!r})" for n, k in rename.items()]
-                markers += [f"q.Nested({x!r}, {n!r})" for n, x in f.get("identity", {}).items()]
-                if f.get("flatten"):
-                    markers.append("q.Flatten()")
-                if "none" in f.get("omit", []):
-                    markers.append("q.OmitNone()")
-                if "empty" in f.get("omit", []):
-                    markers.append("q.OmitEmpty()")
-                if f.get("set"):
-                    markers.append("q.AsSet()")
-                if "quantize" in f:
-                    markers.append(f"q.Quantize({f['quantize']})")
-                if "decimals" in f:
-                    markers.append(f"q.Decimals({f['decimals']})")
-                ann = decl_type(f["type"], prefix)
-                if markers:
-                    ann = f"Annotated[{ann}, {', '.join(markers)}]"
-                lines.append(f"    {f['name']}: {ann!r}\n")
-            opts = []
-            if "domain" in t:
-                opts.append(f"domain={t['domain']!r}")
-            if "rename_all" in t:
-                opts.append(f"rename_all={t['rename_all']!r}")
-            if t.get("identities"):
-                opts.append(f"identities={t['identities']!r}")
-            deco = f"@q.digestible({', '.join(opts)})\n" if opts else ""
-            defs.append(f"{deco}@dataclass(eq=False)\nclass {prefix}{tname}:\n" + "".join(lines))
+            if "variants" in t:
+                classes += union_classes(tname if unions else f"{prefix}{tname}", t, prefix, types)
+            else:
+                classes.append(decl_class(tname if unions else f"{prefix}{tname}", t, t["fields"],
+                                          prefix, types))
+        if unions:
+            body = "\n".join(c for c in classes)
+            defs.append(f"class D{i:03}:\n" + "".join(f"    {line}\n" if line else "\n"
+                                                         for line in body.splitlines()))
+        else:
+            defs += classes
         body = []
         for c in entry["cases"]:
             v = decl_value(types, {"declared": root}, c["value"], prefix)
-            if c.get("error"):
-                body.append(f"    with pytest.raises(q.QuiddityError):\n        q.digest({v})\n")
-                continue
             for ident_name, d in c["digests"].items():
                 body.append(f"    assert str(q.digest({v}, {ident_name!r})) == {d!r}\n")
-        tests.append(f"def test_declared_{i:03}_{ident(entry['name'])}() -> None:\n" + "".join(body))
-    return defs, tests
+            for ident_name in c["errors"]:
+                body.append(f"    with pytest.raises(q.QuiddityError):\n        q.digest({v}, {ident_name!r})\n")
+        tests.append(f"def test_declared_{i:03}_{ident(name)}() -> None:\n" + "".join(body))
+        body = []
+        for ident_name, identity in entry["exports"].items():
+            body.append(f"    check_export(q.identity_of({prefix}{root}, {ident_name!r}), "
+                        f"{py_str(json.dumps(identity))})\n")
+        for ident_name in entry["export_errors"]:
+            body.append(f"    with pytest.raises(q.QuiddityError):\n"
+                        f"        q.identity_of({prefix}{root}, {ident_name!r})\n")
+        tests.append(f"def test_declared_{i:03}_{ident(name)}_export() -> None:\n" + "".join(body))
+    return defs, tests, exceptions
 
 
-def decl_type(t, prefix):
+def decl_type(t, prefix, types=None):
     if isinstance(t, str):
         return {"string": "str", "integer": "int", "number": "float", "bool": "bool"}[t]
     (kind, inner), = t.items()
     if kind == "list":
-        return f"list[{decl_type(inner, prefix)}]"
+        return f"list[{decl_type(inner, prefix, types)}]"
     if kind == "optional":
-        return f"{decl_type(inner, prefix)} | None"
+        return f"{decl_type(inner, prefix, types)} | None"
     if kind == "map":
-        return f"dict[str, {decl_type(inner, prefix)}]"
+        return f"dict[str, {decl_type(inner, prefix, types)}]"
     return f"{prefix}{inner}"
 
 
@@ -759,8 +828,20 @@ def decl_value(types, t, v, prefix):
         return decl_value(types, inner, v, prefix)
     if kind == "map":
         return "{" + ", ".join(f"{k!r}: {decl_value(types, inner, x, prefix)}" for k, x in v.items()) + "}"
+    decl = types[inner]
+    if "variants" in decl:
+        variant = next(x for x in decl["variants"] if x["name"] == v["variant"])
+        cls = f"{prefix}{variant['name']}"
+        if "type" in variant:
+            return f"{cls}(value={decl_value(types, variant['type'], v['value'], prefix)})"
+        if "types" in variant:
+            return f"{cls}(" + ", ".join(f"f{n}={decl_value(types, x, y, prefix)}"
+                                         for n, (x, y) in enumerate(zip(variant["types"], v["value"], strict=True))) + ")"
+        fields = ", ".join(f"{f['name']}={decl_value(types, f['type'], v['value'].get(f['name']), prefix)}"
+                           for f in variant.get("fields", []))
+        return f"{cls}({fields})"
     fields = ", ".join(f"{f['name']}={decl_value(types, f['type'], v.get(f['name']), prefix)}"
-                       for f in types[inner]["fields"])
+                       for f in decl["fields"])
     return f"{prefix}{inner}({fields})"
 
 

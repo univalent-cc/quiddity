@@ -1,6 +1,6 @@
 //! `IsEmpty` and `Nullable`, used by the derive's `omit_empty` and
 //! `omit_none`: whether a value can be an empty string, list, set or map,
-//! and whether it is null (spec 6.5).
+//! and whether it is null (spec 5.11).
 
 /// The types that can be empty: those that encode as a string, list, set or
 /// map, and derived types, so that `omit_empty` on any other type (an
@@ -87,8 +87,10 @@ can_be_empty! {
     [T: IsEmpty + alloc::borrow::ToOwned + ?Sized] alloc::borrow::Cow<'_, T>;
 }
 
-/// Whether a value is null. Implemented for the types that can encode as
-/// null, so that `omit_none` on any other type fails to compile.
+/// The types that can be null, so that `omit_none` on any other type fails
+/// to compile. `is_null` lets the derive skip a value such as `None` without
+/// encoding it; whether any other value is null is decided by its encoding,
+/// as the derive writes it.
 #[diagnostic::on_unimplemented(
     message = "`omit_none` applies only to types that can be null \
                (`Option`, `()`, `serde_json::Value`, …), not `{Self}`",
@@ -99,8 +101,8 @@ pub trait Nullable {
     fn is_null(&self) -> bool;
 }
 
-/// `None`. `Some(x)` is not null even when `x` encodes as null, as with
-/// `Some(None)`.
+/// `None`. Whether a `Some(x)` is null, as `Some(None)` is, depends on `x`:
+/// the derive finds it from the value's encoding.
 impl<T> Nullable for Option<T> {
     fn is_null(&self) -> bool {
         self.is_none()

@@ -3331,6 +3331,890 @@
       ]
     }
   ],
+  "types": [
+    {
+      "name": "a date",
+      "type": "date",
+      "of": {
+        "year": 2024,
+        "month": 1,
+        "day": 15
+      },
+      "value": {
+        "string": "2024-01-15"
+      },
+      "encoding": "323032342d30312d3135000000000000000a20",
+      "digest": "sha256:1f3e453c6363f5a847d3b6f76599f194ca3f3222bb6b7efac26077815934d98e",
+      "digest128": "sha256-128:1f3e453c6363f5a847d3b6f76599f194",
+      "digest64": "sha256-64:1f3e453c6363f5a8"
+    },
+    {
+      "name": "the first date of year 1",
+      "type": "date",
+      "of": {
+        "year": 1,
+        "month": 1,
+        "day": 1
+      },
+      "value": {
+        "string": "0001-01-01"
+      },
+      "encoding": "303030312d30312d3031000000000000000a20",
+      "digest": "sha256:9079bd8bb9b473778e3cabbcdfa14a15c9a40c6097b7faa7b368749394e04246",
+      "digest128": "sha256-128:9079bd8bb9b473778e3cabbcdfa14a15",
+      "digest64": "sha256-64:9079bd8bb9b47377"
+    },
+    {
+      "name": "the last date of year 9999",
+      "type": "date",
+      "of": {
+        "year": 9999,
+        "month": 12,
+        "day": 31
+      },
+      "value": {
+        "string": "9999-12-31"
+      },
+      "encoding": "393939392d31322d3331000000000000000a20",
+      "digest": "sha256:7cc37a5e8011676b7e2790e83effc8c0bc0e1c0c8e3e7c2336b50924b7364abe",
+      "digest128": "sha256-128:7cc37a5e8011676b7e2790e83effc8c0",
+      "digest64": "sha256-64:7cc37a5e8011676b"
+    },
+    {
+      "name": "a date in year 0, a leap year",
+      "type": "date",
+      "of": {
+        "year": 0,
+        "month": 2,
+        "day": 29
+      },
+      "value": {
+        "string": "0000-02-29"
+      },
+      "encoding": "303030302d30322d3239000000000000000a20",
+      "digest": "sha256:d6272ec7385c21c6368d021c35c09e13f16739a7042877ded236a724cf12abe7",
+      "digest128": "sha256-128:d6272ec7385c21c6368d021c35c09e13",
+      "digest64": "sha256-64:d6272ec7385c21c6",
+      "tags": [
+        "year-outside-1-to-9999"
+      ]
+    },
+    {
+      "name": "a date after year 9999",
+      "type": "date",
+      "of": {
+        "year": 10000,
+        "month": 1,
+        "day": 1
+      },
+      "value": {
+        "string": "+010000-01-01"
+      },
+      "encoding": "2b3031303030302d30312d3031000000000000000d20",
+      "digest": "sha256:88999b93e44893de1ddefc9a23bb72d19496bcfa22238397f942658d09c61334",
+      "digest128": "sha256-128:88999b93e44893de1ddefc9a23bb72d1",
+      "digest64": "sha256-64:88999b93e44893de",
+      "tags": [
+        "year-outside-1-to-9999"
+      ]
+    },
+    {
+      "name": "a date before year 0",
+      "type": "date",
+      "of": {
+        "year": -1,
+        "month": 12,
+        "day": 31
+      },
+      "value": {
+        "string": "-000001-12-31"
+      },
+      "encoding": "2d3030303030312d31322d3331000000000000000d20",
+      "digest": "sha256:ad86fbeb2229739216bfa8e299a13a525af9b828f7da44f5c29728a9556fdca3",
+      "digest128": "sha256-128:ad86fbeb2229739216bfa8e299a13a52",
+      "digest64": "sha256-64:ad86fbeb22297392",
+      "tags": [
+        "year-outside-1-to-9999"
+      ]
+    },
+    {
+      "name": "a year and month",
+      "type": "year_month",
+      "of": {
+        "year": 2024,
+        "month": 1
+      },
+      "value": {
+        "string": "2024-01"
+      },
+      "encoding": "323032342d3031000000000000000720",
+      "digest": "sha256:5a68fc90e88ecda3146097012b299ca41bd5382e93782a6ec5ca51df17502992",
+      "digest128": "sha256-128:5a68fc90e88ecda3146097012b299ca4",
+      "digest64": "sha256-64:5a68fc90e88ecda3"
+    },
+    {
+      "name": "a year and month after year 9999",
+      "type": "year_month",
+      "of": {
+        "year": 10000,
+        "month": 1
+      },
+      "value": {
+        "string": "+010000-01"
+      },
+      "encoding": "2b3031303030302d3031000000000000000a20",
+      "digest": "sha256:7f91b04901bdde0010f056ffcd78a5e3085c0e5f5c1a3f9588755d3576c6d750",
+      "digest128": "sha256-128:7f91b04901bdde0010f056ffcd78a5e3",
+      "digest64": "sha256-64:7f91b04901bdde00"
+    },
+    {
+      "name": "a month and day",
+      "type": "month_day",
+      "of": {
+        "month": 2,
+        "day": 29
+      },
+      "value": {
+        "string": "02-29"
+      },
+      "encoding": "30322d3239000000000000000520",
+      "digest": "sha256:6df52ea5ef86bd6706a28b0db701bcd4ac8eb47904b0afc6d69cde86c8afe000",
+      "digest128": "sha256-128:6df52ea5ef86bd6706a28b0db701bcd4",
+      "digest64": "sha256-64:6df52ea5ef86bd67"
+    },
+    {
+      "name": "a decimal with a trailing zero",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "150",
+        "exponent": -2
+      },
+      "value": {
+        "string": "1.50"
+      },
+      "encoding": "312e3530000000000000000420",
+      "digest": "sha256:76cb597ed190b8092898a3ea19a58f9b01ce3911726f25da981ae475c4e8b325",
+      "digest128": "sha256-128:76cb597ed190b8092898a3ea19a58f9b",
+      "digest64": "sha256-64:76cb597ed190b809"
+    },
+    {
+      "name": "a decimal",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "15",
+        "exponent": -1
+      },
+      "value": {
+        "string": "1.5"
+      },
+      "encoding": "312e35000000000000000320",
+      "digest": "sha256:3a9f49c87e81f199c95cfb915e7eb06bf1948586de32aff77b2cf37c24fced71",
+      "digest128": "sha256-128:3a9f49c87e81f199c95cfb915e7eb06b",
+      "digest64": "sha256-64:3a9f49c87e81f199"
+    },
+    {
+      "name": "a decimal with a positive exponent",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "15",
+        "exponent": 2
+      },
+      "value": {
+        "string": "1.5E+3"
+      },
+      "encoding": "312e35452b33000000000000000620",
+      "digest": "sha256:6208ff6eb18675fe503393a63904ae43fca0451237a9afb4d907c24ee0b563da",
+      "digest128": "sha256-128:6208ff6eb18675fe503393a63904ae43",
+      "digest64": "sha256-64:6208ff6eb18675fe"
+    },
+    {
+      "name": "a decimal power of ten",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "1",
+        "exponent": 3
+      },
+      "value": {
+        "string": "1E+3"
+      },
+      "encoding": "31452b33000000000000000420",
+      "digest": "sha256:884c3123e0280ddbb391eb33afa0e80471b09dffd4253666f53ae009f2d71365",
+      "digest128": "sha256-128:884c3123e0280ddbb391eb33afa0e804",
+      "digest64": "sha256-64:884c3123e0280ddb"
+    },
+    {
+      "name": "a decimal integer",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "100",
+        "exponent": 0
+      },
+      "value": {
+        "string": "100"
+      },
+      "encoding": "313030000000000000000320",
+      "digest": "sha256:2e6252b1af01cec008c790942d4ce3347db524b097ae1c7be5cb74c48f873dcb",
+      "digest128": "sha256-128:2e6252b1af01cec008c790942d4ce334",
+      "digest64": "sha256-64:2e6252b1af01cec0"
+    },
+    {
+      "name": "a negative decimal zero",
+      "type": "decimal",
+      "of": {
+        "sign": 1,
+        "coefficient": "0",
+        "exponent": 0
+      },
+      "value": {
+        "string": "-0"
+      },
+      "encoding": "2d30000000000000000220",
+      "digest": "sha256:1b037ae3fa531d9a592226a1bdf040ad6caad6b899e5b2df1695cf843c73d68f",
+      "digest128": "sha256-128:1b037ae3fa531d9a592226a1bdf040ad",
+      "digest64": "sha256-64:1b037ae3fa531d9a"
+    },
+    {
+      "name": "a decimal zero with an exponent",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "0",
+        "exponent": -7
+      },
+      "value": {
+        "string": "0E-7"
+      },
+      "encoding": "30452d37000000000000000420",
+      "digest": "sha256:b219924a1b41a4b6a4889f3f9d25e7c0cd9a43af76035866054820fdeda08d74",
+      "digest128": "sha256-128:b219924a1b41a4b6a4889f3f9d25e7c0",
+      "digest64": "sha256-64:b219924a1b41a4b6"
+    },
+    {
+      "name": "a small decimal, in plain notation",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "123",
+        "exponent": -8
+      },
+      "value": {
+        "string": "0.00000123"
+      },
+      "encoding": "302e3030303030313233000000000000000a20",
+      "digest": "sha256:506ccd30c41db1e6231e82b641076dcb37b623fca30e66e58797f900cc58e955",
+      "digest128": "sha256-128:506ccd30c41db1e6231e82b641076dcb",
+      "digest64": "sha256-64:506ccd30c41db1e6"
+    },
+    {
+      "name": "a smaller decimal, in exponential notation",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "coefficient": "123",
+        "exponent": -9
+      },
+      "value": {
+        "string": "1.23E-7"
+      },
+      "encoding": "312e3233452d37000000000000000720",
+      "digest": "sha256:29f04585d5309e788eba35765c9e052fc821d0b849b3df6310e04c0671cf2fd5",
+      "digest128": "sha256-128:29f04585d5309e788eba35765c9e052f",
+      "digest64": "sha256-64:29f04585d5309e78"
+    },
+    {
+      "name": "a long negative decimal",
+      "type": "decimal",
+      "of": {
+        "sign": 1,
+        "coefficient": "12345678901234567890123456789",
+        "exponent": -10
+      },
+      "value": {
+        "string": "-1234567890123456789.0123456789"
+      },
+      "encoding": "2d313233343536373839303132333435363738392e30313233343536373839000000000000001f20",
+      "digest": "sha256:ab730eeab109bf36a8d392f85269e91be18670ff07031c40255f821b8bc46110",
+      "digest128": "sha256-128:ab730eeab109bf36a8d392f85269e91b",
+      "digest64": "sha256-64:ab730eeab109bf36"
+    },
+    {
+      "name": "a decimal infinity",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "special": "Infinity"
+      },
+      "value": {
+        "string": "Infinity"
+      },
+      "encoding": "496e66696e697479000000000000000820",
+      "digest": "sha256:25b369696a87047feabe704255ce8584b36207470c1888bda9f2e704d99e6c22",
+      "digest128": "sha256-128:25b369696a87047feabe704255ce8584",
+      "digest64": "sha256-64:25b369696a87047f"
+    },
+    {
+      "name": "a negative decimal infinity",
+      "type": "decimal",
+      "of": {
+        "sign": 1,
+        "special": "Infinity"
+      },
+      "value": {
+        "string": "-Infinity"
+      },
+      "encoding": "2d496e66696e697479000000000000000920",
+      "digest": "sha256:c6f1b72228b396d670e856c2f807c5fac66c02cb6829399a162c0602f4125638",
+      "digest128": "sha256-128:c6f1b72228b396d670e856c2f807c5fa",
+      "digest64": "sha256-64:c6f1b72228b396d6"
+    },
+    {
+      "name": "a decimal NaN",
+      "type": "decimal",
+      "of": {
+        "sign": 0,
+        "special": "NaN"
+      },
+      "value": {
+        "string": "NaN"
+      },
+      "encoding": "4e614e000000000000000320",
+      "digest": "sha256:fae77069407161e401022348cbe9d96428d1882d928cf271bfb8b0c8bf9847e4",
+      "digest128": "sha256-128:fae77069407161e401022348cbe9d964",
+      "digest64": "sha256-64:fae77069407161e4"
+    },
+    {
+      "name": "a UUID",
+      "type": "uuid",
+      "of": {
+        "hex": "67e5504410b1426f9247bb680e5fe0c8"
+      },
+      "value": {
+        "string": "67e55044-10b1-426f-9247-bb680e5fe0c8"
+      },
+      "encoding": "36376535353034342d313062312d343236662d393234372d626236383065356665306338000000000000002420",
+      "digest": "sha256:439d74cd2f16099cf46f031becf0bece54e83bf828008a8e4476dd2e6f5f71ee",
+      "digest128": "sha256-128:439d74cd2f16099cf46f031becf0bece",
+      "digest64": "sha256-64:439d74cd2f16099c"
+    },
+    {
+      "name": "the nil UUID",
+      "type": "uuid",
+      "of": {
+        "hex": "00000000000000000000000000000000"
+      },
+      "value": {
+        "string": "00000000-0000-0000-0000-000000000000"
+      },
+      "encoding": "30303030303030302d303030302d303030302d303030302d303030303030303030303030000000000000002420",
+      "digest": "sha256:065d51ca42686ed3c0ca30ee8300530bd685acd9d124136293e89f365d6b197f",
+      "digest128": "sha256-128:065d51ca42686ed3c0ca30ee8300530b",
+      "digest64": "sha256-64:065d51ca42686ed3"
+    },
+    {
+      "name": "a digest",
+      "type": "digest",
+      "of": {
+        "hex": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+      },
+      "value": {
+        "string": "sha256:f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6"
+      },
+      "encoding": "7368613235363a66366636663666366636663666366636663666366636663666366636663666366636663666366636663666366636663666366636663666366636663666366636000000000000004720",
+      "digest": "sha256:fd2de5e18722100c5b4450e3709ef329a42ed3227c73bee4aaec6f0e56ec1994",
+      "digest128": "sha256-128:fd2de5e18722100c5b4450e3709ef329",
+      "digest64": "sha256-64:fd2de5e18722100c"
+    },
+    {
+      "name": "a 128-bit digest",
+      "type": "digest",
+      "of": {
+        "hex": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+      },
+      "value": {
+        "string": "sha256-128:0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+      },
+      "encoding": "7368613235362d3132383a3061306130613061306130613061306130613061306130613061306130613061000000000000002b20",
+      "digest": "sha256:d1298655b51441dd37d4c8fb77ffd20879735fb148f2e6b67fe65b4b05466e27",
+      "digest128": "sha256-128:d1298655b51441dd37d4c8fb77ffd208",
+      "digest64": "sha256-64:d1298655b51441dd"
+    },
+    {
+      "name": "a 64-bit digest",
+      "type": "digest",
+      "of": {
+        "hex": "2b9a626f5983b54b"
+      },
+      "value": {
+        "string": "sha256-64:2b9a626f5983b54b"
+      },
+      "encoding": "7368613235362d36343a32623961363236663539383362353462000000000000001a20",
+      "digest": "sha256:bb46f77dfab3a4200fba505c62e4a0bfa2869a2d358f74fdd52d3bc66abc6bc2",
+      "digest128": "sha256-128:bb46f77dfab3a4200fba505c62e4a0bf",
+      "digest64": "sha256-64:bb46f77dfab3a420"
+    },
+    {
+      "name": "a relative path",
+      "type": "path",
+      "of": {
+        "unix": "612f62"
+      },
+      "value": {
+        "bytes": "612f62"
+      },
+      "encoding": "612f62000000000000000320",
+      "digest": "sha256:e8f9d4d30601046d312f0bfd1ece4225bee238806bd77bd9a2e377135bfc9ed7",
+      "digest128": "sha256-128:e8f9d4d30601046d312f0bfd1ece4225",
+      "digest64": "sha256-64:e8f9d4d30601046d"
+    },
+    {
+      "name": "an absolute path",
+      "type": "path",
+      "of": {
+        "unix": "2f7573722f73686172652f646963742f776f726473"
+      },
+      "value": {
+        "bytes": "2f7573722f73686172652f646963742f776f726473"
+      },
+      "encoding": "2f7573722f73686172652f646963742f776f726473000000000000001520",
+      "digest": "sha256:5fde209f6cc37956e12210bb111e6b13b48d2c516a6f6dce5a1e3c6f8f97de89",
+      "digest128": "sha256-128:5fde209f6cc37956e12210bb111e6b13",
+      "digest64": "sha256-64:5fde209f6cc37956"
+    },
+    {
+      "name": "a path of non-ASCII text",
+      "type": "path",
+      "of": {
+        "unix": "c3a974c3a92f636166c3a9"
+      },
+      "value": {
+        "bytes": "c3a974c3a92f636166c3a9"
+      },
+      "encoding": "c3a974c3a92f636166c3a9000000000000000b20",
+      "digest": "sha256:3ece4eef59b3fe3fa7efbe522ef3b7c14298842c1b3f95fdf6499a52d37835e9",
+      "digest128": "sha256-128:3ece4eef59b3fe3fa7efbe522ef3b7c1",
+      "digest64": "sha256-64:3ece4eef59b3fe3f"
+    },
+    {
+      "name": "a path whose bytes are not UTF-8",
+      "type": "path",
+      "of": {
+        "unix": "666fff"
+      },
+      "value": {
+        "bytes": "666fff"
+      },
+      "encoding": "666fff000000000000000320",
+      "digest": "sha256:6156490442f968eb1773d8b9e1d5388965d29cebf9c49f08277093f1390fdc1e",
+      "digest128": "sha256-128:6156490442f968eb1773d8b9e1d53889",
+      "digest64": "sha256-64:6156490442f968eb"
+    },
+    {
+      "name": "a path with a repeated separator",
+      "type": "path",
+      "of": {
+        "unix": "612f2f62"
+      },
+      "value": {
+        "bytes": "612f2f62"
+      },
+      "encoding": "612f2f62000000000000000420",
+      "digest": "sha256:4429c496c0a8e896506bfa178283c829863d3bb0cb6fb4984a43993e183848ad",
+      "digest128": "sha256-128:4429c496c0a8e896506bfa178283c829",
+      "digest64": "sha256-64:4429c496c0a8e896",
+      "tags": [
+        "unnormalized-path"
+      ]
+    },
+    {
+      "name": "a path that begins with a dot",
+      "type": "path",
+      "of": {
+        "unix": "2e2f612f62"
+      },
+      "value": {
+        "bytes": "2e2f612f62"
+      },
+      "encoding": "2e2f612f62000000000000000520",
+      "digest": "sha256:2736fb9aa235fff5f77053377d88116b152ae2b4e0c831bebf97a3d091d30959",
+      "digest128": "sha256-128:2736fb9aa235fff5f77053377d88116b",
+      "digest64": "sha256-64:2736fb9aa235fff5",
+      "tags": [
+        "unnormalized-path"
+      ]
+    },
+    {
+      "name": "an IPv4 address",
+      "type": "ipv4",
+      "of": {
+        "octets": [
+          192,
+          0,
+          2,
+          1
+        ]
+      },
+      "value": {
+        "string": "192.0.2.1"
+      },
+      "encoding": "3139322e302e322e31000000000000000920",
+      "digest": "sha256:a5d33117c47de340945c978409731266ebe4da055292c694d8446b440c8431bf",
+      "digest128": "sha256-128:a5d33117c47de340945c978409731266",
+      "digest64": "sha256-64:a5d33117c47de340"
+    },
+    {
+      "name": "the unspecified IPv4 address",
+      "type": "ipv4",
+      "of": {
+        "octets": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "value": {
+        "string": "0.0.0.0"
+      },
+      "encoding": "302e302e302e30000000000000000720",
+      "digest": "sha256:6738b279413dc245035cf17f0e173c70282aad31705ec46eb3a4145b6bbb6c63",
+      "digest128": "sha256-128:6738b279413dc245035cf17f0e173c70",
+      "digest64": "sha256-64:6738b279413dc245"
+    },
+    {
+      "name": "an IPv6 address",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          8193,
+          3512,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "value": {
+        "string": "2001:db8::1"
+      },
+      "encoding": "323030313a6462383a3a31000000000000000b20",
+      "digest": "sha256:791d26ee957c79d576895f341bbf2f77c7efbfabb28ec7ed449c3158dcb29823",
+      "digest128": "sha256-128:791d26ee957c79d576895f341bbf2f77",
+      "digest64": "sha256-64:791d26ee957c79d5"
+    },
+    {
+      "name": "the unspecified IPv6 address",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "value": {
+        "string": "::"
+      },
+      "encoding": "3a3a000000000000000220",
+      "digest": "sha256:faf26d5b46ce65c2e693f20a9fd612e0054c3d0c975e36442a9ac91c0f7cd22b",
+      "digest128": "sha256-128:faf26d5b46ce65c2e693f20a9fd612e0",
+      "digest64": "sha256-64:faf26d5b46ce65c2"
+    },
+    {
+      "name": "the IPv6 loopback address",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "value": {
+        "string": "::1"
+      },
+      "encoding": "3a3a31000000000000000320",
+      "digest": "sha256:ad81282070a3e0a43a520416fe52d29ca30d81d85f1ed34aa69e29306f423d04",
+      "digest128": "sha256-128:ad81282070a3e0a43a520416fe52d29c",
+      "digest64": "sha256-64:ad81282070a3e0a4"
+    },
+    {
+      "name": "an IPv6 address with a single zero group",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          8193,
+          3512,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "value": {
+        "string": "2001:db8:0:1:1:1:1:1"
+      },
+      "encoding": "323030313a6462383a303a313a313a313a313a31000000000000001420",
+      "digest": "sha256:2cfdf125b7e1c52589f20f3ceab688068fa5b8c788192217cfa53eb1422147ef",
+      "digest128": "sha256-128:2cfdf125b7e1c52589f20f3ceab68806",
+      "digest64": "sha256-64:2cfdf125b7e1c525"
+    },
+    {
+      "name": "an IPv6 address with two equally long runs of zeros",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          8193,
+          3512,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      },
+      "value": {
+        "string": "2001:db8::1:0:0:1"
+      },
+      "encoding": "323030313a6462383a3a313a303a303a31000000000000001120",
+      "digest": "sha256:17771a1bb622c92dd5f16722c37403ee69c1d9beee83af9c4e869556d5244642",
+      "digest128": "sha256-128:17771a1bb622c92dd5f16722c37403ee",
+      "digest64": "sha256-64:17771a1bb622c92d"
+    },
+    {
+      "name": "an IPv6 address with a shorter and a longer run of zeros",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          8193,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "value": {
+        "string": "2001:0:0:1::1"
+      },
+      "encoding": "323030313a303a303a313a3a31000000000000000d20",
+      "digest": "sha256:cf7370486d31f13817b916929909914061521c82b41df2a6fe27d9d881181320",
+      "digest128": "sha256-128:cf7370486d31f13817b9169299099140",
+      "digest64": "sha256-64:cf7370486d31f138"
+    },
+    {
+      "name": "an IPv6 address without zeros",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          8193,
+          3512,
+          43690,
+          48059,
+          52428,
+          56797,
+          61166,
+          4095
+        ]
+      },
+      "value": {
+        "string": "2001:db8:aaaa:bbbb:cccc:dddd:eeee:fff"
+      },
+      "encoding": "323030313a6462383a616161613a626262623a636363633a646464643a656565653a666666000000000000002520",
+      "digest": "sha256:733db3c1339346d6dba78a043e0f3d594f663aad8f55fc75414fc65622d88db3",
+      "digest128": "sha256-128:733db3c1339346d6dba78a043e0f3d59",
+      "digest64": "sha256-64:733db3c1339346d6"
+    },
+    {
+      "name": "an IPv4-mapped IPv6 address",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          65535,
+          49152,
+          513
+        ]
+      },
+      "value": {
+        "string": "::ffff:192.0.2.1"
+      },
+      "encoding": "3a3a666666663a3139322e302e322e31000000000000001020",
+      "digest": "sha256:b00fb70566b5c39d205d827c7fa7ea0e7607c3fde222161546ab6db563bc6048",
+      "digest128": "sha256-128:b00fb70566b5c39d205d827c7fa7ea0e",
+      "digest64": "sha256-64:b00fb70566b5c39d"
+    },
+    {
+      "name": "an IPv4-compatible IPv6 address",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          49152,
+          513
+        ]
+      },
+      "value": {
+        "string": "::c000:201"
+      },
+      "encoding": "3a3a633030303a323031000000000000000a20",
+      "digest": "sha256:7ffd828e9b78bab851fcc9fd61b9ebc7d023dc7f8b5fb8de8db9c78535ceae0a",
+      "digest128": "sha256-128:7ffd828e9b78bab851fcc9fd61b9ebc7",
+      "digest64": "sha256-64:7ffd828e9b78bab8"
+    },
+    {
+      "name": "an IPv6 address near the IPv4-mapped ones",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          0,
+          0,
+          0,
+          0,
+          65535,
+          0,
+          49152,
+          513
+        ]
+      },
+      "value": {
+        "string": "::ffff:0:c000:201"
+      },
+      "encoding": "3a3a666666663a303a633030303a323031000000000000001120",
+      "digest": "sha256:49075c28631e1a56036233db7a5602af42d6ef7b7b674c9ffae1d67dc119bffc",
+      "digest128": "sha256-128:49075c28631e1a56036233db7a5602af",
+      "digest64": "sha256-64:49075c28631e1a56"
+    },
+    {
+      "name": "an IPv6 address with a zone",
+      "type": "ipv6",
+      "of": {
+        "segments": [
+          65152,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "zone": "eth0"
+      },
+      "value": {
+        "string": "fe80::1%eth0"
+      },
+      "encoding": "666538303a3a312565746830000000000000000c20",
+      "digest": "sha256:8d57a9ec1bd128460cbeb59703e454260b0e8c014fd1e6262654dab4b3912a02",
+      "digest128": "sha256-128:8d57a9ec1bd128460cbeb59703e45426",
+      "digest64": "sha256-64:8d57a9ec1bd12846",
+      "tags": [
+        "ip-zone"
+      ]
+    },
+    {
+      "name": "an IPv4 socket address",
+      "type": "socket_v4",
+      "of": {
+        "octets": [
+          192,
+          0,
+          2,
+          1
+        ],
+        "port": 443
+      },
+      "value": {
+        "string": "192.0.2.1:443"
+      },
+      "encoding": "3139322e302e322e313a343433000000000000000d20",
+      "digest": "sha256:a1241976c23928d15b6e603f2d22d306a458a741781eec4be85f87dac7cd284d",
+      "digest128": "sha256-128:a1241976c23928d15b6e603f2d22d306",
+      "digest64": "sha256-64:a1241976c23928d1"
+    },
+    {
+      "name": "an IPv6 socket address",
+      "type": "socket_v6",
+      "of": {
+        "segments": [
+          8193,
+          3512,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "port": 443,
+        "scope_id": 0,
+        "flowinfo": 0
+      },
+      "value": {
+        "string": "[2001:db8::1]:443"
+      },
+      "encoding": "5b323030313a6462383a3a315d3a343433000000000000001120",
+      "digest": "sha256:8fea0db4f519160e104ba64ede24fc31e6e0cd8b8b173e1c559baabec7b18342",
+      "digest128": "sha256-128:8fea0db4f519160e104ba64ede24fc31",
+      "digest64": "sha256-64:8fea0db4f519160e"
+    },
+    {
+      "name": "an IPv6 socket address with a scope and a flow label",
+      "type": "socket_v6",
+      "of": {
+        "segments": [
+          65152,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "port": 8080,
+        "scope_id": 3,
+        "flowinfo": 7
+      },
+      "value": {
+        "string": "[fe80::1%3]:8080"
+      },
+      "encoding": "5b666538303a3a3125335d3a38303830000000000000001020",
+      "digest": "sha256:b913f3d21b68bbd1c227ce5908c0a8be326e7103bef1f044ad8ce88c82e36432",
+      "digest128": "sha256-128:b913f3d21b68bbd1c227ce5908c0a8be",
+      "digest64": "sha256-64:b913f3d21b68bbd1"
+    }
+  ],
   "domains": [
     {
       "name": "payment",
@@ -20382,9 +21266,41 @@
           },
           "digests": {
             "primary": "sha256:e64cb9a0c365142f621f563f7244cc4951c509a7c061b52b10696bca7ec725b9"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "pageCount": {
+                    "kind": "integer"
+                  },
+                  "firstPublishedYear": {
+                    "kind": "integer"
+                  },
+                  "isbn13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all PascalCase",
@@ -20428,9 +21344,41 @@
           },
           "digests": {
             "primary": "sha256:f62cae799bd169743df396a6a41f2d12ee1de370f77c82b27e548e1a47ffe97d"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "Title": {
+                    "kind": "string"
+                  },
+                  "PageCount": {
+                    "kind": "integer"
+                  },
+                  "FirstPublishedYear": {
+                    "kind": "integer"
+                  },
+                  "Isbn13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all snake_case",
@@ -20474,9 +21422,41 @@
           },
           "digests": {
             "primary": "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "first_published_year": {
+                    "kind": "integer"
+                  },
+                  "isbn13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all kebab-case",
@@ -20520,9 +21500,41 @@
           },
           "digests": {
             "primary": "sha256:072125ea75afe58b49327869e5d38e52b04cedb8b15623bb954f3943f33a1c82"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page-count": {
+                    "kind": "integer"
+                  },
+                  "first-published-year": {
+                    "kind": "integer"
+                  },
+                  "isbn13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all SCREAMING_SNAKE_CASE",
@@ -20566,9 +21578,41 @@
           },
           "digests": {
             "primary": "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "TITLE": {
+                    "kind": "string"
+                  },
+                  "PAGE_COUNT": {
+                    "kind": "integer"
+                  },
+                  "FIRST_PUBLISHED_YEAR": {
+                    "kind": "integer"
+                  },
+                  "ISBN13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all SCREAMING-KEBAB-CASE",
@@ -20612,9 +21656,41 @@
           },
           "digests": {
             "primary": "sha256:2b637f47a0434a8b1330c113221a92d9516969964f95d8ae5eb52eb01202e401"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "TITLE": {
+                    "kind": "string"
+                  },
+                  "PAGE-COUNT": {
+                    "kind": "integer"
+                  },
+                  "FIRST-PUBLISHED-YEAR": {
+                    "kind": "integer"
+                  },
+                  "ISBN13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all lowercase",
@@ -20658,9 +21734,41 @@
           },
           "digests": {
             "primary": "sha256:df48d0f638474df7a51f8fd3dba38c3a529272173764fd7735ef00cb13d0d9a8"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "first_published_year": {
+                    "kind": "integer"
+                  },
+                  "isbn13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename_all UPPERCASE",
@@ -20704,9 +21812,41 @@
           },
           "digests": {
             "primary": "sha256:65fc9b9f4c86a3062006e9255ebc804b613852066071fcd7830527a0f5bb6ecc"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "TITLE": {
+                    "kind": "string"
+                  },
+                  "PAGE_COUNT": {
+                    "kind": "integer"
+                  },
+                  "FIRST_PUBLISHED_YEAR": {
+                    "kind": "integer"
+                  },
+                  "ISBN13": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "skip, under every identity and under some",
@@ -20762,9 +21902,79 @@
             "primary": "sha256:895aa58a667eaf3f31a1fba3cc0eed95977f7a0b49b7b902004ab8a03816feab",
             "meaning": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6",
             "routing": "sha256:8ddb748c5b41ff96065a2783814af4107c2709044789b923c37cdc5c93b5a724"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "edition_count": {
+                    "kind": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "routing": {
+          "root": {
+            "ref": "Book/routing"
+          },
+          "definitions": {
+            "Book/routing": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "shelf": {
+                    "kind": "string"
+                  },
+                  "edition_count": {
+                    "kind": "integer"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "rename under some identities",
@@ -20817,9 +22027,67 @@
           "digests": {
             "primary": "sha256:e00b312ad876703819d7a0b15372637940d1486a6a9d397978f02577da09fd5c",
             "meaning": "sha256:e09498e8dc1d1cf2048bf28872b66b0281fb100b42a39621f478433b26fbec9a"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "pageCount": {
+                    "kind": "integer"
+                  },
+                  "authors": {
+                    "kind": {
+                      "list": "string"
+                    }
+                  },
+                  "seriesName": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "pageCount": {
+                    "kind": "integer"
+                  },
+                  "by": {
+                    "kind": {
+                      "list": "string"
+                    }
+                  },
+                  "series": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "a nested type under one of its identities",
@@ -20928,7 +22196,8 @@
           "digests": {
             "primary": "sha256:75d105cca25ffacf5d8c07f715d991cf8e4a8ea6d1c2f1499fff3f4a45b80366",
             "meaning": "sha256:75b7a7631b6336c09695f3ab2ad8483f81c31164a088803185ee80dbd7f0a169"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -20945,9 +22214,149 @@
           "digests": {
             "primary": "sha256:4920f95153544b6e0f2e48b649d6446cd31af983805180ebe12c1a2f83813b11",
             "meaning": "sha256:1e25ae5af16ff00150a20e17ca3340299349601031121e575add1f4116954ecd"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition"
+                    }
+                  },
+                  "other_editions": {
+                    "kind": {
+                      "list": {
+                        "ref": "Edition"
+                      }
+                    }
+                  },
+                  "first_edition": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Edition/short"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition/short"
+                    }
+                  },
+                  "other_editions": {
+                    "kind": {
+                      "list": {
+                        "ref": "Edition/short"
+                      }
+                    }
+                  },
+                  "first_edition": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Edition"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "nested types in a map, a list and an option under one of their identities",
@@ -21063,7 +22472,8 @@
           "digests": {
             "primary": "sha256:b2ba3f45618f968b081b6314e291367c3be5be9d065d68163687eb8dba19ba9f",
             "meaning": "sha256:d7a8bb777e6ead7ddf63cf81afdc5e194bb64af8b3789020302e75d8c43832a8"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21075,9 +22485,382 @@
           "digests": {
             "primary": "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853",
             "meaning": "sha256:df3d408608a22496d263ed76dd57488bc5e006ca92e3583e3baee964cd59d853"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shelf"
+          },
+          "definitions": {
+            "Shelf": {
+              "object": {
+                "fields": {
+                  "by_label": {
+                    "kind": {
+                      "map": {
+                        "key": "string",
+                        "value": {
+                          "ref": "Edition"
+                        }
+                      }
+                    }
+                  },
+                  "stacked": {
+                    "kind": {
+                      "list": {
+                        "list": {
+                          "ref": "Edition"
+                        }
+                      }
+                    }
+                  },
+                  "spare": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Edition"
+                        }
+                      ]
+                    }
+                  },
+                  "label": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Shelf/meaning"
+          },
+          "definitions": {
+            "Shelf/meaning": {
+              "object": {
+                "fields": {
+                  "by_label": {
+                    "kind": {
+                      "map": {
+                        "key": "string",
+                        "value": {
+                          "ref": "Edition/short"
+                        }
+                      }
+                    }
+                  },
+                  "stacked": {
+                    "kind": {
+                      "list": {
+                        "list": {
+                          "ref": "Edition/short"
+                        }
+                      }
+                    }
+                  },
+                  "spare": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Edition/short"
+                        }
+                      ]
+                    }
+                  },
+                  "label": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a set of nested types under one of their identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Shelf": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "editions",
+              "type": {
+                "list": {
+                  "declared": "Edition"
+                }
+              },
+              "set": true,
+              "identity": {
+                "meaning": "short"
+              }
+            },
+            {
+              "name": "spares",
+              "type": {
+                "list": {
+                  "declared": "Edition"
+                }
+              },
+              "set": true,
+              "identity": {
+                "primary": "short"
+              },
+              "omit": [
+                "empty"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shelf",
+      "cases": [
+        {
+          "value": {
+            "label": "B4",
+            "editions": [
+              {
+                "isbn": "978-0441172719",
+                "printing": 9,
+                "binding_kind": "cloth"
+              },
+              {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              }
+            ],
+            "spares": [
+              {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              },
+              {
+                "isbn": "978-0340960196",
+                "printing": 3,
+                "binding_kind": "cloth"
+              }
+            ]
+          },
+          "digests": {
+            "primary": "sha256:588a5a3ed08de8e7711940466dedb9f5dcbcfaba64e6fe54a0663ad161ca350c",
+            "meaning": "sha256:9bf95c9371f614aa8c551bc0870a80ee0dd45c5d7adaf1b15cfc6148affd6479"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "label": "B4",
+            "editions": [],
+            "spares": []
+          },
+          "digests": {
+            "primary": "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5",
+            "meaning": "sha256:472a8d1b7a5502421f99e6a180771577dea752122d7e130e56524383384564e5"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shelf"
+          },
+          "definitions": {
+            "Shelf": {
+              "object": {
+                "fields": {
+                  "label": {
+                    "kind": "string"
+                  },
+                  "editions": {
+                    "kind": {
+                      "set": {
+                        "ref": "Edition"
+                      }
+                    }
+                  },
+                  "spares": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "set": {
+                            "ref": "Edition/short"
+                          }
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Shelf/meaning"
+          },
+          "definitions": {
+            "Shelf/meaning": {
+              "object": {
+                "fields": {
+                  "label": {
+                    "kind": "string"
+                  },
+                  "editions": {
+                    "kind": {
+                      "set": {
+                        "ref": "Edition/short"
+                      }
+                    }
+                  },
+                  "spares": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "set": {
+                            "ref": "Edition"
+                          }
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
     },
     {
       "name": "flatten a nested type",
@@ -21142,9 +22925,41 @@
           },
           "digests": {
             "primary": "sha256:f5da12b9d2385e81bbeaca352cc08d9b5cd7ba98cb38907fe1a31aa690690828"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "pageCount": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "flatten a map",
@@ -21182,7 +22997,8 @@
           },
           "digests": {
             "primary": "sha256:a5778302fbee58dd26683d2fa1c0401cc7c2939fb31c0e5dc257507e7e3460bf"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21192,7 +23008,8 @@
           },
           "digests": {
             "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21202,8 +23019,15 @@
               "title": 1
             }
           },
-          "error": true
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
         }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
       ]
     },
     {
@@ -21261,8 +23085,4753 @@
               "binding_kind": "cloth"
             }
           },
-          "error": true
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
         }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a nested type under one of its identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true,
+              "identity": {
+                "meaning": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e",
+            "meaning": "sha256:500da8aea6b7b0b34ddaad9e18c0257f515e7cc36eba40846c3dac1be9840719"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "flatten an optional nested type",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "optional": {
+                  "declared": "Edition"
+                }
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:8adcb5cb15be9d548cce013bee698f1b575ebda9a33ee259e57f18ceae07be5e"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": null
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten an optional map",
+      "types": {
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "extra",
+              "type": {
+                "optional": {
+                  "map": "integer"
+                }
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {
+              "copies": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:1253e87c7cd7d876f01d3c846782864fe5ff9a0dc91c7242f985b4cb88550528"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {}
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": null
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a map of nested types under one of their identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Shelf": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "by_label",
+              "type": {
+                "map": {
+                  "declared": "Edition"
+                }
+              },
+              "flatten": true,
+              "identity": {
+                "meaning": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Shelf",
+      "cases": [
+        {
+          "value": {
+            "label": "B4",
+            "by_label": {
+              "a": {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              },
+              "b": {
+                "isbn": "978-0441172719",
+                "printing": 9,
+                "binding_kind": "cloth"
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:c0be5ca482708c911c2f8550cd30c19da1440b1b0749674fdcd3e31cadf971cd",
+            "meaning": "sha256:4f465d57d7bdad6d78fbd5e2eaed5aef095cfba77bd212456d62378e364e5bce"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "label": "B4",
+            "by_label": {
+              "label": {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              }
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary",
+            "meaning"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary",
+        "meaning"
+      ]
+    },
+    {
+      "name": "flatten through two levels, each type with its own case convention",
+      "types": {
+        "Printing": {
+          "fields": [
+            {
+              "name": "number",
+              "type": "integer"
+            },
+            {
+              "name": "run_size",
+              "type": "integer"
+            }
+          ]
+        },
+        "Edition": {
+          "rename_all": "camelCase",
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "binding_kind",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": {
+                "declared": "Printing"
+              },
+              "flatten": true
+            }
+          ]
+        },
+        "Book": {
+          "rename_all": "kebab-case",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "binding_kind": "cloth",
+              "printing": {
+                "number": 3,
+                "run_size": 5000
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:faf724450acb9eebdf57f26c02da1d2dee3e501dafd027950f5a0d99e4780cd7"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page-count": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "bindingKind": {
+                    "kind": "string"
+                  },
+                  "number": {
+                    "kind": "integer"
+                  },
+                  "run_size": {
+                    "kind": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "flatten through two levels, a key written twice across them",
+      "types": {
+        "Printing": {
+          "fields": [
+            {
+              "name": "number",
+              "type": "integer"
+            }
+          ]
+        },
+        "Edition": {
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": {
+                "declared": "Printing"
+              },
+              "flatten": true
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "number",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "number": 1,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": {
+                "number": 3
+              }
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten two fields",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "extra": {
+              "copies": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:2452632f9e4ef668eab41ac8e92796a991bc9efe5eecbcea5da86a729e7a616f"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "extra": {}
+          },
+          "digests": {
+            "primary": "sha256:8e177d97e143f449c1b9a8260892aa45ccfcee5a425195c202ba9cac8f310f92"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            },
+            "extra": {
+              "printing": 3
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "a key is written twice only where both entries are written",
+      "types": {
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer",
+              "rename": {
+                "meaning": "pages"
+              }
+            },
+            {
+              "name": "subtitle",
+              "type": {
+                "optional": "string"
+              },
+              "omit": [
+                "none"
+              ]
+            },
+            {
+              "name": "shelf",
+              "type": "string",
+              "skip": [
+                "meaning"
+              ]
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "subtitle": null,
+            "shelf": "B4",
+            "extra": {
+              "subtitle": 1
+            }
+          },
+          "digests": {
+            "primary": "sha256:6a58e1806f600fcc92f61dd1f7d26e2e994911a635ef85d7d1ae112f8c879551",
+            "meaning": "sha256:4d89d31b20d1bcf48da31f4be0aba48496b0c31e3e0fb62a9b5f5567bc0ce9f6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "subtitle": "x",
+            "shelf": "B4",
+            "extra": {
+              "subtitle": 1
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary",
+            "meaning"
+          ]
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "subtitle": null,
+            "shelf": "B4",
+            "extra": {
+              "shelf": 2
+            }
+          },
+          "digests": {
+            "meaning": "sha256:42776dbec685680819babbb9c8c755e56cbf8ac332d20de621fca36c09da113f"
+          },
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "subtitle": null,
+            "shelf": "B4",
+            "extra": {
+              "page_count": 2
+            }
+          },
+          "digests": {
+            "meaning": "sha256:c9545f3e29a9ff1bbd80c030e5ac0d3fa1ae792ab974a607faa39a8359bee6c4"
+          },
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "subtitle": null,
+            "shelf": "B4",
+            "extra": {
+              "pages": 2
+            }
+          },
+          "digests": {
+            "primary": "sha256:5e6248694329a59805b8f9fdd39a9a5fb7866699b938318df371f65429c07374"
+          },
+          "errors": [
+            "meaning"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary",
+        "meaning"
+      ]
+    },
+    {
+      "name": "a flattened field skipped under one identity",
+      "types": {
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true,
+              "skip": [
+                "meaning"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "extra": {
+              "copies": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:6735cac44b97436666dd1297196cdd408f3cebf37ec81e7b6c640707aca9e14f",
+            "meaning": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "extra": {
+              "title": 3
+            }
+          },
+          "digests": {
+            "meaning": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          },
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "a long key written twice",
+      "types": {
+        "Book": {
+          "fields": [
+            {
+              "name": "a_field_name_long_enough_to_be_written_as_a_digest",
+              "type": "integer"
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "a_field_name_long_enough_to_be_written_as_a_digest": 1,
+            "extra": {
+              "a_field_name_long_enough_to_be_written_as_a_digest_too": 2
+            }
+          },
+          "digests": {
+            "primary": "sha256:457df8a5ec577ca0893a19531b93da61c6e38590aecbb814f59ed3fb1057e77e"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "a_field_name_long_enough_to_be_written_as_a_digest": 1,
+            "extra": {
+              "a_field_name_long_enough_to_be_written_as_a_digest": 2
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flattened members keep their nulls",
+      "types": {
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "extra",
+              "type": {
+                "map": {
+                  "optional": "integer"
+                }
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "extra": {
+              "copies": null,
+              "shelves": 2
+            }
+          },
+          "digests": {
+            "primary": "sha256:70a06269f0acf21b17b8bf7e2664fcc76528a8ae45a7886983a47f47dac5ceb5"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a nested type whose fields are all omitted",
+      "types": {
+        "Note": {
+          "fields": [
+            {
+              "name": "note",
+              "type": {
+                "optional": "string"
+              },
+              "omit": [
+                "none"
+              ]
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "remark",
+              "type": {
+                "declared": "Note"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "remark": {
+              "note": null
+            }
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "remark": {
+              "note": "signed"
+            }
+          },
+          "digests": {
+            "primary": "sha256:23a5dfb2c94f8a5108c47d0f701d4c6a61e0249fd3f2056389cb4f948f6500a2"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "note": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "omit": [
+                      "none"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "omit when empty on a value whose entries are all flattened",
+      "types": {
+        "Extras": {
+          "fields": [
+            {
+              "name": "extra",
+              "type": {
+                "map": "integer"
+              },
+              "flatten": true
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "extras",
+              "type": {
+                "declared": "Extras"
+              },
+              "omit": [
+                "empty"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "extras": {
+              "extra": {}
+            }
+          },
+          "digests": {
+            "primary": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "extras": {
+              "extra": {
+                "copies": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:549720fcaffe99a3e66f7c96389bc8fd92e134bfc1b9c1a2e0324b4913c6a124"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "a flattened type's domain does not apply",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ],
+          "domain": "example.edition"
+        },
+        "Book": {
+          "domain": "example.book",
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:0ac5e4842cdc0525440082e282f7106d218eeac4ac470558fa0f8b15e1428485"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          },
+          "domain": "example.book"
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a record encoded as a list",
+      "types": {
+        "Point": {
+          "encode_as": "list",
+          "fields": [
+            {
+              "name": "x",
+              "type": "integer"
+            },
+            {
+              "name": "y",
+              "type": "integer"
+            },
+            {
+              "name": "label",
+              "type": {
+                "optional": "string"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Point",
+      "cases": [
+        {
+          "value": {
+            "x": 1,
+            "y": -2,
+            "label": "origin"
+          },
+          "digests": {
+            "primary": "sha256:c9cddf4e1e7c57a7e5b5712fc6a27b8820ee82e719c6c88f9e63438db645c813"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "x": 1,
+            "y": -2,
+            "label": null
+          },
+          "digests": {
+            "primary": "sha256:4911e0b54f8262630c133514a934d02f0ae3dc954d9b3d1a99d9eb58d23813be"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Point"
+          },
+          "definitions": {
+            "Point": {
+              "object": {
+                "fields": {
+                  "x": {
+                    "kind": "integer"
+                  },
+                  "y": {
+                    "kind": "integer"
+                  },
+                  "label": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    }
+                  }
+                },
+                "order": [
+                  "x",
+                  "y",
+                  "label"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a record encoded as a list, with identities and field options",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Reading": {
+          "identities": [
+            "coarse"
+          ],
+          "encode_as": "list",
+          "rename_all": "camelCase",
+          "fields": [
+            {
+              "name": "shelf_label",
+              "type": "string",
+              "rename": {
+                "coarse": "shelf"
+              }
+            },
+            {
+              "name": "tags",
+              "type": {
+                "list": "string"
+              },
+              "set": true,
+              "skip": [
+                "coarse"
+              ]
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "quantize": 10
+            },
+            {
+              "name": "price",
+              "type": "number",
+              "decimals": 2
+            },
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "identity": {
+                "coarse": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Reading",
+      "cases": [
+        {
+          "value": {
+            "shelf_label": "B4",
+            "tags": [
+              "y",
+              "x"
+            ],
+            "count": 17,
+            "price": 12.989,
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:82ddad0e43b7ff48f85e21836de6c19789b365e5938e3a07e954aa47f7ddde2c",
+            "coarse": "sha256:082e552490e69a7205aa5d85e1634b94c033997ccd3d9ae2340cdb65788b36c9"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Reading"
+          },
+          "definitions": {
+            "Reading": {
+              "object": {
+                "fields": {
+                  "shelfLabel": {
+                    "kind": "string"
+                  },
+                  "tags": {
+                    "kind": {
+                      "set": "string"
+                    }
+                  },
+                  "count": {
+                    "kind": "integer",
+                    "quantize": 10
+                  },
+                  "price": {
+                    "kind": "number",
+                    "decimals": 2
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition"
+                    }
+                  }
+                },
+                "order": [
+                  "shelfLabel",
+                  "tags",
+                  "count",
+                  "price",
+                  "edition"
+                ]
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "coarse": {
+          "root": {
+            "ref": "Reading/coarse"
+          },
+          "definitions": {
+            "Reading/coarse": {
+              "object": {
+                "fields": {
+                  "shelf": {
+                    "kind": "string"
+                  },
+                  "count": {
+                    "kind": "integer",
+                    "quantize": 10
+                  },
+                  "price": {
+                    "kind": "number",
+                    "decimals": 2
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition/short"
+                    }
+                  }
+                },
+                "order": [
+                  "shelf",
+                  "count",
+                  "price",
+                  "edition"
+                ]
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "records encoded as lists, nested",
+      "types": {
+        "Point": {
+          "encode_as": "list",
+          "fields": [
+            {
+              "name": "x",
+              "type": "integer"
+            },
+            {
+              "name": "y",
+              "type": "integer"
+            }
+          ]
+        },
+        "Path": {
+          "fields": [
+            {
+              "name": "start",
+              "type": {
+                "declared": "Point"
+              }
+            },
+            {
+              "name": "stops",
+              "type": {
+                "list": {
+                  "declared": "Point"
+                }
+              }
+            },
+            {
+              "name": "end",
+              "type": {
+                "optional": {
+                  "declared": "Point"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "root": "Path",
+      "cases": [
+        {
+          "value": {
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stops": [
+              {
+                "x": 1,
+                "y": 2
+              },
+              {
+                "x": 3,
+                "y": 4
+              }
+            ],
+            "end": {
+              "x": 5,
+              "y": 6
+            }
+          },
+          "digests": {
+            "primary": "sha256:f634480989b2c1b750880c8375b9f02e9f2fb844db903bed69c8823fd2e17c53"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "stops": [],
+            "end": null
+          },
+          "digests": {
+            "primary": "sha256:c6866a10cb539accd32ce595ae51f63e9ddfe1785f76bb61f2e340b00f1172cb"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Path"
+          },
+          "definitions": {
+            "Path": {
+              "object": {
+                "fields": {
+                  "start": {
+                    "kind": {
+                      "ref": "Point"
+                    }
+                  },
+                  "stops": {
+                    "kind": {
+                      "list": {
+                        "ref": "Point"
+                      }
+                    }
+                  },
+                  "end": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Point"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "Point": {
+              "object": {
+                "fields": {
+                  "x": {
+                    "kind": "integer"
+                  },
+                  "y": {
+                    "kind": "integer"
+                  }
+                },
+                "order": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a record encoded as a list with no participating fields is empty",
+      "types": {
+        "Mark": {
+          "identities": [
+            "meaning"
+          ],
+          "encode_as": "list",
+          "fields": [
+            {
+              "name": "note",
+              "type": "string",
+              "skip": [
+                "meaning"
+              ]
+            }
+          ]
+        },
+        "Book": {
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "mark",
+              "type": {
+                "declared": "Mark"
+              },
+              "omit": [
+                "empty"
+              ],
+              "identity": {
+                "meaning": "meaning"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "mark": {
+              "note": "signed"
+            }
+          },
+          "digests": {
+            "primary": "sha256:57fd7cc232f137e9a82e42c9d156672671cb3677dbaefd685cafd20946b72bd2",
+            "meaning": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "mark": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Mark"
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            },
+            "Mark": {
+              "object": {
+                "fields": {
+                  "note": {
+                    "kind": "string"
+                  }
+                },
+                "order": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "mark": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "ref": "Mark/meaning"
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            },
+            "Mark/meaning": {
+              "object": {
+                "fields": {},
+                "order": []
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union, external",
+      "types": {
+        "Shape": {
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:57b7235dd94f12a168ab21f07cf19777e32bb852358251f5a6a5bda4cd706cf4"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:33feec0caf587e7d0c680678a744035d55a4f8333f8cc041e266e07aa58078c0"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Label",
+            "value": "a"
+          },
+          "digests": {
+            "primary": "sha256:497c1aaf3302e36acd712fbfc577103fa652b5ce3aeaab4985fd04748ac4c22e"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Pair",
+            "value": [
+              1,
+              2
+            ]
+          },
+          "digests": {
+            "primary": "sha256:b503e6ec2b4b21e37a2ce6bd2a4dde6bef4646d11121bc3f9eaa7152e37315bf"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {},
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Label": {
+                    "kind": "string"
+                  },
+                  "Pair": {
+                    "kind": {
+                      "tuple": [
+                        "integer",
+                        "integer"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union, adjacent",
+      "types": {
+        "Shape": {
+          "style": "adjacent",
+          "tag": "type",
+          "content": "data",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:45140ad7384544f8af5a991dd0def8fe11e383be6dce4426f92cf67b41b41b3b"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Label",
+            "value": "a"
+          },
+          "digests": {
+            "primary": "sha256:8475a00020a1db49437ac4f48087918809f0f40f484aa5f9dbbe07ce0d906819"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Pair",
+            "value": [
+              1,
+              2
+            ]
+          },
+          "digests": {
+            "primary": "sha256:d3181102c838d27269c42db796af2f7c943fa7fa17ce237e06dad1e1104513c4"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {},
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Label": {
+                    "kind": "string"
+                  },
+                  "Pair": {
+                    "kind": {
+                      "tuple": [
+                        "integer",
+                        "integer"
+                      ]
+                    }
+                  }
+                },
+                "style": "adjacent",
+                "tag": "type",
+                "content": "data"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union, untagged",
+      "types": {
+        "Shape": {
+          "style": "untagged",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:9b33f75d21a313761583c755e50288efa6ccb37c900dc413d3951395aada56c3"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:c85d173ca4aa8f321aa8a59a362fe2eb9e5cb5c2d150fe98c1ba2c892b57e052"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Label",
+            "value": "a"
+          },
+          "digests": {
+            "primary": "sha256:0c5e6442aeba354df983cdeb8d149971d02caa5e542a84f929c3dd7faa0d14a6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Pair",
+            "value": [
+              1,
+              2
+            ]
+          },
+          "digests": {
+            "primary": "sha256:bf870ad50f4b5d4b88b3571ce3be68bdd54dc517b56fc76504042458644c90b3"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "union": [
+                "null",
+                {
+                  "object": {
+                    "fields": {
+                      "radius": {
+                        "kind": "integer"
+                      }
+                    }
+                  }
+                },
+                "string",
+                {
+                  "tuple": [
+                    "integer",
+                    "integer"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union, internal",
+      "types": {
+        "Shape": {
+          "style": "internal",
+          "tag": "type",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Square",
+              "fields": [
+                {
+                  "name": "side",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:1d8829e3a715d6a844229110d0ac0d1466bbe34212d5d26a5528c5238a79c941"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:8d345e8dd6124f947d3172e8df7fa777949688cc0146022afb1bc25899d4cf1a"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Square",
+            "value": {
+              "side": 2
+            }
+          },
+          "digests": {
+            "primary": "sha256:d0257ccc22eddc78e83508a0b6c32dc324db22db49f803a9f5fe4477756b71ef"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {},
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Square": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "side": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "style": "internal",
+                "tag": "type"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union with integer labels, external",
+      "types": {
+        "Shape": {
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ],
+              "discriminant": 10
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:1c6e2c7c95d2fd9b5bb439aac67a11822e9f3b28ee12899bf743818a389672c7"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:37feeca02c776902f18ebd2e5f01397b4caf524654657bf99628152244c4af10"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Label",
+            "value": "a"
+          },
+          "digests": {
+            "primary": "sha256:7236fa5cb21bd7a17cf050c8774b0422efca53fce3c091d09786775efad49d30"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {
+                    "discriminant": 0
+                  },
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "discriminant": 10
+                  },
+                  "Label": {
+                    "kind": "string",
+                    "discriminant": 11
+                  }
+                },
+                "encode_as": "int"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union with integer labels, adjacent",
+      "types": {
+        "Shape": {
+          "style": "adjacent",
+          "tag": "type",
+          "content": "data",
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ],
+              "discriminant": 10
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:85dc9d5c403a64b27cce7f4b0bc14f27b5e66bd0ea13aface63d045ff0fffd32"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:25e778694b0ec5179e483ef737a78277387f595dfcc53503648907145e8f047a"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Label",
+            "value": "a"
+          },
+          "digests": {
+            "primary": "sha256:a7873905c869d86f1cacc78bba3dfe05c9b3309d1a9adbbfece986b7e45cc29e"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {
+                    "discriminant": 0
+                  },
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "discriminant": 10
+                  },
+                  "Label": {
+                    "kind": "string",
+                    "discriminant": 11
+                  }
+                },
+                "style": "adjacent",
+                "tag": "type",
+                "content": "data",
+                "encode_as": "int"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a tagged union with integer labels, internal",
+      "types": {
+        "Shape": {
+          "style": "internal",
+          "tag": "type",
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point",
+              "discriminant": -1
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Shape",
+      "cases": [
+        {
+          "value": {
+            "variant": "Point"
+          },
+          "digests": {
+            "primary": "sha256:09c77a4ec56d5e585c60d3d300f3e577b908dc6c23301584f95c645ccc804f9b"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Circle",
+            "value": {
+              "radius": 3
+            }
+          },
+          "digests": {
+            "primary": "sha256:dd1041ad63a9e126b1dd7f108d31084476cdc11b28f018e3e46896d918db3d72"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shape"
+          },
+          "definitions": {
+            "Shape": {
+              "tagged": {
+                "variants": {
+                  "Point": {
+                    "discriminant": -1
+                  },
+                  "Circle": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "radius": {
+                            "kind": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "discriminant": 0
+                  }
+                },
+                "style": "internal",
+                "tag": "type",
+                "encode_as": "int"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in camelCase",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "camelCase",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:27b1ffcb4909568d7a63fdf38f7dcddbd46a352def70b5d11113ff6db2d59fe6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "firstEdition"
+                  },
+                  "Reprint": {
+                    "rename": "reprint"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in PascalCase",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "PascalCase",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:8830dbef002f71162f8b958127ec07268b917b48972a000c146989d45cbba55f"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:fd689781eaa1f3fdc4981854d38a0dd8b0cfdf39f5cfe1ad18a084d4d9c9c408"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {},
+                  "Reprint": {},
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in snake_case",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "snake_case",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:cf476e304419dba066225dc2cb1026d84deb096e238591229300deeb67b46e5c"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "first_edition"
+                  },
+                  "Reprint": {
+                    "rename": "reprint"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in kebab-case",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "kebab-case",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:aff830db55bbaa18cecf1e14550d9b1d4d2504e7aaea7b2650c3bf38dd581547"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "first-edition"
+                  },
+                  "Reprint": {
+                    "rename": "reprint"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in SCREAMING_SNAKE_CASE",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "SCREAMING_SNAKE_CASE",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:a2739d00b032350392614e966c24609b6c643330d88b43d458a68d2cf8f68226"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "FIRST_EDITION"
+                  },
+                  "Reprint": {
+                    "rename": "REPRINT"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in SCREAMING-KEBAB-CASE",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "SCREAMING-KEBAB-CASE",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:b582141d4a5dcc7b33f4fb888226b87489a330b57b937a1c2e1c47685a94fa52"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "FIRST-EDITION"
+                  },
+                  "Reprint": {
+                    "rename": "REPRINT"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in lowercase",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "lowercase",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:e878603cbd327681265c08d67fbff776782844957dbb4de9b73939ae22bbb40b"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:48ec88bd4a71c7fb9d76bcf090ac90960a44f5c936f1c91c3525f68ceb1db316"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "firstedition"
+                  },
+                  "Reprint": {
+                    "rename": "reprint"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "variant names in UPPERCASE",
+      "types": {
+        "Printing": {
+          "style": "internal",
+          "tag": "kind",
+          "rename_all": "UPPERCASE",
+          "variants": [
+            {
+              "name": "FirstEdition"
+            },
+            {
+              "name": "Reprint"
+            },
+            {
+              "name": "BookClubEdition",
+              "rename": "club"
+            }
+          ]
+        }
+      },
+      "root": "Printing",
+      "cases": [
+        {
+          "value": {
+            "variant": "FirstEdition"
+          },
+          "digests": {
+            "primary": "sha256:d2edec3520830284a83678d56669c18a0d5f4d81235c3718e635b314b75283a5"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Reprint"
+          },
+          "digests": {
+            "primary": "sha256:e4b52c1d99c29878810c8cec7fabd3284cd505c6242fa6839cc50555b0cb9dc4"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "BookClubEdition"
+          },
+          "digests": {
+            "primary": "sha256:39afbd47b0b1d9cd2e72b4af67c960300273dedd5f46378b45debf0dd88bc8de"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Printing"
+          },
+          "definitions": {
+            "Printing": {
+              "tagged": {
+                "variants": {
+                  "FirstEdition": {
+                    "rename": "FIRSTEDITION"
+                  },
+                  "Reprint": {
+                    "rename": "REPRINT"
+                  },
+                  "BookClubEdition": {
+                    "rename": "club"
+                  }
+                },
+                "style": "internal",
+                "tag": "kind"
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a struct variant's fields under the union's identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Holding": {
+          "identities": [
+            "meaning"
+          ],
+          "style": "internal",
+          "tag": "type",
+          "variants": [
+            {
+              "name": "Owned",
+              "fields": [
+                {
+                  "name": "shelf",
+                  "type": "string",
+                  "skip": [
+                    "meaning"
+                  ]
+                },
+                {
+                  "name": "note",
+                  "type": {
+                    "optional": "string"
+                  },
+                  "omit": [
+                    "none"
+                  ]
+                },
+                {
+                  "name": "edition",
+                  "type": {
+                    "declared": "Edition"
+                  },
+                  "identity": {
+                    "meaning": "short"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Lent"
+            }
+          ]
+        }
+      },
+      "root": "Holding",
+      "cases": [
+        {
+          "value": {
+            "variant": "Owned",
+            "value": {
+              "shelf": "B4",
+              "note": null,
+              "edition": {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:db78acd938d3f90ace59275f916f13388f447959c91ea1bc406604ae3c4c9322",
+            "meaning": "sha256:18b5fdddcdda6068c74cb94710c5265acb3a2d000c91d5a325842f7d66f34c6b"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Owned",
+            "value": {
+              "shelf": "B4",
+              "note": "signed",
+              "edition": {
+                "isbn": "978-0441172719",
+                "printing": 3,
+                "binding_kind": "cloth"
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:2d9e2c3aa2ccddd2256bb623d4e2575d56cf652066ffee8c7f1280104fdd9d2c",
+            "meaning": "sha256:9b02c394a8b3fda4938fd1060e64d5e26c758a30a96f68cd04e94a3aab1b398f"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "variant": "Lent"
+          },
+          "digests": {
+            "primary": "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb",
+            "meaning": "sha256:3e46d32b89a5662ee480d4d73912c0324ea72fb40c39a4b5bcbd34bfe44f65cb"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Holding"
+          },
+          "definitions": {
+            "Holding": {
+              "tagged": {
+                "variants": {
+                  "Owned": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "shelf": {
+                            "kind": "string"
+                          },
+                          "note": {
+                            "kind": {
+                              "union": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "omit": [
+                              "none"
+                            ]
+                          },
+                          "edition": {
+                            "kind": {
+                              "ref": "Edition"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Lent": {}
+                },
+                "style": "internal",
+                "tag": "type"
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Holding/meaning"
+          },
+          "definitions": {
+            "Holding/meaning": {
+              "tagged": {
+                "variants": {
+                  "Owned": {
+                    "kind": {
+                      "object": {
+                        "fields": {
+                          "note": {
+                            "kind": {
+                              "union": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "omit": [
+                              "none"
+                            ]
+                          },
+                          "edition": {
+                            "kind": {
+                              "ref": "Edition/short"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "Lent": {}
+                },
+                "style": "internal",
+                "tag": "type"
+              }
+            },
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "flatten a tagged union, external",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:1028334e0dbc02f6c0df502033e10dc4ece7a725a2d52491ca17880915e54d44"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Label",
+              "value": "a"
+            }
+          },
+          "digests": {
+            "primary": "sha256:25609beafaed7d58eef612ef947f2d8980ebfa92764bd83e4ee8ba4283f52be1"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Pair",
+              "value": [
+                1,
+                2
+              ]
+            }
+          },
+          "digests": {
+            "primary": "sha256:bf0c13e99217cc2dd94456a12cfd08a91511d0a84ae307fd87efa8ce157f6c94"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, internal",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "style": "internal",
+          "tag": "type",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Title",
+              "fields": [
+                {
+                  "name": "title",
+                  "type": "string"
+                }
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:bca0de6812f262d020217d89d0f5a9c9476a7f4f202f5b9fe450caf127bf8123"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Title",
+              "value": {
+                "title": "x"
+              }
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, adjacent",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "style": "adjacent",
+          "tag": "type",
+          "content": "data",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:a7e3af31695e3305d68b82ef9d0f39ac2c02b7f0fe27e3d352ccb4b8d92f8574"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Label",
+              "value": "a"
+            }
+          },
+          "digests": {
+            "primary": "sha256:ef2cdda6623cf5d6a3e6b452620b2c4e8aae5a0497e968173b8ad7b9121baf58"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Pair",
+              "value": [
+                1,
+                2
+              ]
+            }
+          },
+          "digests": {
+            "primary": "sha256:539715ccab32b05475dbf00dd61df94c15a714b7dfe0584099c5f543fa296acb"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, untagged",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "style": "untagged",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            },
+            {
+              "name": "Label",
+              "type": "string"
+            },
+            {
+              "name": "Pair",
+              "types": [
+                "integer",
+                "integer"
+              ]
+            },
+            {
+              "name": "Framed",
+              "type": {
+                "declared": "Frame"
+              }
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:2bf5d83d3c2ad6d2fd3e9be68bd732cb38740e79c9e77aa594b19d545be99633"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Label",
+              "value": "a"
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Pair",
+              "value": [
+                1,
+                2
+              ]
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Framed",
+              "value": {
+                "width": 2,
+                "height": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:1d5e8e66604bf22f7ff3d9c987c1f25e42cf356c2861aea6a4c6c7cc5961492b"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, external with integer labels",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {},
+          "errors": [
+            "primary"
+          ]
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, internal with integer labels",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "style": "internal",
+          "tag": "type",
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:04c0ac2fa584722b1a66bb092ae27f64bbefc09e420f0dbd187d6528b9419206"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten a tagged union, adjacent with integer labels",
+      "types": {
+        "Frame": {
+          "fields": [
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            }
+          ]
+        },
+        "Shape": {
+          "style": "adjacent",
+          "tag": "type",
+          "content": "data",
+          "encode_as": "int",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "declared": "Shape"
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:e38e3d4dc3be28d36a47694f88994886ca9b5372dca906f8544131f3699a5a65"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Circle",
+              "value": {
+                "radius": 3
+              }
+            }
+          },
+          "digests": {
+            "primary": "sha256:2633d19d312191b08d0c0980f9b6ee6ccb3b7e0e2cc7110e7a2b3472aaed2224"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "flatten an optional tagged union",
+      "types": {
+        "Shape": {
+          "style": "internal",
+          "tag": "type",
+          "variants": [
+            {
+              "name": "Point"
+            },
+            {
+              "name": "Circle",
+              "fields": [
+                {
+                  "name": "radius",
+                  "type": "integer"
+                }
+              ]
+            }
+          ]
+        },
+        "Drawing": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "shape",
+              "type": {
+                "optional": {
+                  "declared": "Shape"
+                }
+              },
+              "flatten": true
+            }
+          ]
+        }
+      },
+      "root": "Drawing",
+      "cases": [
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": null
+          },
+          "digests": {
+            "primary": "sha256:3a8bbf972b58de65c868643e9a7139123f34b9b0ea35572cf18ad5f4daaa1103"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Sketch",
+            "shape": {
+              "variant": "Point"
+            }
+          },
+          "digests": {
+            "primary": "sha256:ed9129adab6b0706c4f0c839b8345db708d7f70fe388d060f332fecf802d47fb"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
+      ]
+    },
+    {
+      "name": "a transparent type",
+      "types": {
+        "Isbn": {
+          "transparent": true,
+          "fields": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "isbn",
+              "type": {
+                "declared": "Isbn"
+              }
+            },
+            {
+              "name": "other_isbns",
+              "type": {
+                "list": {
+                  "declared": "Isbn"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "isbn": {
+              "text": "9780441172719"
+            },
+            "other_isbns": [
+              {
+                "text": "9780340960196"
+              }
+            ]
+          },
+          "digests": {
+            "primary": "sha256:fb3deeee749c556242bf32708473e4cc6180f40c4ddbbefa852c70113566551d"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "other_isbns": {
+                    "kind": {
+                      "list": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a transparent type at the top level, in its domain",
+      "types": {
+        "Isbn": {
+          "transparent": true,
+          "domain": "example.isbn",
+          "fields": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "root": "Isbn",
+      "cases": [
+        {
+          "value": {
+            "text": "9780441172719"
+          },
+          "digests": {
+            "primary": "sha256:2b2a2edb9c25976728273f36a63df879784d59d40f6dcb8e995402b8f097f6d9"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": "string",
+          "definitions": {},
+          "domain": "example.isbn"
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a transparent type whose field differs by identity",
+      "types": {
+        "Label": {
+          "transparent": true,
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "text",
+              "type": "string",
+              "skip": [
+                "meaning"
+              ]
+            },
+            {
+              "name": "folded",
+              "type": "string",
+              "skip": [
+                "primary"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Label",
+      "cases": [
+        {
+          "value": {
+            "text": "Dune",
+            "folded": "dune"
+          },
+          "digests": {
+            "primary": "sha256:367d1c4788ddd079206b30345d2a6d7d14bd3959ebd9f6f9c039a11f2156fc09",
+            "meaning": "sha256:0c6c43f974c09762306e47d58cbf32f347ea406edbed736c95e949b3bf8665a1"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": "string",
+          "definitions": {}
+        },
+        "meaning": {
+          "root": "string",
+          "definitions": {}
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a transparent type holding a nested type under one of its identities",
+      "types": {
+        "Edition": {
+          "identities": [
+            "short"
+          ],
+          "fields": [
+            {
+              "name": "isbn",
+              "type": "string"
+            },
+            {
+              "name": "printing",
+              "type": "integer",
+              "skip": [
+                "short"
+              ]
+            },
+            {
+              "name": "binding_kind",
+              "type": "string",
+              "rename": {
+                "short": "binding"
+              }
+            }
+          ]
+        },
+        "Current": {
+          "transparent": true,
+          "identities": [
+            "meaning"
+          ],
+          "fields": [
+            {
+              "name": "edition",
+              "type": {
+                "declared": "Edition"
+              },
+              "identity": {
+                "meaning": "short"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Current",
+      "cases": [
+        {
+          "value": {
+            "edition": {
+              "isbn": "978-0441172719",
+              "printing": 3,
+              "binding_kind": "cloth"
+            }
+          },
+          "digests": {
+            "primary": "sha256:a934aedf2e9d6bd1fc6358aa76022a5074237808dabe2aa098609332bcb1c60c",
+            "meaning": "sha256:d4f21b9560df96eae8ce587c61c1de0573532d47103706a5ea3c27974102b11b"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Edition"
+          },
+          "definitions": {
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "meaning": {
+          "root": {
+            "ref": "Edition/short"
+          },
+          "definitions": {
+            "Edition/short": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "binding": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "omit a transparent value holding null",
+      "types": {
+        "Printing": {
+          "transparent": true,
+          "fields": [
+            {
+              "name": "number",
+              "type": {
+                "optional": "integer"
+              }
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "printing",
+              "type": {
+                "optional": {
+                  "declared": "Printing"
+                }
+              },
+              "omit": [
+                "none"
+              ]
+            },
+            {
+              "name": "reprint",
+              "type": {
+                "optional": {
+                  "declared": "Printing"
+                }
+              },
+              "omit": [
+                "empty"
+              ]
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "printing": null,
+            "reprint": null
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "printing": {
+              "number": null
+            },
+            "reprint": {
+              "number": null
+            }
+          },
+          "digests": {
+            "primary": "sha256:cdd12f079dbeb33c8853f8b52c0243d04f059f3f6d108fc5c6bdeb9ac54226d6"
+          },
+          "errors": []
+        },
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "printing": {
+              "number": 3
+            },
+            "reprint": {
+              "number": 4
+            }
+          },
+          "digests": {
+            "primary": "sha256:3c38c54d03a4fde87377cb4b33b9d94a6e8ee761ccc205c5a362baaf6fde099e"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "printing": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "union": [
+                            "null",
+                            "integer"
+                          ]
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "none"
+                    ]
+                  },
+                  "reprint": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "union": [
+                            "null",
+                            "integer"
+                          ]
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "export_errors": []
+    },
+    {
+      "name": "a transparent type whose field is quantized",
+      "types": {
+        "Price": {
+          "transparent": true,
+          "fields": [
+            {
+              "name": "cents",
+              "type": "integer",
+              "quantize": 100
+            }
+          ]
+        },
+        "Book": {
+          "fields": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "page_count",
+              "type": "integer"
+            },
+            {
+              "name": "price",
+              "type": {
+                "declared": "Price"
+              }
+            }
+          ]
+        }
+      },
+      "root": "Book",
+      "cases": [
+        {
+          "value": {
+            "title": "Dune",
+            "page_count": 412,
+            "price": {
+              "cents": 1299
+            }
+          },
+          "digests": {
+            "primary": "sha256:19ed82c068c9ed9cfffeabfc321fb190d5fade0add0ca75b0e93f87c5db1adde"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {},
+      "export_errors": [
+        "primary"
       ]
     },
     {
@@ -21332,9 +27901,93 @@
           "digests": {
             "primary": "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec",
             "meaning": "sha256:dd180aeb89267bdbfb47d2cbab10ff1bb69cd92caba4171ac5f58903e6d551ec"
-          }
+          },
+          "errors": []
         }
-      ]
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Book"
+          },
+          "definitions": {
+            "Book": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition"
+                    }
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          },
+          "domain": "example.book"
+        },
+        "meaning": {
+          "root": {
+            "ref": "Book/meaning"
+          },
+          "definitions": {
+            "Book/meaning": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "page_count": {
+                    "kind": "integer"
+                  },
+                  "edition": {
+                    "kind": {
+                      "ref": "Edition"
+                    }
+                  }
+                }
+              }
+            },
+            "Edition": {
+              "object": {
+                "fields": {
+                  "isbn": {
+                    "kind": "string"
+                  },
+                  "printing": {
+                    "kind": "integer"
+                  },
+                  "binding_kind": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          },
+          "domain": "example.book"
+        }
+      },
+      "export_errors": []
     },
     {
       "name": "omission, rounding and sets with identities",
@@ -21391,7 +28044,8 @@
           "digests": {
             "primary": "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785",
             "coarse": "sha256:86e3bbdbe387d67fbf0741132ef0cf2faa25533fd77a50b0ced73cbf46b37785"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21407,9 +28061,91 @@
           "digests": {
             "primary": "sha256:2ba0f58adbf6ec0149fbc4060fe52f6a4fc8036e0fbb3478f565ea40036558cc",
             "coarse": "sha256:40d6ce45de4676666c6e2880d2f353c17a007642408e6e5fc08c6789273f1b51"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Reading"
+          },
+          "definitions": {
+            "Reading": {
+              "object": {
+                "fields": {
+                  "label": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "omit": [
+                      "none"
+                    ]
+                  },
+                  "tags": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "set": "string"
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  },
+                  "count": {
+                    "kind": "integer",
+                    "quantize": 10
+                  },
+                  "price": {
+                    "kind": "number",
+                    "decimals": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "coarse": {
+          "root": {
+            "ref": "Reading/coarse"
+          },
+          "definitions": {
+            "Reading/coarse": {
+              "object": {
+                "fields": {
+                  "label": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "omit": [
+                      "none"
+                    ]
+                  },
+                  "count": {
+                    "kind": "integer",
+                    "quantize": 10
+                  },
+                  "price": {
+                    "kind": "number",
+                    "decimals": 2
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     },
     {
       "name": "omit when empty leaves out null too",
@@ -21453,7 +28189,8 @@
           },
           "digests": {
             "primary": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21463,7 +28200,8 @@
           },
           "digests": {
             "primary": "sha256:e2b6d4ff54fd236bfd96237461252f2cb99e121bddd4d53951623f17f4fa8b1c"
-          }
+          },
+          "errors": []
         },
         {
           "value": {
@@ -21475,9 +28213,55 @@
           },
           "digests": {
             "primary": "sha256:68aae51338be8f53a32073c9d950946e35bf53e2ec77db1adfe710781851da85"
+          },
+          "errors": []
+        }
+      ],
+      "exports": {
+        "primary": {
+          "root": {
+            "ref": "Shelf"
+          },
+          "definitions": {
+            "Shelf": {
+              "object": {
+                "fields": {
+                  "title": {
+                    "kind": "string"
+                  },
+                  "subtitle": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  },
+                  "tags": {
+                    "kind": {
+                      "union": [
+                        "null",
+                        {
+                          "list": "string"
+                        }
+                      ]
+                    },
+                    "omit": [
+                      "empty",
+                      "none"
+                    ]
+                  }
+                }
+              }
+            }
           }
         }
-      ]
+      },
+      "export_errors": []
     }
   ]
 }

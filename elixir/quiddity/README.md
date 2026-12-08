@@ -39,7 +39,10 @@ mean the same thing have the same digest: map keys in any order, atom or
 string keys, `1` and `1.0`. A `DateTime` is an instant, the same in any time
 zone; a `Duration` is integer nanoseconds, with a month of 2 629 746
 seconds, the mean Gregorian month; a `MapSet` is a set, whose order does
-not count. What JSON cannot
+not count. A `Date`, a `Decimal` and a `Quiddity.Digest` are strings,
+written as every quiddity implementation writes them (spec 2.8). `decimal`
+and `jason` are optional dependencies: quiddity digests a `Decimal` and
+encodes a digest with Jason where your project has them. What JSON cannot
 write, such as a tuple, is an error:
 
 ```elixir
@@ -97,6 +100,34 @@ The options for a struct and for its fields are listed in
 field selection, renaming, omitting `nil` and empty values, quantization,
 sets, flattening, a struct as the list of its values (`encode_as: :list`),
 nested identities, domains and additional identities.
+
+### Tagged unions
+
+A tagged union is a module using
+[`Quiddity.Union`](https://hexdocs.pm/quiddity/Quiddity.Union.html), whose
+variants are structs deriving `Quiddity.Digester` with `variant_of:`. A
+variant's value is tagged wherever it is digested:
+
+```elixir
+defmodule Shape do
+  use Quiddity.Union, style: :adjacent, tag: "type", content: "data",
+    variants: [Shape.Point, Shape.Circle]
+end
+
+defmodule Shape.Point do
+  @derive {Quiddity.Digester, variant_of: Shape}
+  defstruct []
+end
+
+defmodule Shape.Circle do
+  @derive {Quiddity.Digester, variant_of: Shape}
+  defstruct [:radius]
+end
+
+Quiddity.digest!(%Shape.Circle{radius: 3}) ==
+  Quiddity.digest!(%{"type" => "Circle", "data" => %{"radius" => 3}})
+# => true
+```
 
 ### Custom types
 

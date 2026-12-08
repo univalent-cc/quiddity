@@ -12,9 +12,10 @@ defmodule Quiddity.StaticVectors do
     x
   end
 
-  # The struct's exported identity means what the vector's identity means.
-  def check_export(module, vector) do
-    exported = module |> Quiddity.identity!() |> Quiddity.Identity.to_json()
+  # The struct's exported identity, under its identity `name`, means what
+  # the vector's identity means.
+  def check_export(module, vector, name \\ :primary) do
+    exported = module |> Quiddity.identity!(name) |> Quiddity.Identity.to_json()
     expected = vector |> Quiddity.Identity.from_json!() |> Quiddity.Identity.to_json()
 
     assert exported["domain"] == expected["domain"]

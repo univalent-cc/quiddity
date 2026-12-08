@@ -520,7 +520,9 @@ def generate():
         out.append("    ])")
         out.append("  end")
         out.append("")
-    decl_structs, decl_tests = declared(vectors)
+    decl_structs, decl_tests, decl_exceptions = declared(vectors)
+    exceptions.update(decl_exceptions)
+    report += [f"# declared: {k[1]}: {k[2]}" for k in decl_exceptions]
     structs += ["# Declared types (qdecl.py)"] + decl_structs
     out += decl_tests
     out.append("end")
@@ -537,90 +539,159 @@ RULES = {"camelCase": "camel_case", "PascalCase": "pascal_case", "snake_case": "
          "SCREAMING-KEBAB-CASE": "screaming_kebab_case", "lowercase": "lowercase", "UPPERCASE": "uppercase"}
 
 
+def decl_struct(module, t, fields, prefix, extra=(), derive_extra=()):
+    """A struct deriving Quiddity.Digester for a record type (or a struct
+    variant, whose tagged union `t` gives its identities), with a typespec
+    for export; `extra` are fields with defaults, such as a tag."""
+    others = t.get("identities", [])
+
+    def effective(f, ident_name):
+        skip = f.get("skip")
+        rename = qdecl.scoped(f.get("rename"), ident_name)
+        return {
+            "skip": skip is True or (isinstance(skip, list) and ident_name in skip),
+            "rename": rename or qdecl.rename(f["name"], t.get("rename_all") if "fields" in t else None),
+            "identity": qdecl.scoped(f.get("identity"), ident_name) or "primary",
+        }
+
+    base_fields, overrides = [], {n: [] for n in others}
+    for f in fields:
+        primary = effective(f, "primary")
+        opts = []
+        if primary["skip"]:
+            opts.append("skip: true")
+        if qdecl.scoped(f.get("rename"), "primary"):
+            opts.append(f"rename: {ex_str(primary['rename'])}")
+        if primary["identity"] != "primary":
+            opts.append(f"identity: :{primary['identity']}")
+        if f.get("flatten"):
+            opts.append("flatten: true")
+        if "none" in f.get("omit", []):
+            opts.append("omit_nil: true")
+        if "empty" in f.get("omit", []):
+            opts.append("omit_empty: true")
+        if f.get("set"):
+            opts.append("encode_as: :set")
+        for o in ("quantize", "decimals"):
+            if o in f:
+                opts.append(f"{o}: {ex_int(f[o])}")
+        if opts:
+            base_fields.append(f"{f['name']}: [{', '.join(opts)}]")
+        for n in others:
+            mine = effective(f, n)
+            diff = []
+            if mine["skip"] != primary["skip"]:
+                diff.append(f"skip: {'true' if mine['skip'] else 'false'}")
+            if mine["rename"] != primary["rename"]:
+                diff.append(f"rename: {ex_str(mine['rename'])}")
+            if mine["identity"] != primary["identity"]:
+                diff.append(f"identity: :{mine['identity']}")
+            if diff:
+                overrides[n].append(f"{f['name']}: [{', '.join(diff)}]")
+    derive = list(derive_extra)
+    if t.get("encode_as") == "list":
+        derive.append("encode_as: :list")
+    if t.get("transparent"):
+        derive.append("transparent: true")
+    if "domain" in t:
+        derive.append(f"domain: {ex_str(t['domain'])}")
+    if "rename_all" in t and "fields" in t:
+        derive.append(f"rename_all: :{RULES[t['rename_all']]}")
+    if base_fields:
+        derive.append(f"fields: [{', '.join(base_fields)}]")
+    if others:
+        derive.append("identities: [" + ", ".join(
+            f"{n}: [fields: [{', '.join(overrides[n])}]]" for n in others) + "]")
+    names = ", ".join([":" + f["name"] for f in fields] + [f"{n}: {d}" for n, d, _ in extra])
+    specs = ", ".join([f"{f['name']}: {decl_typespec(f['type'], prefix)}" for f in fields]
+                      + [f"{n}: {spec}" for n, _, spec in extra])
+    return (f"defmodule {module} do\n  @moduledoc false\n"
+            + (f"  @derive {{Quiddity.Digester, {', '.join(derive)}}}\n" if derive
+               else "  @derive Quiddity.Digester\n")
+            + f"  defstruct [{names}]\n"
+            + f"  @type t :: %__MODULE__{{{specs}}}\nend")
+
+
 def declared(vectors):
-    """The `declared` vectors (qdecl.py) as derived structs, and their tests:
-    each value's digest under every identity of the root type, or, for a
-    value that cannot be digested, that digesting it is an error. A field's
-    options under `fields:` apply to every identity, and an identity's
-    `fields:` override them option by option, so each identity whose value
-    of an option differs from the primary identity's sets it."""
-    structs, tests = [], []
+    """The `declared` vectors (qdecl.py) as derived structs, with typespecs
+    for export, and their tests: each value's digest under each identity of
+    the root type, or, where it cannot be digested, that digesting it is an
+    error; and the root type's exported identity under each identity, or
+    that exporting it is an error. A field's options under `fields:` apply
+    to every identity, and an identity's `fields:` override them option by
+    option, so each identity whose value of an option differs from the
+    primary identity's sets it. A tagged union is a module using
+    Quiddity.Union, and each variant a struct deriving Quiddity.Digester
+    with `variant_of:`, named as the variant is."""
+    structs, tests, exceptions = [], [], {}
     for i, entry in enumerate(vectors["declared"]):
-        types, root = entry["types"], entry["root"]
+        types, root, name = entry["types"], entry["root"], entry["name"]
         prefix = f"Declared.D{i:03}"
         for tname, t in types.items():
-            others = t.get("identities", [])
-
-            def effective(f, ident_name):
-                skip = f.get("skip")
-                rename = qdecl.scoped(f.get("rename"), ident_name)
-                return {
-                    "skip": skip is True or (isinstance(skip, list) and ident_name in skip),
-                    "rename": rename or qdecl.rename(f["name"], t.get("rename_all")),
-                    "identity": qdecl.scoped(f.get("identity"), ident_name) or "primary",
-                }
-
-            base_fields, overrides = [], {n: [] for n in others}
-            for f in t["fields"]:
-                primary = effective(f, "primary")
-                opts = []
-                if primary["skip"]:
-                    opts.append("skip: true")
-                if qdecl.scoped(f.get("rename"), "primary"):
-                    opts.append(f"rename: {ex_str(primary['rename'])}")
-                if primary["identity"] != "primary":
-                    opts.append(f"identity: :{primary['identity']}")
-                if f.get("flatten"):
-                    opts.append("flatten: true")
-                if "none" in f.get("omit", []):
-                    opts.append("omit_nil: true")
-                if "empty" in f.get("omit", []):
-                    opts.append("omit_empty: true")
-                if f.get("set"):
-                    opts.append("encode_as: :set")
-                for o in ("quantize", "decimals"):
-                    if o in f:
-                        opts.append(f"{o}: {ex_int(f[o])}")
-                if opts:
-                    base_fields.append(f"{f['name']}: [{', '.join(opts)}]")
-                for n in others:
-                    mine = effective(f, n)
-                    diff = []
-                    if mine["skip"] != primary["skip"]:
-                        diff.append(f"skip: {'true' if mine['skip'] else 'false'}")
-                    if mine["rename"] != primary["rename"]:
-                        diff.append(f"rename: {ex_str(mine['rename'])}")
-                    if mine["identity"] != primary["identity"]:
-                        diff.append(f"identity: :{mine['identity']}")
-                    if diff:
-                        overrides[n].append(f"{f['name']}: [{', '.join(diff)}]")
-            derive = []
-            if "domain" in t:
-                derive.append(f"domain: {ex_str(t['domain'])}")
+            if "variants" not in t:
+                structs.append(decl_struct(f"{prefix}.{tname}", t, t["fields"], prefix))
+                continue
+            union = f"{prefix}.{tname}"
+            opts = [f"style: :{t.get('style', 'external')}"]
+            for o in ("tag", "content", "domain"):
+                if o in t:
+                    opts.append(f"{o}: {ex_str(t[o])}")
+            if t.get("encode_as") == "int":
+                opts.append("encode_as: :int")
             if "rename_all" in t:
-                derive.append(f"rename_all: :{RULES[t['rename_all']]}")
-            if base_fields:
-                derive.append(f"fields: [{', '.join(base_fields)}]")
-            if others:
-                derive.append("identities: [" + ", ".join(
-                    f"{n}: [fields: [{', '.join(overrides[n])}]]" for n in others) + "]")
-            names = ", ".join(":" + f["name"] for f in t["fields"])
-            structs.append(f"defmodule {prefix}.{tname} do\n  @moduledoc false\n"
-                           + (f"  @derive {{Quiddity.Digester, {', '.join(derive)}}}\n" if derive
-                              else "  @derive Quiddity.Digester\n")
-                           + f"  defstruct [{names}]\nend")
-        title = ex_str(f"declared {i:03} {ident(entry['name'])}", sigil=False)[1:-1]
+                opts.append(f"rename_all: :{RULES[t['rename_all']]}")
+            modules = [f"{union}.{v['name']}" for v in t["variants"]]
+            opts.append(f"variants: [{', '.join(modules)}]")
+            structs.append(f"defmodule {union} do\n  @moduledoc false\n  use Quiddity.Union, {', '.join(opts)}\n"
+                           f"  @type t :: {' | '.join(m + '.t()' for m in modules)}\nend")
+            for v, module in zip(t["variants"], modules, strict=True):
+                derive = [f"variant_of: {union}"]
+                if "rename" in v:
+                    derive.append(f"label: {ex_str(v['rename'])}")
+                if "discriminant" in v:
+                    derive.append(f"label: {ex_int(v['discriminant'])}")
+                vt = {"identities": t["identities"]} if t.get("identities") else {}
+                if "type" in v:
+                    derive.append("transparent: true")
+                    fields = [{"name": "value", "type": v["type"]}]
+                elif "types" in v:
+                    vt["encode_as"] = "list"
+                    fields = [{"name": f"f{n}", "type": x} for n, x in enumerate(v["types"])]
+                else:
+                    fields = v.get("fields", [])
+                structs.append(decl_struct(module, vt, fields, prefix, derive_extra=derive))
+        title = ex_str(f"declared {i:03} {ident(name)}", sigil=False)[1:-1]
         tests.append(f'  test "{title}" do')
         for c in entry["cases"]:
             v = decl_value(types, {"declared": root}, c["value"], prefix)
-            if c.get("error"):
-                tests.append(f"    assert_raise Quiddity.Error, fn -> Quiddity.digest!({v}) end")
-                continue
             for ident_name, d in c["digests"].items():
                 tests.append(f"    assert to_string(Quiddity.digest!({v}, :{ident_name})) == {ex_str(d)}")
+            for ident_name in c["errors"]:
+                tests.append(f"    assert_raise Quiddity.Error, fn -> Quiddity.digest!({v}, :{ident_name}) end")
         tests.append("  end")
         tests.append("")
-    return structs, tests
+        tests.append(f'  test "{title}: export" do')
+        for ident_name, identity in entry["exports"].items():
+            tests.append(f"    check_export({prefix}.{root}, {ex_str(json.dumps(identity))}, :{ident_name})")
+        for ident_name in entry["export_errors"]:
+            tests.append(f"    assert {{:error, _}} = Quiddity.identity({prefix}.{root}, :{ident_name})")
+        tests.append("  end")
+        tests.append("")
+    return structs, tests, exceptions
+
+
+def decl_typespec(t, prefix, types=None):
+    """The typespec of declared type `t`."""
+    if isinstance(t, str):
+        return {"string": "String.t()", "integer": "integer()", "number": "float()", "bool": "boolean()"}[t]
+    (kind, inner), = t.items()
+    if kind == "list":
+        return f"[{decl_typespec(inner, prefix)}]"
+    if kind == "optional":
+        return f"{decl_typespec(inner, prefix)} | nil"
+    if kind == "map":
+        return f"%{{optional(String.t()) => {decl_typespec(inner, prefix)}}}"
+    return f"{prefix}.{inner}.t()"
 
 
 def decl_value(types, t, v, prefix):
@@ -642,8 +713,21 @@ def decl_value(types, t, v, prefix):
         return decl_value(types, inner, v, prefix)
     if kind == "map":
         return "%{" + ", ".join(f"{ex_str(k)} => {decl_value(types, inner, x, prefix)}" for k, x in v.items()) + "}"
+    decl = types[inner]
+    if "variants" in decl:
+        variant = next(x for x in decl["variants"] if x["name"] == v["variant"])
+        module = f"{prefix}.{inner}.{variant['name']}"
+        if "type" in variant:
+            return f"struct!({module}, value: {decl_value(types, variant['type'], v['value'], prefix)})"
+        if "types" in variant:
+            return f"struct!({module}, [" + ", ".join(
+                f"f{n}: {decl_value(types, x, y, prefix)}"
+                for n, (x, y) in enumerate(zip(variant["types"], v["value"], strict=True))) + "])"
+        fields = ", ".join(f"{f['name']}: {decl_value(types, f['type'], v['value'].get(f['name']), prefix)}"
+                           for f in variant.get("fields", []))
+        return f"struct!({module}, [{fields}])"
     fields = ", ".join(f"{f['name']}: {decl_value(types, f['type'], v.get(f['name']), prefix)}"
-                       for f in types[inner]["fields"])
+                       for f in decl["fields"])
     return f"struct!({prefix}.{inner}, [{fields}])"
 
 

@@ -372,6 +372,17 @@ mod chrono_feature {
     }
 
     #[test]
+    fn dates_as_text() {
+        let date = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
+        assert_eq!(date(2024, 1, 15).quiddity(), "2024-01-15".quiddity());
+        assert_eq!(date(1, 1, 1).quiddity(), "0001-01-01".quiddity());
+        assert_eq!(date(0, 2, 29).quiddity(), "0000-02-29".quiddity());
+        assert_eq!(date(10000, 1, 1).quiddity(), "+010000-01-01".quiddity());
+        assert_eq!(date(-1, 12, 31).quiddity(), "-000001-12-31".quiddity());
+        assert_eq!(date(-262_143, 1, 1).quiddity(), "-262143-01-01".quiddity());
+    }
+
+    #[test]
     fn instants() {
         let at = utc("2024-01-01T00:00:00.5Z");
         let system = UNIX_EPOCH + Duration::from_millis(1_704_067_200_500);

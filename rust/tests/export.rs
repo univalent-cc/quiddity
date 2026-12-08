@@ -523,3 +523,40 @@ fn optional_dynamic_value() {
         extra: Some(serde_json::json!({"a": [1]})),
     });
 }
+
+/// A newtype that holds itself keeps a definition, which it refers to; one
+/// that does not is its field's kind (spec 5.11).
+#[derive(Serialize, Quiddity)]
+struct Thread(Vec<Thread>);
+
+#[derive(Serialize, Quiddity)]
+struct Isbn(String);
+
+#[derive(Serialize, Quiddity)]
+struct Shelved {
+    isbn: Isbn,
+    replies: Thread,
+}
+
+#[test]
+fn newtypes_export_as_their_fields_kind_unless_recursive() {
+    let value = Shelved {
+        isbn: Isbn("9780441172719".into()),
+        replies: Thread(vec![Thread(vec![])]),
+    };
+    check::<Shelved, Primary>(&value);
+    let id = <Shelved as Quiddity>::construct_identity().unwrap();
+    assert_eq!(
+        to_json(&id),
+        serde_json::json!({
+            "root": {"ref": "Shelved"},
+            "definitions": {
+                "Shelved": {"object": {"fields": {
+                    "isbn": {"kind": "string"},
+                    "replies": {"kind": {"ref": "Thread"}},
+                }}},
+                "Thread": {"list": {"ref": "Thread"}},
+            },
+        })
+    );
+}

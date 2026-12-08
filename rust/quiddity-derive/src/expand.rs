@@ -40,8 +40,9 @@ enum ValueEncoding {
     SerializeWith(Path),
     Display,
     Serde,
-    /// The items of a sequence, as a set.
-    Set,
+    /// The items of a sequence, as a set, each under the field's identity
+    /// `J`, if it has one, or else their primary identity.
+    Set(Option<TokenStream>),
     /// Quantized to a multiple of a step.
     Quantize(u64),
     /// Quantized to a number of decimals.
@@ -227,6 +228,18 @@ fn implement(
     }
     let entries = flatten_entries(attrs, body, key, &mut bounds)?;
     let describe = describe(attrs, body, key, id_ty)?;
+    // A newtype or transparent struct is its field's kind, with no
+    // definition of its own (spec 5.11).
+    let define = match (attrs.encode_as.get(key).copied(), body) {
+        (Some((EncodeAs::Display | EncodeAs::Serde, _)), _) => quote!(define),
+        (type_shape, Body::Struct(fields, form)) => {
+            match struct_shape(attrs, key, form, type_shape)? {
+                Shape::Single | Shape::Transparent if !fields.is_empty() => quote!(transparent),
+                _ => quote!(define),
+            }
+        }
+        _ => quote!(define),
+    };
 
     let domain = match attrs.domain.get(key) {
         Some(label) => {
@@ -245,6 +258,13 @@ fn implement(
                 fn __encode_entries(&self, __m: &mut ::quiddity::__private::Flattened<'_>) {
                     #entries
                 }
+            }
+        },
+        // Any enum's value, or a serialized one, can be a map: its entries are
+        // read from its encoding (spec 5.11).
+        None if flattenable_by_value(attrs, body, key) => quote! {
+            ::quiddity::__if_alloc! {
+                const __FLATTENABLE: bool = true;
             }
         },
         None => quote!(),
@@ -267,11 +287,22 @@ fn implement(
                 fn __describe(
                     __cx: &mut ::quiddity::identity::export::Exporter,
                 ) -> ::core::result::Result<::quiddity::identity::Kind, ::quiddity::identity::ExportError> {
-                    __cx.define::<Self, #id_ty>(|__cx| ::core::result::Result::Ok(#describe))
+                    __cx.#define::<Self, #id_ty>(|__cx| ::core::result::Result::Ok(#describe))
                 }
             }
         }
     })
+}
+
+/// Whether a type whose entries the derive does not write can still be
+/// flattened, its value being a map for some values: an enum not encoded
+/// through `Display`, or a type encoded through serde.
+fn flattenable_by_value(attrs: &TypeAttrs, body: &Body, key: &str) -> bool {
+    match attrs.encode_as.get(key).copied() {
+        Some((EncodeAs::Serde, _)) => true,
+        Some((EncodeAs::Display, _)) => false,
+        _ => matches!(body, Body::Enum(_)),
+    }
 }
 
 /// The body of the type's `__encode_entries` under identity `key` (D21):
@@ -328,20 +359,22 @@ fn flatten_entries(
                     Style::External => {
                         let data =
                             write_fields(fields, variant_shape(form), key, fr, None, bounds)?;
-                        write_field(&name, data, false)
+                        write_field(&name, data, Omit::Never)
                     }
-                    Style::Internal(tag) if unit => write_field(&tag.value(), label, false),
+                    Style::Internal(tag) if unit => write_field(&tag.value(), label, Omit::Never),
                     Style::Internal(tag) => {
                         let (writes, flattened) =
                             map_writes(fields, key, fr, Some((tag.value(), label)), bounds)?;
                         quote!(#writes #flattened)
                     }
-                    Style::Adjacent(tag, _) if unit => write_field(&tag.value(), label, false),
+                    Style::Adjacent(tag, _) if unit => {
+                        write_field(&tag.value(), label, Omit::Never)
+                    }
                     Style::Adjacent(tag, content) => {
                         let data =
                             write_fields(fields, variant_shape(form), key, fr, None, bounds)?;
-                        let tag = write_field(&tag.value(), label, false);
-                        let content = write_field(&content.value(), data, false);
+                        let tag = write_field(&tag.value(), label, Omit::Never);
+                        let content = write_field(&content.value(), data, Omit::Never);
                         quote!(#tag #content)
                     }
                     Style::Untagged if unit => quote!(),
@@ -349,9 +382,13 @@ fn flatten_entries(
                         let (writes, flattened) = map_writes(fields, key, fr, None, bounds)?;
                         quote!(#writes #flattened)
                     }
+                    // A newtype or tuple variant is its value alone: the
+                    // entries of a map, or an error (spec 5.11).
                     Style::Untagged => {
-                        let what = format!("the variant `{name}`, which is not a struct variant");
-                        quote!(__m.cannot_flatten(#what);)
+                        let what = format!("the variant `{name}`");
+                        let data =
+                            write_fields(fields, variant_shape(form), key, fr, None, bounds)?;
+                        quote!(__m.value_with(#what, |__e| { #data });)
                     }
                 };
                 arms.extend(quote!(#pattern => { #write }));
@@ -488,11 +525,14 @@ impl Field {
         let (with, shape, identity) = (a.with.get(key), a.encode_as.get(key), a.identity.get(key));
         let (quantize, decimals) = (a.quantize.get(key), a.decimals.get(key));
         let serialize_with = a.serialize_with.get(key);
+        // A set's items are digested under the field's identity (spec 5.11),
+        // so `encode_as = set` and `identity` combine.
+        let set_with_identity = matches!(shape, Some((EncodeAs::Set, _))) && identity.is_some();
         if [
             serialize_with.is_some(),
             with.is_some(),
             shape.is_some(),
-            identity.is_some(),
+            identity.is_some() && !set_with_identity,
             quantize.is_some(),
             decimals.is_some(),
         ]
@@ -522,7 +562,7 @@ impl Field {
         Ok(match (with, shape, identity) {
             (Some(path), _, _) => ValueEncoding::With(path.clone()),
             (_, Some((EncodeAs::Display, _)), _) => ValueEncoding::Display,
-            (_, Some((EncodeAs::Set, _)), _) => ValueEncoding::Set,
+            (_, Some((EncodeAs::Set, _)), j) => ValueEncoding::Set(j.map(|j| quote!(#j))),
             (_, Some(_), _) => ValueEncoding::Serde,
             (_, _, Some(j)) => ValueEncoding::Own(quote!(#j)),
             _ => ValueEncoding::Own(quote!(::quiddity::Primary)),
@@ -549,10 +589,13 @@ impl Field {
             ValueEncoding::Decimals(d) => quote_spanned!(ty.span()=>
                 ::quiddity::__private::Decimals::encode_decimals(#b, #d, __e);
             ),
-            ValueEncoding::Set => {
-                // The items are written under their primary identity.
+            ValueEncoding::Set(None) => {
                 bounds.add(ty, &quote!(::quiddity::Primary));
                 quote!(::quiddity::__encode_set!(#b, __e);)
+            }
+            ValueEncoding::Set(Some(j)) => {
+                bounds.add(ty, &j);
+                quote!(::quiddity::__encode_set!(#b, __e, #j);)
             }
         })
     }
@@ -575,6 +618,10 @@ impl Field {
             ));
         }
         if none {
+            // A quick check that skips a value that is null by its type,
+            // such as `None`, without encoding it, and that the type can be
+            // null at all. Whether any other value is null is decided by its
+            // encoding, when the field is written (`field_with_key_unless_null`).
             cond.extend(
                 quote_spanned!(ty.span()=> && !::quiddity::__private::Nullable::is_null(#b)),
             );
@@ -757,8 +804,14 @@ fn map_writes(
     for (name, f) in entries {
         let cond = f.condition(key, Shape::Map)?;
         let value = f.write_value(key, bounds)?;
-        let unless_empty = f.attrs.omit_empty.get(key).copied().unwrap_or(false);
-        let write = write_field(&name, value, unless_empty);
+        let omit = if f.attrs.omit_empty.get(key).copied().unwrap_or(false) {
+            Omit::UnlessEmpty
+        } else if f.attrs.omit_none.get(key).copied().unwrap_or(false) {
+            Omit::UnlessNull
+        } else {
+            Omit::Never
+        };
+        let write = write_field(&name, value, omit);
         writes.push((name, quote!(if #cond { #write })));
     }
     if let Some((tag, value)) = extra {
@@ -768,7 +821,7 @@ fn map_writes(
                 format!("a field has the key {tag:?}, which is also the tag"),
             ));
         }
-        let write = write_field(&tag, value, false);
+        let write = write_field(&tag, value, Omit::Never);
         writes.push((tag, write));
     }
     writes.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
@@ -825,17 +878,31 @@ fn key_contribution(s: &str) -> Vec<u8> {
     c
 }
 
+/// When a field is left out, as decided from its value's encoding (spec
+/// 5.11).
+#[derive(Clone, Copy)]
+enum Omit {
+    Never,
+    /// `omit_none`: when its value is null.
+    UnlessNull,
+    /// `omit_empty`: when its value is null or empty.
+    UnlessEmpty,
+}
+
 /// A write of the field `name`, whose value `value` writes, through `__m`:
 /// with its key's contribution computed here, when the derive expands,
-/// rather than on every digest. With `unless_empty`, the field is left out
-/// if its value is empty (`omit_empty`).
-fn write_field(name: &str, value: TokenStream, unless_empty: bool) -> TokenStream {
+/// rather than on every digest, and left out as `omit` says.
+fn write_field(name: &str, value: TokenStream, omit: Omit) -> TokenStream {
     let lit = LitStr::new(name, Span::call_site());
     let key = syn::LitByteStr::new(&key_contribution(name), Span::call_site());
-    if unless_empty {
-        quote!(__m.field_with_key_unless_empty(#lit, #key, |__e| { #value });)
-    } else {
-        quote!(__m.field_with_key(#lit, #key, |__e| { #value });)
+    match omit {
+        Omit::Never => quote!(__m.field_with_key(#lit, #key, |__e| { #value });),
+        Omit::UnlessNull => {
+            quote!(__m.field_with_key_unless_null(#lit, #key, |__e| { #value });)
+        }
+        Omit::UnlessEmpty => {
+            quote!(__m.field_with_key_unless_empty(#lit, #key, |__e| { #value });)
+        }
     }
 }
 
@@ -1053,7 +1120,7 @@ fn write_enum(
                         __l.finish();
                     }
                 } else {
-                    let write = write_field(&name, data, false);
+                    let write = write_field(&name, data, Omit::Never);
                     quote! {
                         let mut __m = __e.fields();
                         #write
@@ -1062,7 +1129,7 @@ fn write_enum(
                 }
             }
             Style::Internal(tag) if unit => {
-                let write = write_field(&tag.value(), label, false);
+                let write = write_field(&tag.value(), label, Omit::Never);
                 quote! {
                     let mut __m = __e.fields();
                     #write
@@ -1073,7 +1140,7 @@ fn write_enum(
                 write_fields(fields, shape, key, fr, Some((tag.value(), label)), bounds)?
             }
             Style::Adjacent(tag, _) if unit => {
-                let write = write_field(&tag.value(), label, false);
+                let write = write_field(&tag.value(), label, Omit::Never);
                 quote! {
                     let mut __m = __e.fields();
                     #write
@@ -1083,8 +1150,11 @@ fn write_enum(
             Style::Adjacent(tag, content) => {
                 let data = write_fields(fields, shape, key, fr, None, bounds)?;
                 let mut entries = vec![
-                    (tag.value(), write_field(&tag.value(), label, false)),
-                    (content.value(), write_field(&content.value(), data, false)),
+                    (tag.value(), write_field(&tag.value(), label, Omit::Never)),
+                    (
+                        content.value(),
+                        write_field(&content.value(), data, Omit::Never),
+                    ),
                 ];
                 entries.sort_by(|a, b| cmp_key_contributions(&a.0, &b.0));
                 let writes = entries.into_iter().map(|(_, w)| w);
@@ -1212,11 +1282,14 @@ fn describe_fields(
 ) -> syn::Result<TokenStream> {
     let participating: Vec<&Field> = fields.iter().filter(|f| f.participates(key)).collect();
     let null = quote!(::quiddity::identity::Kind::Null);
-    if !matches!(form, Fields::Named(_)) && participating.iter().any(|f| f.is_quantized(key)) {
+    // A kind has no quantization: only an object's field has (spec 5.11).
+    let keyless =
+        matches!(shape, Shape::Single | Shape::Transparent) || !matches!(form, Fields::Named(_));
+    if keyless && participating.iter().any(|f| f.is_quantized(key)) {
         return Ok(quote!(
             return ::core::result::Result::Err(__cx.unsupported_attribute(
                 ::core::any::type_name::<Self>(),
-                "quantize or decimals on a field without a name"
+                "quantize or decimals on a field that is not an object's"
             ))
         ));
     }
@@ -1344,10 +1417,13 @@ impl Field {
             ValueEncoding::Quantize(_) | ValueEncoding::Decimals(_) => {
                 quote!(__cx.describe::<#ty, ::quiddity::Primary>()?)
             }
-            ValueEncoding::Set => quote!({
-                let __kind = __cx.describe::<#ty, ::quiddity::Primary>()?;
+            ValueEncoding::Set(j) => {
+                let j = j.unwrap_or_else(|| quote!(::quiddity::Primary));
+                quote!({
+                let __kind = __cx.describe::<#ty, #j>()?;
                 ::quiddity::identity::export::as_set(__cx, __kind, ::core::any::type_name::<#ty>())?
-            }),
+                })
+            }
             ValueEncoding::With(_) => unsupported("with"),
             ValueEncoding::SerializeWith(_) => unsupported("serialize_with"),
             ValueEncoding::Display => unsupported("encode_as = display"),

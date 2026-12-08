@@ -46,6 +46,9 @@ pub struct Exporter {
     names: BTreeMap<(&'static str, &'static str), String>,
     /// The root type, and the fields and variants being described.
     path: Vec<String>,
+    /// The definitions referred to while they were being described: those
+    /// of recursive types.
+    recursive: BTreeSet<String>,
 }
 
 /// The identity of `T` under `I` (spec 6.8).
@@ -54,6 +57,7 @@ pub fn construct<T: Quiddity<I> + ?Sized, I: IdentityMarker>() -> Result<Identit
         definitions: BTreeMap::new(),
         names: BTreeMap::new(),
         path: Vec::new(),
+        recursive: BTreeSet::new(),
     };
     let root = cx.describe::<T, I>()?;
     let domain = <T as Quiddity<I>>::DOMAIN.map(ToOwned::to_owned);
@@ -105,8 +109,29 @@ impl Exporter {
         &mut self,
         build: impl FnOnce(&mut Self) -> Result<Kind, ExportError>,
     ) -> Result<Kind, ExportError> {
+        self.define_or_inline::<T, J>(false, build)
+    }
+
+    /// The kind of the transparent derived type `T` under `J`: its field's
+    /// kind, which `build` gives, with no definition of its own (spec
+    /// 5.11), unless the type refers to itself, which needs one.
+    pub fn transparent<T: ?Sized, J: IdentityMarker>(
+        &mut self,
+        build: impl FnOnce(&mut Self) -> Result<Kind, ExportError>,
+    ) -> Result<Kind, ExportError> {
+        self.define_or_inline::<T, J>(true, build)
+    }
+
+    fn define_or_inline<T: ?Sized, J: IdentityMarker>(
+        &mut self,
+        inline: bool,
+        build: impl FnOnce(&mut Self) -> Result<Kind, ExportError>,
+    ) -> Result<Kind, ExportError> {
         let key = (type_name::<T>(), type_name::<J>());
         if let Some(name) = self.names.get(&key) {
+            if !self.definitions.contains_key(name) {
+                self.recursive.insert(name.clone());
+            }
             return Ok(Kind::Ref(super::RefName::new(name.clone())));
         }
         let suffix = if key.1 == type_name::<Primary>() {
@@ -126,6 +151,10 @@ impl Exporter {
         let kind = build(self);
         if root {
             self.path.pop();
+        }
+        if inline && !self.recursive.contains(&name) {
+            self.names.remove(&key);
+            return kind;
         }
         self.definitions.insert(name.clone(), kind?);
         Ok(Kind::Ref(super::RefName::new(name)))

@@ -46,6 +46,15 @@ defmodule QuiddityTest do
       assert Quiddity.digest!(~D[2026-10-15]) == Quiddity.digest!("2026-10-15")
     end
 
+    test "a date outside years 0 to 9999 has a sign and six digits, as ECMAScript writes it (spec 2.8)" do
+      assert Quiddity.digest!(~D[0000-02-29]) == Quiddity.digest!("0000-02-29")
+      assert Quiddity.digest!(Date.new!(10_000, 1, 1)) == Quiddity.digest!("+010000-01-01")
+      assert Quiddity.digest!(Date.new!(-1, 12, 31)) == Quiddity.digest!("-000001-12-31")
+
+      assert Quiddity.digest!(Date.new!(-1, 12, 31), Identity.new!(:string)) ==
+               Quiddity.digest!("-000001-12-31")
+    end
+
     test "a naive date-time as UTC, and a time of day as the time since midnight" do
       assert Quiddity.digest!(~N[2024-01-01 00:00:00.5]) ==
                Quiddity.digest!(~U[2024-01-01 00:00:00.5Z])

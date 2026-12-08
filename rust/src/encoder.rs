@@ -63,9 +63,15 @@ impl Contribution {
         c
     }
 
+    /// Whether this is the encoding of null: what the derive's `omit_none`
+    /// leaves out (spec 5.11).
+    pub(crate) fn is_null(&self) -> bool {
+        self.as_bytes() == [tag::NULL]
+    }
+
     /// Whether this is the encoding of null, or of an empty string, list,
     /// set or map (a count of 0, then the tag): what the derive's
-    /// `omit_empty` leaves out (spec 6.5).
+    /// `omit_empty` leaves out (spec 5.11).
     pub(crate) fn is_null_or_empty(&self) -> bool {
         match self.as_bytes() {
             [tag::NULL] => true,
@@ -123,7 +129,7 @@ enum Sink {
     /// A container's child, whose contribution is wanted.
     Entry(Entry),
     /// The bytes themselves, for an encoding that is returned.
-    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
+    #[cfg(feature = "alloc")]
     Buffer(Vec<u8>),
 }
 
@@ -202,14 +208,14 @@ impl Encoder {
         }
     }
 
-    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
+    #[cfg(feature = "alloc")]
     pub(crate) fn buffer(buf: Vec<u8>) -> Self {
         Encoder {
             sink: Sink::Buffer(buf),
         }
     }
 
-    #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
+    #[cfg(feature = "alloc")]
     pub(crate) fn into_buffer(self) -> Vec<u8> {
         match self.sink {
             Sink::Buffer(buf) => buf,
@@ -235,7 +241,7 @@ impl Encoder {
                     entry.hash = Some(hash);
                 }
             },
-            #[cfg(all(feature = "alloc", any(test, feature = "identity")))]
+            #[cfg(feature = "alloc")]
             Sink::Buffer(buf) => buf.extend_from_slice(bytes),
         }
     }
@@ -694,7 +700,7 @@ impl FieldsEncoder<'_> {
 
     /// Adds the field `name`, whose value is the one value `f` writes,
     /// unless that value is null or an empty string, list, set or map: the
-    /// derive's `omit_empty` (spec 6.5). The value is written once, whatever
+    /// derive's `omit_empty` (spec 5.11). The value is written once, whatever
     /// its type.
     #[doc(hidden)]
     pub fn field_with_unless_empty(&mut self, name: &'static str, f: impl FnOnce(&mut Encoder)) {
@@ -729,6 +735,21 @@ impl FieldsEncoder<'_> {
     ) {
         let (value, ()) = contribution_of(f);
         if !value.is_null_or_empty() {
+            self.write_field(name, key, &value);
+        }
+    }
+
+    /// Adds the field `name`, as [`field_with_key`](Self::field_with_key)
+    /// does, unless its value is null: the derive's `omit_none` (spec 5.11).
+    #[doc(hidden)]
+    pub fn field_with_key_unless_null(
+        &mut self,
+        name: &'static str,
+        key: &'static [u8],
+        f: impl FnOnce(&mut Encoder),
+    ) {
+        let (value, ()) = contribution_of(f);
+        if !value.is_null() {
             self.write_field(name, key, &value);
         }
     }

@@ -6,7 +6,18 @@ defmodule Quiddity.Derive do
 
   alias Quiddity.{Encoder, Encoding, Value}
 
-  @type_options [:only, :except, :domain, :rename_all, :encode_as, :fields, :identities]
+  @type_options [
+    :only,
+    :except,
+    :domain,
+    :rename_all,
+    :encode_as,
+    :fields,
+    :identities,
+    :transparent,
+    :variant_of,
+    :label
+  ]
   @identity_options [:only, :except, :fields]
   @field_options [
     :skip,
@@ -60,8 +71,40 @@ defmodule Quiddity.Derive do
       end)
 
     if as_list, do: check_list_fields!(module, resolved)
-    %{module: module, domain: domain, identities: resolved, as_list: as_list}
+    transparent = Keyword.get(opts, :transparent, false) == true
+    if transparent, do: check_transparent!(module, resolved, as_list)
+
+    %{
+      module: module,
+      domain: domain,
+      identities: resolved,
+      as_list: as_list,
+      transparent: transparent,
+      unit: fields == [],
+      variant_of: variant_of!(module, opts[:variant_of]),
+      label: label!(module, opts[:label])
+    }
   end
+
+  # A transparent struct is the value of its one field (spec 5.11).
+  defp check_transparent!(module, resolved, as_list) do
+    if as_list, do: fail!(module, "`transparent` and `encode_as: :list` cannot be combined")
+
+    for {name, entries} <- resolved, length(entries) != 1 do
+      fail!(
+        module,
+        "`transparent` needs one field under #{inspect(name)}, not #{length(entries)}"
+      )
+    end
+  end
+
+  defp variant_of!(_module, nil), do: nil
+  defp variant_of!(_module, union) when is_atom(union), do: union
+  defp variant_of!(module, _), do: fail!(module, "`variant_of` names a union's module")
+
+  defp label!(_module, label) when label == nil or (is_binary(label) and label != ""), do: label
+  defp label!(_module, label) when is_integer(label), do: label
+  defp label!(module, _), do: fail!(module, "`label` is a non-empty string or an integer")
 
   defp domain!(_module, nil), do: nil
   defp domain!(_module, domain) when is_binary(domain) and domain != "", do: domain
@@ -249,9 +292,38 @@ defmodule Quiddity.Derive do
         {key, opts, &Encoder.value(&1, raw, opts[:identity] || :primary)}
       end)
 
-    if Map.get(config, :as_list, false),
-      do: encode_list(enc, fields),
-      else: encode_fields(enc, module, fields, "struct")
+    own = fn enc ->
+      cond do
+        Map.get(config, :as_list, false) -> encode_list(enc, fields)
+        Map.get(config, :transparent, false) -> encode_one(enc, hd(fields))
+        true -> encode_fields(enc, module, fields, "struct")
+      end
+    end
+
+    case Map.get(config, :variant_of) do
+      nil ->
+        own.(enc)
+
+      _union ->
+        entries = fn -> field_entries(module, fields, "struct") end
+        Quiddity.Union.encode(enc, module, config, own, entries)
+    end
+  end
+
+  # A transparent struct: its one field's value, as the field is encoded,
+  # and under the encoder's own setting (a flattened field's) if the field
+  # has none.
+  defp encode_one(enc, {key, opts, encode}) do
+    case setting(opts, "struct") do
+      nil ->
+        encode.(enc)
+
+      field_setting ->
+        out = Encoding.new("$", field_setting) |> encode.() |> Map.fetch!(:out)
+        Encoding.put_encoded(enc, out)
+    end
+  rescue
+    e in Quiddity.Error -> reraise %{e | path: nest("$." <> key, e.path)}, __STACKTRACE__
   end
 
   # The struct as the list of its fields' values, in the order they are
@@ -273,10 +345,33 @@ defmodule Quiddity.Derive do
   end
 
   @doc false
+  # A variant is a value of its union's type, in its union's domain.
+  def domain(%{domain: nil, variant_of: union}) when union != nil,
+    do: union.__quiddity__({:domain, :primary})
+
   def domain(%{domain: domain}), do: domain
 
   @doc false
+  # The struct's exported identity: a variant's is its union's, and a
+  # transparent struct's its field's kind.
   def export!(module, name) do
+    config = config_of!(module)
+
+    cond do
+      Map.get(config, :variant_of) ->
+        Quiddity.Union.export!(config.variant_of, name)
+
+      Map.get(config, :transparent, false) ->
+        Quiddity.Identity.__transparent__(export_own!(module, name), module)
+
+      true ->
+        export_own!(module, name)
+    end
+  end
+
+  @doc false
+  # The identity of the struct's own value, as a map or a list.
+  def export_own!(module, name) do
     config = config_of!(module)
 
     entries =
@@ -301,7 +396,7 @@ defmodule Quiddity.Derive do
       # A field's nested structs are read under its `identity:`.
       nested = Map.new(entries, &{&1.field, &1.opts[:identity] || :primary})
       kinds = Quiddity.Typespec.field_kinds(module, nested)
-      fields = Enum.map(entries, &export_field!(module, &1, kinds))
+      fields = Enum.flat_map(entries, &export_field!(module, &1, kinds))
 
       {:object, fields, as_list: Map.get(config, :as_list, false)}
       |> Quiddity.Identity.new!(domain: config.domain)
@@ -338,17 +433,35 @@ defmodule Quiddity.Derive do
         })
   end
 
+  # A field's exported fields: its own, or those a flattened struct adds
+  # (spec 5.11).
   defp export_field!(module, %{field: field, key: key, opts: opts}, typespec_kinds) do
-    if opts[:flatten],
-      do:
-        raise(%Quiddity.Error{
-          path: "$.#{key}",
-          message: "#{inspect(module)}: a flattened field cannot be exported"
-        })
-
     # A declared `kind:`, else the struct's typespec, else :any.
     kind = export_kind(opts[:kind] || Map.get(typespec_kinds, field, :any), opts)
 
+    if opts[:flatten],
+      do: flattened_fields!(module, key, kind),
+      else: [own_field!(module, field, key, kind, opts)]
+  end
+
+  # Only a struct encoded as a map, not optional, has members that an object
+  # kind can describe; a map or a struct that may be nil has any or none.
+  defp flattened_fields!(module, key, kind) do
+    case Quiddity.Identity.__flattened_fields__(kind) do
+      {:ok, fields} ->
+        fields
+
+      :error ->
+        raise %Quiddity.Error{
+          path: "$.#{key}",
+          message:
+            "#{inspect(module)}: a flattened field can be exported only if it is a struct " <>
+              "encoded as a map, not nil: an object kind cannot describe the members of a map"
+        }
+    end
+  end
+
+  defp own_field!(module, field, key, kind, opts) do
     if kind == :any and (opts[:quantize] || opts[:decimals]) do
       raise %Quiddity.Error{
         path: "$.#{key}",
@@ -400,14 +513,18 @@ defmodule Quiddity.Derive do
   # settings (omit_nil, omit_empty, quantize, decimals, encode_as, flatten).
   # Shared with AshQuiddity, whose records are encoded alike; `what` names the
   # kind of value a flattened field may also be.
-  def encode_fields(enc, module, fields, what) do
-    # Each entry is its key's and value's contributions (spec 3.6).
+  def encode_fields(enc, module, fields, what),
+    do: Encoding.put_map(enc, field_entries(module, fields, what))
+
+  # The entries of a struct's map, each its key's and value's contributions
+  # (spec 3.6), checked for a key written twice.
+  defp field_entries(module, fields, what) do
     entries = Enum.flat_map(fields, &field(&1, what))
     keys = Enum.map(entries, &elem(&1, 0))
 
     case keys -- Enum.uniq(keys) do
       [] ->
-        Encoding.put_map(enc, entries)
+        entries
 
       [dup | _] ->
         raise %Quiddity.Error{

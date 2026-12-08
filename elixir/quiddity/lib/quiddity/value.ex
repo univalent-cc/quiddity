@@ -247,7 +247,7 @@ defmodule Quiddity.Value do
   def scalar_of(%DateTime{} = dt), do: {:instant, DateTime.to_unix(dt, :nanosecond)}
   def scalar_of(%NaiveDateTime{} = dt), do: {:instant, naive_ns(dt)}
   def scalar_of(%Time{} = t), do: {:duration, time_ns(t)}
-  def scalar_of(%Date{} = d), do: Date.to_iso8601(d)
+  def scalar_of(%Date{} = d), do: date_text(d)
   def scalar_of(%Duration{} = d), do: {:duration, duration_ns(d)}
   def scalar_of(%{__struct__: Decimal} = d), do: decimal_text(d)
   def scalar_of(list) when is_list(list), do: {:not_scalar, "a list"}
@@ -257,6 +257,21 @@ defmodule Quiddity.Value do
   def scalar_of(t) when is_tuple(t), do: {:not_scalar, "a tuple"}
   def scalar_of(other), do: {:not_scalar, inspect(other)}
 
+  # A calendar date as the text of that day in the ISO 8601 calendar (spec
+  # 2.8): `YYYY-MM-DD` for a year from 0 to 9999, and otherwise a sign and
+  # the year in at least six digits, as ECMAScript writes it.
+  def date_text(%Date{} = d) do
+    %Date{year: y} = iso = Date.convert!(d, Calendar.ISO)
+
+    if y in 0..9999 do
+      Date.to_iso8601(iso)
+    else
+      sign = if y < 0, do: "-", else: "+"
+      year = y |> abs() |> Integer.to_string() |> String.pad_leading(6, "0")
+      sign <> year <> String.slice(Date.to_iso8601(%{iso | year: 2000}), 4..-1//1)
+    end
+  end
+
   # A naive date-time is the instant it would be in UTC, and a time of day
   # the time since midnight (spec 2.6).
   def naive_ns(%NaiveDateTime{} = dt), do: NaiveDateTime.diff(dt, @epoch, :nanosecond)
@@ -265,8 +280,8 @@ defmodule Quiddity.Value do
   # The General Decimal Arithmetic "to-scientific-string", as Elixir's JSON
   # writes it and as Python's str(Decimal) does, so that a decimal digests
   # alike in both; see history/ELIXIR.md, P5.
-  # Decimal is not a dependency: it is called only with a Decimal, which
-  # exists only where the decimal package is loaded.
+  # Decimal is an optional dependency, as Jason is: it is called only with a
+  # Decimal, which exists only where the decimal package is loaded.
   @compile {:no_warn_undefined, Decimal}
   @dialyzer {:nowarn_function, decimal_text: 1}
   def decimal_text(d), do: Decimal.to_string(d)

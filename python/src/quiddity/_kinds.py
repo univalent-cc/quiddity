@@ -6,6 +6,7 @@ from __future__ import annotations
 import collections.abc as cabc
 import datetime as dt
 import enum
+import ipaddress
 import types
 import typing
 import uuid
@@ -28,6 +29,8 @@ _SCALARS: Final[dict[Any, Kind]] = {
     float: "number",
     str: "string",
     uuid.UUID: "uuid",
+    ipaddress.IPv4Address: "string",
+    ipaddress.IPv6Address: "string",
     dt.date: "string",
     Decimal: "string",
     type(None): "null",
@@ -151,6 +154,8 @@ class Builder:
                 hints = typing.get_type_hints(tp)
                 kinds = [self.kind(hints.get(f, Any)) for f in tp._fields]
                 return {"tuple": kinds} if kinds else "any"
+            if _declared.is_union(tp):
+                return self.union(tp, identity)
             if _declared.sources(tp) is not None:
                 return self.declared(tp, identity)
             root = _pydantic_root(tp)
@@ -169,7 +174,14 @@ class Builder:
 
     def declared(self, cls: type, identity: str = _declared.PRIMARY) -> Kind:
         """A declared class (or TypedDict) under ``identity``, as a
-        definition named after it."""
+        definition named after it; a transparent one as its field's kind,
+        and a variant of a tagged union as its union, whose value it is."""
+        union = _declared.union_of(cls)
+        if union is not None:
+            return self.union(union, identity)
+        plan = self._plan(cls, identity)
+        if plan.transparent:
+            return self._transparent(plan)
         name, new = self._name((cls, identity), cls, identity)
         if new:
             self._building.add(name)
@@ -187,11 +199,70 @@ class Builder:
             return {"object": {"fields": fields, "order": list(fields)}}
         return {"object": {"fields": fields}}
 
-    def _fields(self, cls: type, identity: str) -> dict[str, Any]:
+    def _plan(self, cls: type, identity: str) -> _declared.Plan:
         try:
-            plan = _declared.plan(cls, identity)
+            return _declared.plan(cls, identity)
         except QuiddityError as e:
             raise InvalidIdentity(e.message) from None
+
+    def union(self, union: type, identity: str) -> Kind:
+        """A tagged union under ``identity`` (spec 5.11), as a definition
+        named after it."""
+        name, new = self._name((union, identity), union, identity)
+        if new:
+            self._building.add(name)
+            try:
+                self.defs[name] = self._union_kind(union, identity)
+            finally:
+                self._building.discard(name)
+        return {"ref": name}
+
+    def _union_kind(self, union: type, identity: str) -> Kind:
+        u = _declared.config(union)
+        kinds = {v.__name__: (v, self._variant(v, identity)) for v in _declared.variants(union)}
+        if u.style == "untagged":
+            alts = [("null" if k is None else k) for _, k in kinds.values()]
+            kind = self._valid_union(alts)
+            if kind == "any":
+                raise InvalidIdentity(
+                    f"{union.__qualname__}: a union cannot tell its variants apart (spec 5.7)"
+                )
+            return kind
+        variants: dict[str, Any] = {}
+        for name, (v, k) in kinds.items():
+            variant: dict[str, Any] = {} if k is None else {"kind": k}
+            label = _declared.label(v, union)
+            if u.int_labels:
+                variant["discriminant"] = label
+            elif label != name:
+                variant["rename"] = label
+            variants[name] = variant
+        tagged: dict[str, Any] = {"variants": variants}
+        if u.style != "external":
+            tagged["style"] = u.style
+        if u.tag is not None:
+            tagged["tag"] = u.tag
+        if u.content is not None:
+            tagged["content"] = u.content
+        if u.int_labels:
+            tagged["encode_as"] = "int"
+        return {"tagged": tagged}
+
+    def _variant(self, v: type, identity: str) -> Kind | None:
+        """A variant's kind: none for a unit variant, its field's for a
+        newtype, a tuple of its fields' for a tuple variant, and an object
+        for a struct variant."""
+        if not _declared.sources(v):
+            return None
+        plan = self._plan(v, identity)
+        if plan.transparent:
+            return self._transparent(plan)
+        if plan.as_list:
+            return {"tuple": [self._field(f)["kind"] for f in plan.fields]}
+        return {"object": {"fields": self._fields(v, identity)}}
+
+    def _fields(self, cls: type, identity: str) -> dict[str, Any]:
+        plan = self._plan(cls, identity)
         fields: dict[str, Any] = {}
         for f in plan.fields:
             if f.flatten:
@@ -222,6 +293,18 @@ class Builder:
             fields[f.member] = self._field(f)
         return fields
 
+    def _transparent(self, plan: _declared.Plan) -> Kind:
+        """A transparent class's kind: its field's. A kind has no
+        quantization, so a quantized field cannot be exported (spec 5.11)."""
+        f = plan.fields[0]
+        if f.quantize is not None or f.decimals is not None:
+            raise InvalidIdentity(
+                f"{plan.cls.__qualname__}: a transparent class's field is quantized, "
+                "which only an object's field can be"
+            )
+        kind: Kind = self._field(f)["kind"]
+        return kind
+
     def _field(self, f: _declared.FieldPlan) -> dict[str, Any]:
         k = self.kind(f.hint, f.nested or _declared.PRIMARY, f.kind_markers)
         if f.as_set:
@@ -248,7 +331,7 @@ class Builder:
     ) -> Kind:
         tagged = [m for m in kind_markers if isinstance(m, Tagged)]
         if tagged:
-            return self._tagged(args, tagged[-1])
+            return self._tagged(args, tagged[-1], identity)
         alts = [self.kind(a, identity, kind_markers) for a in args]
         return self._valid_union(alts)
 
@@ -288,10 +371,11 @@ class Builder:
             return "any"
         return self._valid_union(kinds)
 
-    def _tagged(self, args: tuple[Any, ...], marker: Tagged) -> Kind:
-        """An internally tagged union of declared classes (spec 5.8): each
-        class names its variant with a ``Literal`` field named like the tag,
-        as pydantic's discriminated unions do."""
+    def _tagged(self, args: tuple[Any, ...], marker: Tagged, identity: str) -> Kind:
+        """An internally tagged union of declared classes (spec 5.8), each
+        read under ``identity``: each class names its variant with a
+        ``Literal`` field named like the tag, as pydantic's discriminated
+        unions do."""
         tag = marker.tag
         nullable = type(None) in args
         variants: dict[str, Any] = {}
@@ -301,9 +385,9 @@ class Builder:
                 raise InvalidIdentity(
                     f"Tagged applies to a union of declared classes, not {cls!r}"
                 )
-            ref = self.declared(cls)
+            ref = self.declared(cls, identity)
             obj = self.defs[ref["ref"]]["object"]
-            plan = _declared.plan(cls, _declared.PRIMARY)
+            plan = _declared.plan(cls, identity)
             labels = [
                 get_args(f.hint)[0]
                 for f in plan.fields

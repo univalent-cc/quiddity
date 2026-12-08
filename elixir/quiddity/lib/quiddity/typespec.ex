@@ -25,6 +25,8 @@ defmodule Quiddity.Typespec do
       _ -> %{}
     end
   rescue
+    # A nested struct whose identity cannot be exported: neither can this one.
+    e in [Quiddity.Error, Quiddity.InvalidIdentity] -> reraise e, __STACKTRACE__
     _ -> %{}
   end
 
@@ -136,7 +138,8 @@ defmodule Quiddity.Typespec do
   defp remote(_module, _name, _args, _locals, _depth), do: :any
 
   # Another struct that knows its identity (a derived struct, an Ash
-  # resource) exports as that identity; anything else as :any.
+  # resource) exports as that identity, and if that cannot be exported, nor
+  # can the struct that has it (spec 5.11); anything else as :any.
   defp nested(module) do
     exporting = Process.get(:quiddity_exporting, [])
 
@@ -165,14 +168,9 @@ defmodule Quiddity.Typespec do
   defp nested_identity(module) do
     identity = Process.get(:quiddity_typespec_identity, :primary)
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :__quiddity__, 1) do
-      case Quiddity.identity(module, identity) do
-        {:ok, identity} -> identity
-        {:error, _} -> :any
-      end
-    else
-      :any
-    end
+    if Code.ensure_loaded?(module) and function_exported?(module, :__quiddity__, 1),
+      do: Quiddity.identity!(module, identity),
+      else: :any
   end
 
   defp flatten_union({:|, _, [a, b]}), do: flatten_union(a) ++ flatten_union(b)

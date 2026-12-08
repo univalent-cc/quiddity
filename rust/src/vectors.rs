@@ -437,3 +437,181 @@ fn identity_of_identities() {
         }
     }
 }
+
+/// A value of one of Rust's types, with its encoding and digest.
+type Made = (&'static str, Vec<u8>, Digest);
+
+fn made<T: Quiddity + ?Sized>(type_name: &'static str, v: &T) -> Made {
+    let mut e = Encoder::buffer(Vec::new());
+    v.encode(&mut e);
+    (type_name, e.into_buffer(), v.quiddity())
+}
+
+fn number(of: &Json, key: &str) -> i64 {
+    of[key]
+        .as_i64()
+        .unwrap_or_else(|| panic!("{key} missing in {of}"))
+}
+
+fn ipv4(of: &Json) -> core::net::Ipv4Addr {
+    let o: Vec<u8> = of["octets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_u64().unwrap() as u8)
+        .collect();
+    core::net::Ipv4Addr::new(o[0], o[1], o[2], o[3])
+}
+
+fn ipv6(of: &Json) -> core::net::Ipv6Addr {
+    let s: Vec<u16> = of["segments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_u64().unwrap() as u16)
+        .collect();
+    core::net::Ipv6Addr::from(<[u16; 8]>::try_from(s).unwrap())
+}
+
+/// The `types` cases (spec 2.8) as values of each of Rust's own types that
+/// holds such values, or why there is none: Rust has no such type, or it
+/// needs a feature (an optional dependency) that this build does not have.
+fn native(t: &str, of: &Json) -> Result<Vec<Made>, &'static str> {
+    use core::net::{IpAddr, SocketAddr, SocketAddrV4, SocketAddrV6};
+    Ok(match t {
+        "digest" => {
+            let b = from_hex(str_of(of, "hex"));
+            match b.len() {
+                32 => vec![made(
+                    "Digest",
+                    &Digest::from(<[u8; 32]>::try_from(b).unwrap()),
+                )],
+                16 => vec![made(
+                    "Digest128",
+                    &Digest128::from(<[u8; 16]>::try_from(b).unwrap()),
+                )],
+                _ => vec![made(
+                    "Digest64",
+                    &Digest64::from(<[u8; 8]>::try_from(b).unwrap()),
+                )],
+            }
+        }
+        "ipv4" => {
+            let a = ipv4(of);
+            vec![made("Ipv4Addr", &a), made("IpAddr", &IpAddr::V4(a))]
+        }
+        "ipv6" => {
+            let a = ipv6(of);
+            vec![made("Ipv6Addr", &a), made("IpAddr", &IpAddr::V6(a))]
+        }
+        "socket_v4" => {
+            let a = SocketAddrV4::new(ipv4(of), number(of, "port") as u16);
+            vec![
+                made("SocketAddrV4", &a),
+                made("SocketAddr", &SocketAddr::V4(a)),
+            ]
+        }
+        "socket_v6" => {
+            let a = SocketAddrV6::new(
+                ipv6(of),
+                number(of, "port") as u16,
+                number(of, "flowinfo") as u32,
+                number(of, "scope_id") as u32,
+            );
+            vec![
+                made("SocketAddrV6", &a),
+                made("SocketAddr", &SocketAddr::V6(a)),
+            ]
+        }
+        #[cfg(all(feature = "std", unix))]
+        "path" => {
+            use std::os::unix::ffi::OsStrExt;
+            let bytes = from_hex(str_of(of, "unix"));
+            let os = std::ffi::OsStr::from_bytes(&bytes);
+            vec![
+                made("OsStr", os),
+                made("OsString", &os.to_os_string()),
+                made("Path", std::path::Path::new(os)),
+                made("PathBuf", &std::path::PathBuf::from(os)),
+            ]
+        }
+        #[cfg(not(all(feature = "std", unix)))]
+        "path" => return Err("a path from a Unix path's bytes needs the std feature, on Unix"),
+        #[cfg(feature = "chrono")]
+        "date" => {
+            let (y, m, d) = (number(of, "year"), number(of, "month"), number(of, "day"));
+            let date = chrono::NaiveDate::from_ymd_opt(y as i32, m as u32, d as u32).unwrap();
+            vec![made("chrono::NaiveDate", &date)]
+        }
+        #[cfg(not(feature = "chrono"))]
+        "date" => {
+            return Err("Rust's dates are chrono's, an optional dependency: the chrono feature");
+        }
+        #[cfg(feature = "uuid")]
+        "uuid" => {
+            let b = from_hex(str_of(of, "hex"));
+            let u = uuid::Uuid::from_bytes(<[u8; 16]>::try_from(b).unwrap());
+            vec![made("uuid::Uuid", &u)]
+        }
+        #[cfg(not(feature = "uuid"))]
+        "uuid" => {
+            return Err(
+                "Rust's UUIDs are the uuid crate's, an optional dependency: the uuid feature",
+            );
+        }
+        "decimal" => return Err("Rust has no decimal type, in its standard library or a feature"),
+        "year_month" => return Err("Rust has no type for a year and month, nor has chrono"),
+        "month_day" => return Err("Rust has no type for a month and day, nor has chrono"),
+        _ => panic!("a type this test does not know: {t}"),
+    })
+}
+
+/// The tags of the `types` cases whose values Rust's types cannot hold (see
+/// test-vectors/generate.py), and a check that they cannot: if a type comes
+/// to hold such a value, the check fails, and the case must be run.
+fn rust_types_cannot(tag: &str, of: &Json) -> bool {
+    match tag {
+        // `Ipv6Addr` and `IpAddr` have no zone: one does not parse.
+        "ip-zone" => {
+            let text = format!("{}%{}", ipv6(of), str_of(of, "zone"));
+            assert!(text.parse::<core::net::Ipv6Addr>().is_err(), "{text}");
+            assert!(text.parse::<core::net::IpAddr>().is_err(), "{text}");
+            true
+        }
+        _ => false,
+    }
+}
+
+#[test]
+fn types() {
+    let Some(vectors) = vectors() else { return };
+    for case in vectors["types"].as_array().unwrap() {
+        let name = str_of(case, "name");
+        let of = &case["of"];
+        let tags = case["tags"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+        let cannot: Vec<bool> = tags
+            .iter()
+            .map(|t| rust_types_cannot(t.as_str().unwrap(), of))
+            .collect();
+        if cannot.contains(&true) {
+            continue;
+        }
+        let Ok(values) = native(str_of(case, "type"), of) else {
+            continue;
+        };
+        for (type_name, encoding, digest) in values {
+            assert_eq!(
+                to_hex(&encoding),
+                str_of(case, "encoding"),
+                "{name}, as a {type_name}"
+            );
+            assert_eq!(
+                digest.to_string(),
+                str_of(case, "digest"),
+                "{name}, as a {type_name}"
+            );
+            assert_eq!(digest.mini().to_string(), str_of(case, "digest128"));
+            assert_eq!(digest.micro().to_string(), str_of(case, "digest64"));
+        }
+    }
+}

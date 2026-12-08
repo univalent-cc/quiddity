@@ -3,9 +3,15 @@ every implementation must reproduce."""
 
 from __future__ import annotations
 
+import datetime
+import ipaddress
 import json
+import os
 import pathlib
 import struct
+import uuid
+from collections.abc import Callable
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -59,6 +65,80 @@ def test_values(case: dict[str, Any]) -> None:
     v = value(case["value"])
     assert q.encoding(v).hex() == case["encoding"]
     check_digests(q.digest(v), case)
+
+
+def _decimal(of: dict[str, Any]) -> Decimal:
+    if "special" in of:
+        return Decimal(("-" if of["sign"] else "") + of["special"])
+    return Decimal((of["sign"], tuple(int(c) for c in of["coefficient"]), of["exponent"]))
+
+
+def _ipv6(of: dict[str, Any]) -> ipaddress.IPv6Address:
+    address = ipaddress.IPv6Address(b"".join(s.to_bytes(2, "big") for s in of["segments"]))
+    return ipaddress.IPv6Address(f"{address}%{of['zone']}") if of.get("zone") else address
+
+
+def _path(of: dict[str, Any]) -> pathlib.PurePosixPath:
+    return pathlib.PurePosixPath(os.fsdecode(bytes.fromhex(of["unix"])))
+
+
+# The `types` cases (spec 2.8) as values of each of Python's own types that
+# holds such values. All are in the standard library.
+NATIVE: dict[str, Callable[[dict[str, Any]], list[Any]]] = {
+    "date": lambda of: [datetime.date(of["year"], of["month"], of["day"])],
+    "decimal": lambda of: [_decimal(of)],
+    "uuid": lambda of: [uuid.UUID(hex=of["hex"])],
+    "digest": lambda of: [q.Digest(bytes.fromhex(of["hex"]))],
+    "path": lambda of: [_path(of)],
+    "ipv4": lambda of: [ipaddress.IPv4Address(bytes(of["octets"]))],
+    "ipv6": lambda of: [_ipv6(of)],
+}
+
+# The types of the `types` cases that Python has no type for.
+NO_TYPE = {
+    "year_month": "Python has no type for a year and month",
+    "month_day": "Python has no type for a month and day",
+    "socket_v4": "Python has no socket address type: the socket module uses a tuple",
+    "socket_v6": "Python has no socket address type: the socket module uses a tuple",
+}
+
+
+def _date_refused(of: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="year"):
+        datetime.date(of["year"], of["month"], of["day"])
+
+
+def _path_changed(of: dict[str, Any]) -> None:
+    assert os.fsencode(_path(of)) != bytes.fromhex(of["unix"])
+
+
+# Tags of the `types` cases whose values Python's types cannot hold (see
+# test-vectors/generate.py), why, and a check that they cannot: if a type
+# comes to hold such a value, the check fails, and the case must be run.
+PYTHON_TYPES_CANNOT: dict[str, tuple[str, Callable[[dict[str, Any]], None]]] = {
+    "year-outside-1-to-9999": ("datetime.date holds years 1 to 9999", _date_refused),
+    "unnormalized-path": ("pathlib normalizes a path as it is made: a//b is a/b", _path_changed),
+}
+
+
+@pytest.mark.parametrize("case", VECTORS["types"], ids=lambda c: c["name"])
+def test_types(case: dict[str, Any]) -> None:
+    """A value of a type of spec 2.8, made in each of Python's own types for
+    it, digests as the case says."""
+    t, of = case["type"], case["of"]
+    assert (t in NATIVE) != (t in NO_TYPE), t
+    if t in NO_TYPE:
+        return
+    cannot = [
+        PYTHON_TYPES_CANNOT[tag] for tag in case.get("tags", []) if tag in PYTHON_TYPES_CANNOT
+    ]
+    for _, check in cannot:
+        check(of)
+    if cannot:
+        return
+    for v in NATIVE[t](of):
+        assert q.encoding(v).hex() == case["encoding"], repr(v)
+        check_digests(q.digest(v), case)
 
 
 @pytest.mark.parametrize("case", VECTORS["domains"], ids=lambda c: c["name"])

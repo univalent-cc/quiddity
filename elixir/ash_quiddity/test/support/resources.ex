@@ -9,6 +9,36 @@ defmodule AshQuiddity.Test.Publisher do
   end
 end
 
+# A shelf entry with its publisher's members flattened into it: one that
+# always has a publisher, and one whose publisher may be nil.
+defmodule AshQuiddity.Test.Listing do
+  @moduledoc false
+  use Ash.Resource, data_layer: :embedded, extensions: [AshQuiddity.Resource]
+
+  attributes do
+    attribute(:title, :string, public?: true, allow_nil?: false)
+    attribute(:publisher, AshQuiddity.Test.Publisher, public?: true, allow_nil?: false)
+  end
+
+  quiddity do
+    field(:publisher, flatten: true)
+  end
+end
+
+defmodule AshQuiddity.Test.MaybeListing do
+  @moduledoc false
+  use Ash.Resource, data_layer: :embedded, extensions: [AshQuiddity.Resource]
+
+  attributes do
+    attribute(:title, :string, public?: true, allow_nil?: false)
+    attribute(:publisher, AshQuiddity.Test.Publisher, public?: true)
+  end
+
+  quiddity do
+    field(:publisher, flatten: true)
+  end
+end
+
 defmodule AshQuiddity.Test.Book do
   @moduledoc false
   use Ash.Resource,

@@ -122,6 +122,70 @@ defmodule Quiddity.Identity do
   @spec field(kind, keyword) :: {:field, kind, keyword}
   def field(kind, opts \\ []), do: {:field, kind, opts}
 
+  @doc false
+  # The fields that a flattened field of this identity adds to the object
+  # containing it (spec 5.11), as `{name, field}` for an `{:object, fields}`
+  # kind: those of its root, an object without `order`. Any other identity,
+  # or a kind that is not one, has none that an object kind can describe:
+  # :error.
+  def __flattened_fields__(%__MODULE__{root: root, definitions: defs}) do
+    case resolve(root, defs) do
+      %{"object" => %{"fields" => fields} = object} when not is_map_key(object, "order") ->
+        {:ok, Enum.map(fields, fn {name, doc} -> {name, flattened_field(doc, defs)} end)}
+
+      _ ->
+        :error
+    end
+  end
+
+  def __flattened_fields__(_kind), do: :error
+
+  @doc false
+  # The kinds of the fields of an identity whose root is an object, in its
+  # `order` if it has one, each as an identity with this one's definitions.
+  def __field_kinds__(%__MODULE__{root: root, definitions: defs}) do
+    %{"object" => %{"fields" => fields} = object} = resolve(root, defs)
+    names = Map.get(object, "order", Map.keys(fields))
+    Enum.map(names, &%__MODULE__{root: fields[&1]["kind"], definitions: defs})
+  end
+
+  @doc false
+  # The identity of a transparent struct, given its own, an object with one
+  # field: that field's kind, in the struct's domain. A kind has no
+  # quantization, so a quantized field cannot be exported (spec 5.11).
+  def __transparent__(%__MODULE__{root: root, definitions: defs, domain: domain}, module) do
+    %{"object" => %{"fields" => fields}} = resolve(root, defs)
+    [doc] = Map.values(fields)
+
+    if Map.has_key?(doc, "quantize") or Map.has_key?(doc, "decimals") do
+      raise Quiddity.Error,
+        path: "$",
+        message:
+          "#{inspect(module)} is transparent and its field is quantized, " <>
+            "which only an object's field can be"
+    end
+
+    %__MODULE__{root: doc["kind"], definitions: defs, domain: domain}
+  end
+
+  defp resolve(%{"ref" => name}, defs), do: resolve(Map.get(defs, name), defs)
+  defp resolve(kind, _defs), do: kind
+
+  @omit_conditions %{"none" => :none, "empty" => :empty}
+
+  defp flattened_field(doc, defs) do
+    opts =
+      Enum.flat_map(doc, fn
+        {"kind", _} -> []
+        {"omit", omit} -> [omit: Enum.map(omit, &Map.fetch!(@omit_conditions, &1))]
+        {"rename", r} -> [rename: r]
+        {"quantize", q} -> [quantize: q]
+        {"decimals", d} -> [decimals: d]
+      end)
+
+    {:field, %__MODULE__{root: doc["kind"], definitions: defs}, opts}
+  end
+
   @doc """
   A variant of a tagged union with options: `:rename` and, for
   `encode_as: :int`, `:discriminant`.

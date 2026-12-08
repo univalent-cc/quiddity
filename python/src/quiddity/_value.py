@@ -15,6 +15,7 @@ import contextlib
 import contextvars
 import datetime as dt
 import hashlib
+import ipaddress
 import math
 import os
 import struct
@@ -107,6 +108,16 @@ class Under:
         self.identity = identity
 
 
+class Declared:
+    """A declared value's own value, as ``_declared.declared`` gives it (a
+    ``Replaced`` value or entries): a tagged union's variant's content."""
+
+    __slots__ = ("d",)
+
+    def __init__(self, d: Any) -> None:
+        self.d = d
+
+
 class Applied:
     """A value digested under a dynamic identity, as an ``Identity`` digests
     itself (spec 5.10)."""
@@ -120,10 +131,11 @@ class Applied:
 
 class Entry:
     """A member of an object or an entry of a map: its key and value, the
-    value's encoding if it is known already, the value's path, and whether
-    it is left out when it is null (``omit_none``) or empty (``omit_empty``)."""
+    value's encoding or contribution if it is known already, the value's
+    path, and whether it is left out when it is null (``omit_none``) or empty
+    (``omit_empty``)."""
 
-    __slots__ = ("encoding", "key", "omit_empty", "omit_none", "path", "value")
+    __slots__ = ("contribution", "encoding", "key", "omit_empty", "omit_none", "path", "value")
 
     def __init__(
         self,
@@ -140,6 +152,7 @@ class Entry:
         self.encoding = encoding
         self.omit_none = omit_none
         self.omit_empty = omit_empty
+        self.contribution: bytes | None = None
 
 
 # --- Sinks --------------------------------------------------------------------------
@@ -367,14 +380,34 @@ def write_entries(entries: Iterable[Entry], out: Sink) -> None:
     kept as entries with equal keys (spec 2.1)."""
     table = []
     for e in entries:
-        cv = (
-            contribution_of_encoding(e.encoding)
-            if e.encoding is not None
-            else contribution(e.value, e.path)
-        )
+        cv = _value_contribution(e)
         if not omitted(cv, e.omit_none, e.omit_empty):
             table.append((contribution(e.key), cv))
     write_map(table, out)
+
+
+def _value_contribution(e: Entry) -> bytes:
+    if e.contribution is not None:
+        return e.contribution
+    if e.encoding is not None:
+        return contribution_of_encoding(e.encoding)
+    return contribution(e.value, e.path)
+
+
+def written(entries: list[Entry]) -> list[Entry]:
+    """The entries that are written: those whose omission applies are left
+    out, deciding it now, and the others keep their values' contributions,
+    so that each is computed once."""
+    out = []
+    for e in entries:
+        if not (e.omit_none or e.omit_empty):
+            out.append(e)
+            continue
+        cv = _value_contribution(e)
+        if not omitted(cv, e.omit_none, e.omit_empty):
+            e.contribution = cv
+            out.append(e)
+    return out
 
 
 def _list(items: Sequence[Any], out: Sink, path: str) -> None:
@@ -445,6 +478,9 @@ def _other(x: Any, out: Sink, path: str) -> None:
     if t is Under:
         write_declared(_declared.declared(x.value, x.identity, path), out, path)
         return
+    if t is Declared:
+        write_declared(x.d, out, path)
+        return
     if t is Applied:
         x.identity._write(x.value, out, path)
         return
@@ -483,8 +519,23 @@ def _other(x: Any, out: Sink, path: str) -> None:
     elif isinstance(x, PurePath):
         # Its bytes; text when they are UTF-8, which is the same encoding.
         write_string(os.fsencode(x), out)
+    elif isinstance(x, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
+        write_string(ip_text(x).encode(), out)
     else:
         raise QuiddityError(f"a {t.__qualname__} has no data-model value", path)
+
+
+def ip_text(x: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
+    """An IP address as spec 2.8 writes it: IPv4 in dotted decimal; IPv6 as
+    RFC 5952 compresses it, an IPv4-mapped address with its last 32 bits in
+    dotted decimal (which Python before 3.13 does not write), and a zone
+    after ``%``."""
+    if isinstance(x, ipaddress.IPv4Address):
+        return str(x)
+    zone = f"%{x.scope_id}" if x.scope_id else ""
+    if x.ipv4_mapped is not None:
+        return f"::ffff:{x.ipv4_mapped}{zone}"
+    return f"{ipaddress.IPv6Address(int(x))}{zone}"
 
 
 def write_declared(d: Any, out: Sink, path: str) -> None:
@@ -543,6 +594,8 @@ def view(x: Any, path: str = "$") -> tuple[str, Any]:
         return "duration", x
     if t is Under:
         return _view_declared(_declared.declared(x.value, x.identity, path), path)
+    if t is Declared:
+        return _view_declared(x.d, path)
     if t is Applied:
         # An Identity, read as its JSON form.
         return view(x.value, path)
@@ -579,6 +632,8 @@ def view(x: Any, path: str = "$") -> tuple[str, Any]:
         return "duration", Duration(duration_ns(x))
     if isinstance(x, (Decimal, uuid.UUID, Digest)):
         return "string", str(x)
+    if isinstance(x, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
+        return "string", ip_text(x)
     if isinstance(x, PurePath):
         b = os.fsencode(x)
         try:

@@ -577,7 +577,18 @@ pub(crate) mod alloc_impls {
         C: SetItems + ?Sized,
         C::Item: Quiddity,
     {
-        set::<crate::Primary, C::Item>(e, items.set_items());
+        encode_set_as::<crate::Primary, C>(items, e);
+    }
+
+    /// Encodes the items of a sequence as a set, under identity `I`: the
+    /// derive's `encode_as = set` with `identity = I` (spec 5.11).
+    pub fn encode_set_as<I, C>(items: &C, e: &mut Encoder)
+    where
+        I: IdentityMarker,
+        C: SetItems + ?Sized,
+        C::Item: Quiddity<I>,
+    {
+        set::<I, C::Item>(e, items.set_items());
     }
 
     /// Encodes `entries` as a map, under identity `I`.

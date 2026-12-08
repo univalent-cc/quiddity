@@ -227,6 +227,32 @@ members are read in the order they are declared, not sorted, so that one
 with `encode_as="list"` keeps it. And Rust and Elixir now leave out null
 under "omit when empty", as `OmitEmpty` does (PP4; DESIGN.md, D6).
 
+Changed 2026-12-08, from the flatten vectors (spec 5.11; DESIGN.md, D21): a
+class with a flattened field counted the key of a field omitted as `None`
+or empty as written, so a flattened member with that key was an error, where
+Rust and Elixir write it. Omission is now decided before the keys are
+compared, once per field, and only the keys written count.
+
+Changed 2026-12-08, from the tagged-union vectors (spec 5.11): Python had
+declared tagged unions only as `Tagged` over classes with a `Literal` tag
+field, which is internal tagging with string labels. A class with
+`@q.digestible(style=...)` is now a tagged union in any of spec 5.8's
+styles or untagged, with `tag`, `content`, `encode_as="int"` and
+`rename_all` for its variants' names; its variants are its subclasses, as
+Rust's enums have variants: one without fields a unit variant, one with
+`transparent=True` (new, also for any class: its value is its one field's)
+a newtype variant, one with `encode_as="list"` a tuple variant, and any
+other a struct variant, with `label` for its own label. A variant's value
+is tagged wherever it is digested, and `identity_of` exports the union as a
+tagged kind. `q.Identity(T)` now honours a `Nested` marker on `T` itself, as
+on a field, which it had ignored, so a union of classes is exported under
+any of their identities. `Tagged` is unchanged.
+
+Changed 2026-12-08, from the transparent-type vectors (spec 5.11): a
+transparent class whose field has `Quantize` or `Decimals` exported its
+field's kind without them; its export is now an error, since a kind has no
+quantization.
+
 ## PY7. Types as kinds
 
 For exporting declared classes (PY5) and for kinds written as types (PY6):
@@ -410,3 +436,9 @@ revisited. Each says what was chosen, the alternatives, and why.
   scalars (`np.int64`) are single values and could be supported.
 - Speed: about 6 µs per row of five fields, 13 under an identity, in pure
   Python. A compiled encoder could follow if needed.
+
+Changed 2026-12-08 (spec 2.8): `ipaddress.IPv4Address` and `IPv6Address`
+are strings, as spec 2.8 and Rust write them, where they had been an error:
+an IPv6 address as RFC 5952 compresses it, an IPv4-mapped one with its last
+32 bits in dotted decimal (which `str` does not write before Python 3.13),
+and a zone after `%`. Their kind is `string`.

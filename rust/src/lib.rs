@@ -142,20 +142,25 @@ pub trait Quiddity<I: IdentityMarker = Primary> {
     #[doc(hidden)]
     const ABSENT_AS_FIELD: bool = false;
 
-    /// Whether a field of this type can be flattened (D21): its members
-    /// written into the containing struct's map by `__encode_entries`.
-    /// `true` for structs with named fields, enums, maps, and `Option`s and
-    /// pointers to them; checked when deriving a type with a flattened field.
+    /// Whether a field of this type can be flattened (D21, spec 5.11): whether
+    /// its value can be a map, whose entries `__encode_entries` writes into
+    /// the containing struct's map. `true` for structs with named fields,
+    /// enums, maps, types encoded through serde, and `Option`s and pointers
+    /// to them; checked when deriving a type with a flattened field.
     #[cfg(feature = "alloc")]
     #[doc(hidden)]
     const __FLATTENABLE: bool = false;
 
     /// Writes this value's members into the map of the struct containing
-    /// it, for `flatten` (D21).
+    /// it, for `flatten` (D21, spec 5.11): by default, the entries of its
+    /// value if that is a map, none if it is null, and otherwise a panic.
+    /// Types that know their entries write them directly.
     #[cfg(feature = "alloc")]
     #[doc(hidden)]
     fn __encode_entries(&self, m: &mut flatten::Flattened<'_>) {
-        m.cannot_flatten(core::any::type_name::<Self>())
+        m.value_with(core::any::type_name::<Self>(), |e| {
+            <Self as Quiddity<I>>::encode(self, e);
+        });
     }
 
     /// The identity (spec 5) describing this type's encoding
@@ -222,7 +227,7 @@ pub mod __private {
     pub use alloc::vec;
 
     #[cfg(feature = "alloc")]
-    pub use crate::impls::alloc_impls::encode_set;
+    pub use crate::impls::alloc_impls::{encode_set, encode_set_as};
 
     #[cfg(feature = "serde")]
     pub use crate::serde::encode_or_panic as encode_serde;
@@ -295,6 +300,9 @@ macro_rules! __encode_set {
     ($value:expr, $e:expr) => {
         $crate::__private::encode_set($value, $e)
     };
+    ($value:expr, $e:expr, $i:ty) => {
+        $crate::__private::encode_set_as::<$i, _>($value, $e)
+    };
 }
 
 /// Used by the derive's expansion for `encode_as = set`.
@@ -302,7 +310,7 @@ macro_rules! __encode_set {
 #[cfg(not(feature = "alloc"))]
 #[macro_export]
 macro_rules! __encode_set {
-    ($value:expr, $e:expr) => {
+    ($value:expr, $e:expr $(, $i:ty)?) => {
         ::core::compile_error!("`encode_as = set` needs the `alloc` feature of `quiddity`")
     };
 }
