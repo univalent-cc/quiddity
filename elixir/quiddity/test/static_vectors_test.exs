@@ -6,7 +6,7 @@ defmodule Quiddity.StaticVectorsTest do
   use ExUnit.Case, async: true
   import Quiddity.StaticVectors
 
-  @vectors_sha256 "af0cb698975adfaa57b7dedd494602e15da90ea8aaf671be35de10310059a64e"
+  @vectors_sha256 "ce2db03eb58a24d80bf51491469d01ce25b7b33df985166fff867779ef1ac63a"
 
   test "generated from the current vector file" do
     path = Path.expand("../../../test-vectors/quiddity-v1.json", __DIR__)
@@ -5612,11 +5612,15 @@ end
 #   float for
 # number: value not built: "10000000000000000000000000000000000000000000000000000000000: NaN or an
 #   infinity, which the BEAM has no float for
+# number: value not built: "10000000000000000000000000000000000000000000000000000000000: NaN or an
+#   infinity, which the BEAM has no float for
 # number: value not built: "-inf": NaN or an infinity, which the BEAM has no float for
 # number: value not built: "-\u221e": NaN or an infinity, which the BEAM has no float for
 # number: value not built: "\u2212\u221e": NaN or an infinity, which the BEAM has no float for
 # number: value not built: "\u2212INF": NaN or an infinity, which the BEAM has no float for
 # number: value not built: "-1e400": NaN or an infinity, which the BEAM has no float for
+# number: value not built: "-1000000000000000000000000000000000000000000000000000000000: NaN or an
+#   infinity, which the BEAM has no float for
 # number: value not built: "-1000000000000000000000000000000000000000000000000000000000: NaN or an
 #   infinity, which the BEAM has no float for
 # list, set and tuple: value not built: [[1], [1, 1]]: repeated set members, which a MapSet holds

@@ -105,7 +105,7 @@ defmodule Quiddity.Explain do
 
   defp signed(body) do
     size = bit_size(body)
-    <<n::signed-big-size(size)>> = body
+    <<n::signed-big-size(^size)>> = body
     n
   end
 

@@ -13,7 +13,6 @@ defmodule Quiddity.Value do
   # instant and duration kinds can accept them as they are.
 
   import Bitwise, only: [band: 2]
-  require Bitwise
 
   @t_null 0x01
   @t_false 0x02
@@ -215,7 +214,7 @@ defmodule Quiddity.Value do
 
   defp scalar_tail(b) do
     size = byte_size(b) - 9
-    <<body::binary-size(size), _n::64, tag>> = b
+    <<body::binary-size(^size), _n::64, tag>> = b
 
     case tag do
       @t_int when size == 0 -> 0

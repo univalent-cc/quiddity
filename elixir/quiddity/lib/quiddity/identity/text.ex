@@ -72,12 +72,10 @@ defmodule Quiddity.Identity.Text do
   def to_float(m, e) do
     Quiddity.Value.normalize(:erlang.binary_to_float("#{m}.0e#{e}"))
   rescue
-    ArgumentError ->
-      cond do
-        e < 0 -> 0
-        m > 0 -> {:float, :infinity}
-        true -> {:float, :neg_infinity}
-      end
+    # binary_to_float rounds an underflow to zero itself and raises only on
+    # overflow, which a negative exponent does not rule out: m may have
+    # more digits than e takes away.
+    ArgumentError -> if m > 0, do: {:float, :infinity}, else: {:float, :neg_infinity}
   end
 
   @number_tokens %{

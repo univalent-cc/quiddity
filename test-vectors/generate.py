@@ -587,8 +587,11 @@ IDENTITIES = [
         ("nan", "NaN", "-NAN"),
         # Decimal text beyond binary64 is +∞ or −∞ (spec 2.7, 5.5): checked here
         # as text, which no JSON reader has to hold as a number.
-        ("inf", "+Infinity", "\u221e", "1e400", "1.7976931348623159e308", "1" + "0" * 400),
-        ("-inf", "-\u221e", "\u2212\u221e", "\u2212INF", "-1e400", "-1" + "0" * 400),
+        ("inf", "+Infinity", "\u221e", "1e400", "1.7976931348623159e308", "1" + "0" * 400,
+         # 10^490 with a negative exponent: its digits outweigh the exponent.
+         "1" + "0" * 500 + "e-10"),
+        ("-inf", "-\u221e", "\u2212\u221e", "\u2212INF", "-1e400", "-1" + "0" * 400,
+         "-1" + "0" * 500 + "e-10"),
         ("1.7976931348623158e308",),
         (0, "1e-400", "-1e-400", "2.4703282292062327e-324"),
         ("abc", ERR), (True, ERR),
