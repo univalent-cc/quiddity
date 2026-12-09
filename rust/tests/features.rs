@@ -435,3 +435,52 @@ mod chrono_feature {
         );
     }
 }
+
+#[cfg(feature = "rust_decimal")]
+mod rust_decimal_feature {
+    use super::*;
+    use rust_decimal::Decimal;
+
+    fn dec(s: &str) -> Decimal {
+        s.parse().unwrap()
+    }
+
+    #[test]
+    fn decimals_as_text() {
+        assert_eq!(dec("12.50").quiddity(), "12.50".quiddity());
+        assert_ne!(dec("1.50").quiddity(), dec("1.5").quiddity());
+        assert_eq!(dec("-3").quiddity(), "-3".quiddity());
+        assert_eq!(dec("0.00000123").quiddity(), "0.00000123".quiddity());
+        assert_eq!(dec("0.000000123").quiddity(), "1.23E-7".quiddity());
+        assert_eq!(dec("0.0000000").quiddity(), "0E-7".quiddity());
+        assert_eq!(
+            Decimal::MAX.quiddity(),
+            "79228162514264337593543950335".quiddity()
+        );
+        assert_eq!(
+            Decimal::from_i128_with_scale(1, 28).quiddity(),
+            "1E-28".quiddity()
+        );
+        let mut zero = Decimal::ZERO;
+        zero.set_sign_negative(true);
+        assert_eq!(zero.quiddity(), "-0".quiddity());
+    }
+}
+
+#[cfg(feature = "num-bigint")]
+mod num_bigint_feature {
+    use super::*;
+    use num_bigint::{BigInt, BigUint};
+
+    #[test]
+    fn big_integers_as_integers() {
+        assert_eq!(BigInt::from(-1).quiddity(), (-1i8).quiddity());
+        assert_eq!(BigInt::from(i128::MIN).quiddity(), i128::MIN.quiddity());
+        assert_eq!(BigUint::from(255u8).quiddity(), 255u8.quiddity());
+        assert_eq!(BigUint::from(u128::MAX).quiddity(), u128::MAX.quiddity());
+        assert_eq!(BigUint::from(0u8).quiddity(), 0u8.quiddity());
+        let big: BigUint = BigUint::from(1u8) << 200usize;
+        assert_eq!(BigInt::from(big.clone()).quiddity(), big.quiddity());
+        assert_ne!(big.quiddity(), u128::MAX.quiddity());
+    }
+}

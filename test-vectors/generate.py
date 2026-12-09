@@ -52,6 +52,13 @@ harness can tell which cases an interface it tests cannot represent. Tags:
                         cannot hold
     ip-zone             an IPv6 address with a zone, which Rust's Ipv6Addr
                         cannot hold
+    decimal-positive-exponent
+                        a decimal whose exponent is above 0, such as 1.5E+3,
+                        which rust_decimal, whose scale is never negative,
+                        cannot hold: it makes it 1500
+    decimal-infinity-or-nan
+                        a decimal infinity or NaN, which rust_decimal cannot
+                        hold
 
 The "types" section gives values of the types of spec 2.8, such as dates
 and IP addresses, by their parts, as qtypes.py describes them, each with
@@ -2194,8 +2201,8 @@ TYPES = [
     ("a month and day", "month_day", {"month": 2, "day": 29}),
     ("a decimal with a trailing zero", "decimal", {"sign": 0, "coefficient": "150", "exponent": -2}),
     ("a decimal", "decimal", {"sign": 0, "coefficient": "15", "exponent": -1}),
-    ("a decimal with a positive exponent", "decimal", {"sign": 0, "coefficient": "15", "exponent": 2}),
-    ("a decimal power of ten", "decimal", {"sign": 0, "coefficient": "1", "exponent": 3}),
+    Tagged(("a decimal with a positive exponent", "decimal", {"sign": 0, "coefficient": "15", "exponent": 2}), "decimal-positive-exponent"),
+    Tagged(("a decimal power of ten", "decimal", {"sign": 0, "coefficient": "1", "exponent": 3}), "decimal-positive-exponent"),
     ("a decimal integer", "decimal", {"sign": 0, "coefficient": "100", "exponent": 0}),
     ("a negative decimal zero", "decimal", {"sign": 1, "coefficient": "0", "exponent": 0}),
     ("a decimal zero with an exponent", "decimal", {"sign": 0, "coefficient": "0", "exponent": -7}),
@@ -2204,9 +2211,9 @@ TYPES = [
      {"sign": 0, "coefficient": "123", "exponent": -9}),
     ("a long negative decimal", "decimal",
      {"sign": 1, "coefficient": "12345678901234567890123456789", "exponent": -10}),
-    ("a decimal infinity", "decimal", {"sign": 0, "special": "Infinity"}),
-    ("a negative decimal infinity", "decimal", {"sign": 1, "special": "Infinity"}),
-    ("a decimal NaN", "decimal", {"sign": 0, "special": "NaN"}),
+    Tagged(("a decimal infinity", "decimal", {"sign": 0, "special": "Infinity"}), "decimal-infinity-or-nan"),
+    Tagged(("a negative decimal infinity", "decimal", {"sign": 1, "special": "Infinity"}), "decimal-infinity-or-nan"),
+    Tagged(("a decimal NaN", "decimal", {"sign": 0, "special": "NaN"}), "decimal-infinity-or-nan"),
     ("a UUID", "uuid", {"hex": "67e5504410b1426f9247bb680e5fe0c8"}),
     ("the nil UUID", "uuid", {"hex": "00000000000000000000000000000000"}),
     ("a digest", "digest", {"hex": "f6" * 32}),

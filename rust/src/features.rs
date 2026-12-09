@@ -225,3 +225,122 @@ mod chrono_impls {
         }
     }
 }
+
+/// `rust_decimal`'s `Decimal` as the text of spec 2.8: General Decimal
+/// Arithmetic's to-scientific-string of its coefficient and exponent, which
+/// keeps trailing zeros: `1.50` is not `1.5`.
+#[cfg(feature = "rust_decimal")]
+impl<I: crate::IdentityMarker> crate::Quiddity<I> for rust_decimal::Decimal {
+    describe!(|cx| Kd::String);
+
+    fn encode(&self, e: &mut crate::Encoder) {
+        // At most 29 digits, a sign, a point, five zeros after it and an
+        // exponent of two digits: 48 bytes is enough.
+        let mut digits = [0u8; 40];
+        let mut n = digits.len();
+        let mut m = self.mantissa().unsigned_abs();
+        loop {
+            n -= 1;
+            digits[n] = b'0' + (m % 10) as u8;
+            m /= 10;
+            if m == 0 {
+                break;
+            }
+        }
+        let mut text = [0u8; 48];
+        let len = scientific(
+            self.is_sign_negative(),
+            &digits[n..],
+            -i64::from(self.scale()),
+            &mut text,
+        );
+        e.str(core::str::from_utf8(&text[..len]).expect("ASCII"));
+    }
+}
+
+/// General Decimal Arithmetic's to-scientific-string of a finite number:
+/// its sign, the digits of its coefficient (without leading zeros) and its
+/// exponent, written into `out`; returns the length written.
+#[cfg(feature = "rust_decimal")]
+fn scientific(negative: bool, digits: &[u8], exponent: i64, out: &mut [u8]) -> usize {
+    let mut n = 0;
+    let mut put = |out: &mut [u8], bytes: &[u8]| {
+        out[n..n + bytes.len()].copy_from_slice(bytes);
+        n += bytes.len();
+    };
+    if negative {
+        put(out, b"-");
+    }
+    let len = digits.len() as i64;
+    let adjusted = exponent + len - 1;
+    if exponent <= 0 && adjusted >= -6 {
+        // Plain notation.
+        if exponent == 0 {
+            put(out, digits);
+        } else {
+            let point = len + exponent;
+            if point > 0 {
+                put(out, &digits[..point as usize]);
+                put(out, b".");
+                put(out, &digits[point as usize..]);
+            } else {
+                put(out, b"0.");
+                for _ in 0..-point {
+                    put(out, b"0");
+                }
+                put(out, digits);
+            }
+        }
+    } else {
+        // Exponential notation: one digit before the point.
+        put(out, &digits[..1]);
+        if digits.len() > 1 {
+            put(out, b".");
+            put(out, &digits[1..]);
+        }
+        put(out, if adjusted >= 0 { b"E+" } else { b"E-" });
+        let mut buf = [0u8; 20];
+        let mut i = buf.len();
+        let mut a = adjusted.unsigned_abs();
+        loop {
+            i -= 1;
+            buf[i] = b'0' + (a % 10) as u8;
+            a /= 10;
+            if a == 0 {
+                break;
+            }
+        }
+        put(out, &buf[i..]);
+    }
+    n
+}
+
+/// `num-bigint`'s integers, of any size, as integers.
+#[cfg(feature = "num-bigint")]
+mod num_bigint_impls {
+    use num_bigint::{BigInt, BigUint};
+
+    use crate::{Encoder, IdentityMarker, Quiddity};
+
+    impl<I: IdentityMarker> Quiddity<I> for BigInt {
+        describe!(|cx| Kd::Integer);
+
+        fn encode(&self, e: &mut Encoder) {
+            e.int_twos_complement(&self.to_signed_bytes_be());
+        }
+    }
+
+    impl<I: IdentityMarker> Quiddity<I> for BigUint {
+        describe!(|cx| Kd::Integer);
+
+        fn encode(&self, e: &mut Encoder) {
+            // Its magnitude, with a leading zero byte where the top bit is
+            // set, so that it reads as positive.
+            let mut bytes = self.to_bytes_be();
+            if bytes[0] & 0x80 != 0 {
+                bytes.insert(0, 0);
+            }
+            e.int_twos_complement(&bytes);
+        }
+    }
+}

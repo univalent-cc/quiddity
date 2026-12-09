@@ -205,6 +205,32 @@ fn values() {
     }
 }
 
+/// Every integer of the `values` cases as a `num_bigint::BigInt`, and, if
+/// it is not negative, a `BigUint`, digests as the case says.
+#[cfg(feature = "num-bigint")]
+#[test]
+fn values_as_big_integers() {
+    let Some(vectors) = vectors() else { return };
+    let mut checked = 0;
+    for case in vectors["values"].as_array().unwrap() {
+        let Some(text) = case["value"]["int"].as_str() else {
+            continue;
+        };
+        let name = str_of(case, "name");
+        let big: num_bigint::BigInt = text.parse().unwrap();
+        assert_eq!(big.quiddity().to_string(), str_of(case, "digest"), "{name}");
+        if let Some(unsigned) = big.to_biguint() {
+            assert_eq!(
+                unsigned.quiddity().to_string(),
+                str_of(case, "digest"),
+                "{name}"
+            );
+        }
+        checked += 1;
+    }
+    assert!(checked > 10);
+}
+
 #[test]
 fn domains() {
     let Some(vectors) = vectors() else { return };
@@ -559,7 +585,20 @@ fn native(t: &str, of: &Json) -> Result<Vec<Made>, &'static str> {
                 "Rust's UUIDs are the uuid crate's, an optional dependency: the uuid feature",
             );
         }
-        "decimal" => return Err("Rust has no decimal type, in its standard library or a feature"),
+        #[cfg(feature = "rust_decimal")]
+        "decimal" => {
+            let coefficient: i128 = str_of(of, "coefficient").parse().unwrap();
+            let scale = u32::try_from(-number(of, "exponent")).unwrap();
+            let mut d = rust_decimal::Decimal::from_i128_with_scale(coefficient, scale);
+            d.set_sign_negative(number(of, "sign") == 1);
+            vec![made("rust_decimal::Decimal", &d)]
+        }
+        #[cfg(not(feature = "rust_decimal"))]
+        "decimal" => {
+            return Err(
+                "Rust's decimals are rust_decimal's, an optional dependency: the rust_decimal feature",
+            );
+        }
         "year_month" => return Err("Rust has no type for a year and month, nor has chrono"),
         "month_day" => return Err("Rust has no type for a month and day, nor has chrono"),
         _ => panic!("a type this test does not know: {t}"),
@@ -569,8 +608,23 @@ fn native(t: &str, of: &Json) -> Result<Vec<Made>, &'static str> {
 /// The tags of the `types` cases whose values Rust's types cannot hold (see
 /// test-vectors/generate.py), and a check that they cannot: if a type comes
 /// to hold such a value, the check fails, and the case must be run.
+#[cfg_attr(not(feature = "rust_decimal"), allow(unused_variables))]
 fn rust_types_cannot(tag: &str, of: &Json) -> bool {
     match tag {
+        // Its scale is never negative: a positive exponent is lost.
+        #[cfg(feature = "rust_decimal")]
+        "decimal-positive-exponent" => {
+            let text = format!("{}E{}", str_of(of, "coefficient"), number(of, "exponent"));
+            let d = rust_decimal::Decimal::from_scientific(&text).unwrap();
+            assert_eq!(d.scale(), 0, "{text}");
+            true
+        }
+        #[cfg(feature = "rust_decimal")]
+        "decimal-infinity-or-nan" => {
+            let text = str_of(of, "special");
+            assert!(text.parse::<rust_decimal::Decimal>().is_err(), "{text}");
+            true
+        }
         // `Ipv6Addr` and `IpAddr` have no zone: one does not parse.
         "ip-zone" => {
             let text = format!("{}%{}", ipv6(of), str_of(of, "zone"));

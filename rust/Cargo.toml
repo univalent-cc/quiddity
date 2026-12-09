@@ -23,6 +23,8 @@ uuid = ["dep:uuid"]
 bytes = ["alloc", "dep:bytes"]
 url = ["std", "dep:url"]
 chrono = ["dep:chrono"]
+rust_decimal = ["dep:rust_decimal"]
+num-bigint = ["alloc", "dep:num-bigint"]
 identity = ["alloc", "serde", "serde/derive", "serde/alloc"]
 
 [dependencies]
@@ -36,6 +38,8 @@ uuid = { version = "1", default-features = false, optional = true }
 bytes = { version = "1", default-features = false, optional = true }
 url = { version = "2", optional = true }
 chrono = { version = "0.4", default-features = false, optional = true }
+rust_decimal = { version = "1.43", default-features = false, optional = true }
+num-bigint = { version = "0.4", default-features = false, optional = true }
 
 [dev-dependencies]
 bytes = "1"

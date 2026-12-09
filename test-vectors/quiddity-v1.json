@@ -3528,7 +3528,10 @@
       "encoding": "312e35452b33000000000000000620",
       "digest": "sha256:6208ff6eb18675fe503393a63904ae43fca0451237a9afb4d907c24ee0b563da",
       "digest128": "sha256-128:6208ff6eb18675fe503393a63904ae43",
-      "digest64": "sha256-64:6208ff6eb18675fe"
+      "digest64": "sha256-64:6208ff6eb18675fe",
+      "tags": [
+        "decimal-positive-exponent"
+      ]
     },
     {
       "name": "a decimal power of ten",
@@ -3544,7 +3547,10 @@
       "encoding": "31452b33000000000000000420",
       "digest": "sha256:884c3123e0280ddbb391eb33afa0e80471b09dffd4253666f53ae009f2d71365",
       "digest128": "sha256-128:884c3123e0280ddbb391eb33afa0e804",
-      "digest64": "sha256-64:884c3123e0280ddb"
+      "digest64": "sha256-64:884c3123e0280ddb",
+      "tags": [
+        "decimal-positive-exponent"
+      ]
     },
     {
       "name": "a decimal integer",
@@ -3655,7 +3661,10 @@
       "encoding": "496e66696e697479000000000000000820",
       "digest": "sha256:25b369696a87047feabe704255ce8584b36207470c1888bda9f2e704d99e6c22",
       "digest128": "sha256-128:25b369696a87047feabe704255ce8584",
-      "digest64": "sha256-64:25b369696a87047f"
+      "digest64": "sha256-64:25b369696a87047f",
+      "tags": [
+        "decimal-infinity-or-nan"
+      ]
     },
     {
       "name": "a negative decimal infinity",
@@ -3670,7 +3679,10 @@
       "encoding": "2d496e66696e697479000000000000000920",
       "digest": "sha256:c6f1b72228b396d670e856c2f807c5fac66c02cb6829399a162c0602f4125638",
       "digest128": "sha256-128:c6f1b72228b396d670e856c2f807c5fa",
-      "digest64": "sha256-64:c6f1b72228b396d6"
+      "digest64": "sha256-64:c6f1b72228b396d6",
+      "tags": [
+        "decimal-infinity-or-nan"
+      ]
     },
     {
       "name": "a decimal NaN",
@@ -3685,7 +3697,10 @@
       "encoding": "4e614e000000000000000320",
       "digest": "sha256:fae77069407161e401022348cbe9d96428d1882d928cf271bfb8b0c8bf9847e4",
       "digest128": "sha256-128:fae77069407161e401022348cbe9d964",
-      "digest64": "sha256-64:fae77069407161e4"
+      "digest64": "sha256-64:fae77069407161e4",
+      "tags": [
+        "decimal-infinity-or-nan"
+      ]
     },
     {
       "name": "a UUID",

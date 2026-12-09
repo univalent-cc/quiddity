@@ -6,7 +6,7 @@ defmodule Quiddity.StaticVectorsTest do
   use ExUnit.Case, async: true
   import Quiddity.StaticVectors
 
-  @vectors_sha256 "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b"
+  @vectors_sha256 "af0cb698975adfaa57b7dedd494602e15da90ea8aaf671be35de10310059a64e"
 
   test "generated from the current vector file" do
     path = Path.expand("../../../test-vectors/quiddity-v1.json", __DIR__)

@@ -38,6 +38,8 @@ Rust crate.
 | `bytes` | no | `Bytes` and `BytesMut` | `alloc` |
 | `url` | no | `Url` | `std` |
 | `chrono` | no | `DateTime`, `NaiveDateTime`, `NaiveDate`, `NaiveTime` and `TimeDelta` | |
+| `rust_decimal` | no | `Decimal` | |
+| `num-bigint` | no | `BigInt` and `BigUint` (num-bigint 0.4) | `alloc` |
 | `identity` | no | [Dynamic identities](#dynamic-identities): identities as data, read and written in any serde format, and digests of `Serialize` values under them | `alloc`, `serde` |
 
 With `default-features = false`, `quiddity` is `no_std` and needs no
@@ -433,7 +435,7 @@ representation:
   point and as `e` plus a combining accent are different strings, with
   different digests. Normalize text before hashing if it may contain both.
 
-### `indexmap`, `uuid`, `bytes`, `url` and `chrono`
+### `indexmap`, `uuid`, `bytes`, `url`, `chrono`, `rust_decimal` and `num-bigint`
 
 Each of these features implements `Quiddity` for the named crate's types:
 
@@ -454,18 +456,27 @@ Each of these features implements `Quiddity` for the named crate's types:
   leap second counts as the first second of the next minute. A
   `NaiveDate` is its text, `2024-01-15`, as a date is in every quiddity
   implementation (spec 2.8).
+- `rust_decimal`: a `Decimal` is its text as every quiddity implementation
+  writes a decimal (spec 2.8), as Python's `str(Decimal)` and Elixir's
+  `Decimal.to_string/1` do. Trailing zeros count: `1.50` is not `1.5`. A
+  very small value is in exponential notation, `1.2E-7`, where
+  `Decimal`'s `Display` and its serde forms write `0.00000012`, so digest a
+  `Decimal` through this feature, not `encode_as = serde`.
+- `num-bigint`: a `BigInt` or `BigUint` (of `num-bigint` 0.4, the version
+  most crates use) is an integer of any size, as Python's, JavaScript's and
+  Elixir's big integers are.
 
 ### Direct from `serde`
 
 The `serde` feature digests any value through its `serde::Serialize` impl.
 It covers types from crates that `quiddity` has no feature for, such as
-`rust_decimal` or `bson`:
+`bson`:
 
 ```rust ignore
 #[derive(Quiddity)]
-struct Invoice {
+struct Record {
     #[quiddity(encode_as = serde)]
-    total: rust_decimal::Decimal, // its text, such as "12.50"
+    id: bson::oid::ObjectId, // as its Serialize impl writes it
 }
 
 let digest = quiddity::serde::digest(&config)?; // any `Serialize` value
@@ -594,7 +605,7 @@ assert_eq!(ring.quiddity(), vec![1, 2, 3].quiddity());
 ### Requesting other implementations
 
 Support for more crates and formats is welcome, for example `smallvec`,
-`arrayvec`, `time`, `jiff`, `rust_decimal`, `bson`, Amazon Ion, CBOR,
+`arrayvec`, `time`, `jiff`, `bigdecimal`, `bson`, Amazon Ion, CBOR,
 MessagePack, TOML or YAML values. Please open an issue and / or a pull request,
 if you would like to see an implementation for another type.  Please say how
 the type's values should be digested. In the meantime, the `serde` feature

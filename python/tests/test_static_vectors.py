@@ -18,7 +18,7 @@ from static_vectors import check_digest, check_export, check_types, instant
 
 import quiddity as q
 
-VECTORS_SHA256 = "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b"
+VECTORS_SHA256 = "af0cb698975adfaa57b7dedd494602e15da90ea8aaf671be35de10310059a64e"
 
 
 def test_generated_from_the_current_vector_file() -> None:

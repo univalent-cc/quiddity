@@ -6,7 +6,7 @@ use quiddity::Quiddity;
 
 /// The SHA-256 of the vector file these tests were generated from.
 pub(crate) const VECTORS_SHA256: &str =
-    "d8c26e906c35ee52e44fbaeb5f99cd284d05dccb47b2f5d095107ae1cb665c9b";
+    "af0cb698975adfaa57b7dedd494602e15da90ea8aaf671be35de10310059a64e";
 
 /// integer
 mod v000_integer {

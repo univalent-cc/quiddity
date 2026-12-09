@@ -1813,6 +1813,16 @@ A test for a tagged case checks that the type cannot hold the value, so a
 type that comes to hold it must be tested. Rust's chrono feature gained
 `NaiveDate`, digested as its text.
 
+Then: Rust gained the optional features `rust_decimal` (a `Decimal` as the
+text of spec 2.8, which `Decimal`'s own `Display` and serde forms are not
+for values below 10^-6) and `num-bigint` (`BigInt` and `BigUint` of
+num-bigint 0.4, which most crates use, as integers). The maintainer chose
+rust_decimal over bigdecimal for its API, a 16-byte `Copy` value at 1.x,
+and its maintenance; serde support mattered too. The `types` vectors tag
+the decimals it cannot hold (`decimal-positive-exponent`,
+`decimal-infinity-or-nan`), and Rust's vector tests digest every integer of
+the `values` cases as a `BigInt` and a `BigUint`.
+
 ### `remote` and `getter`
 
 A `remote` derive serializes another type, so the type it is on has no

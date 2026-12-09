@@ -1274,6 +1274,8 @@ twice for the same identity.
 | `chrono` | `DateTime<Tz>`, `NaiveDateTime` | integer: nanoseconds since the Unix epoch (2.6); a `NaiveDateTime` as if in UTC |
 | `chrono` | `NaiveTime`, `TimeDelta` | integer: nanoseconds (2.6); a `NaiveTime` since midnight |
 | `chrono` | `NaiveDate` | string: the date (2.8) |
+| `rust_decimal` | `Decimal` | string: the decimal number (2.8) |
+| `num-bigint` | `BigInt`, `BigUint` (num-bigint 0.4) | integer |
 
 `serde_json::Value`:
 
@@ -1347,7 +1349,10 @@ it. For a value whose serde JSON form has the same field and variant names
 as its identity's keys and labels (for example, because the type's serde
 and quiddity attributes use the same `rename_all`),
 `value.quiddity_as::<I>()` equals the digest of its JSON form under the
-exported identity.
+exported identity. Two types of 6.6 are exceptions, whose serde forms are not
+their values: `num-bigint` writes an integer as its sign and a list of
+32-bit digits, and `rust_decimal` writes a decimal below 10^−6 in plain
+notation, `0.00000012`, where 2.8 writes `1.2E-7`.
 
 | Rust type | Kind |
 |---|---|
@@ -1365,7 +1370,8 @@ exported identity.
 | pointers, `Wrapping`, `Saturating`, `Reverse`, `Cell`, atomics | the kind of the type they hold |
 | `Duration`, `TimeDelta`, `NaiveTime` | `{"duration": {}}` |
 | `SystemTime`, `DateTime<Tz>`, `NaiveDateTime` | `{"instant": {}}` |
-| `NaiveDate` | `"string"` |
+| `NaiveDate`, `rust_decimal::Decimal` | `"string"` |
+| `BigInt`, `BigUint` | `"integer"` |
 | `Bytes`, `BytesMut`, `CStr`, `CString` | `{"bytes": {}}` |
 | `Result<T, E>`, `Bound<T>` | tagged unions with the variants `Ok` and `Err`, and `Included`, `Excluded` and `Unbounded` |
 | the range types | objects with the fields `start` and `end`, as they have |
